@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pytest)",
+      "Bash(pytest *)",
+      "Bash(npm run lint)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Bash(git push)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * main)",
+      "Bash(git push * main:*)",
+      "Bash(git push *:main)",
+      "Bash(git push * develop)",
+      "Bash(git push * develop:*)",
+      "Bash(git push *:develop)",
+      "Bash(git push * HEAD)",
+      "Bash(git push --all*)",
+      "Bash(git push --mirror*)",
+      "Bash(git push * --delete*)",
+      "Bash(git push * :*)",
+      "Bash(scp *)",
+      "Bash(rsync *)",
+      "Bash(ssh *)",
+      "Bash(* /dev/ttyUSB*)",
+      "Bash(* /dev/ttyACM*)",
+      "Bash(*>/dev/ttyUSB*)",
+      "Bash(*>/dev/ttyACM*)",
+      "Bash(screen /dev/tty*)",
+      "Bash(minicom *)",
+      "Bash(ros2 topic pub *)",
+      "Bash(ros2 service call *)",
+      "Bash(ros2 action send_goal *)",
+      "Bash(wscat *)",
+      "Bash(websocat *)"
+    ]
+  }
+}
