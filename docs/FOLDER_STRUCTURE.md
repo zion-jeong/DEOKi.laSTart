@@ -21,6 +21,7 @@ lastart-care-robot/
 ├── .env.example         # 비밀 키 "이름"만 적은 견본. 팀원이 복사해서 자기 .env를 만들고 값을 채움
 ├── .gitmessage          # 커밋 메모 양식 (제목 + 무엇을·왜·확인·영향). git config commit.template .gitmessage 로 사용
 ├── .github/
+│   ├── CODEOWNERS                # main에 합칠 때 승인해야 하는 사람(관리자) 지정
 │   └── pull_request_template.md  # PR 올릴 때 자동으로 뜨는 양식. 무엇을 바꿨는지, 로봇 안전에 영향 있는지 체크
 ├── .agents/             # AI 코딩 도구 공용 규칙 보관함
 │   ├── rules/           # 코딩 규칙·금지 사항 (예: 실기기 명령 전 사람 승인)

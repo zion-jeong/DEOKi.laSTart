@@ -50,9 +50,11 @@
 하네스 구성과 점검은 docs/HARNESS.md 참조
 
 ## AI 에이전트 Git 규칙
-- AI는 `main`, `develop`에 직접 커밋하지 않고 작업 브랜치에서만 작업
-- AI는 작업 브랜치만 push 가능 (브랜치 이름 명시). force push·브랜치 삭제·`main`/`develop` push 금지
-- `main`·`develop`으로의 merge와 push는 사람이 직접 함
+- 브랜치 흐름은 3단계: 작업 브랜치 → `develop` → `main`
+- AI는 작업 브랜치에서 작업하고, 작업 브랜치와 `develop`에 push·병합 가능 (브랜치 이름 명시)
+- 단, 안전 검토 필수 경로(docs/GIT_WORKFLOW.md 6번)를 바꾼 작업은 사람 승인 후 `develop`에 병합
+- AI는 `main`에 커밋·push·병합 금지. `main` 병합은 관리자가 PR을 승인해 직접 함
+- force push·브랜치 삭제 금지
 - 커밋 메모는 `.gitmessage` 양식(제목 + 무엇을·왜·확인·영향)을 따름
 - 자세한 내용은 docs/GIT_WORKFLOW.md 참조
 
