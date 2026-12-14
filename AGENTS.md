@@ -53,7 +53,7 @@
 - AI는 `main`, `develop`에 직접 커밋하지 않고 작업 브랜치에서만 작업
 - AI는 작업 브랜치만 push 가능 (브랜치 이름 명시). force push·브랜치 삭제·`main`/`develop` push 금지
 - `main`·`develop`으로의 merge와 push는 사람이 직접 함
-- 커밋 메모는 `.gitmessage` 양식(제목 + 무엇을·왜·확인·영향), 푸시 메모는 PR 본문 양식을 따름
+- 커밋 메모는 `.gitmessage` 양식(제목 + 무엇을·왜·확인·영향)을 따름
 - 자세한 내용은 docs/GIT_WORKFLOW.md 참조
 
 ## 폴더 구조 문서 갱신 규칙
