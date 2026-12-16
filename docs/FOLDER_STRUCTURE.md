@@ -1,7 +1,7 @@
 # FOLDER_STRUCTURE
 
 프로젝트 폴더가 각각 무슨 일을 하는지 초보자도 알 수 있게 정리한 문서예요.
-마지막 갱신: 2026-12-14
+마지막 갱신: 2026-12-16
 
 ## 이 문서 갱신 규칙 (사람·AI 공통)
 - 폴더를 **추가·삭제·이름 변경**하면, 같은 변경(같은 커밋·PR) 안에서 이 문서의 트리와 주석을 고쳐요.
@@ -72,8 +72,11 @@ lastart-care-robot/
 │   │   │   ├── devices/    # 로봇·AI BOX 등록 정보, 소유자 연결, 상태 조회
 │   │   │   ├── events/     # AI BOX가 보낸 사건(낙상 등) 저장·조회
 │   │   │   └── glucose/    # 혈당 데이터 저장, 위험 구간 판단 후 알림 요청
+│   │   │       ├── management/commands/  # 터미널에서 실행하는 명령 (sync_dexcom: 덱스콤 혈당 받아오기)
+│   │   │       ├── migrations/  # DB 표를 만들고 바꾼 기록. Django가 자동 생성 (accounts에도 있음)
+│   │   │       └── tests/  # 혈당 기능 자동 검사
 │   │   ├── integrations/cgm/
-│   │   │   ├── dexcom_sandbox/  # 시제품용: 덱스콤 샌드박스(가짜 환자 혈당 데이터) 연결
+│   │   │   ├── dexcom_sandbox/  # 시제품용: 덱스콤 샌드박스(가짜 환자 혈당 데이터) 연결. tests/에 연결 코드 자동 검사
 │   │   │   └── caresens_air/    # 실제용: 아이센스 케어센스 에어 연결 (제휴 후)
 │   │   └── schemas/     # 서버용 데이터 형식. contracts에서 자동 생성
 │   └── gateway/app/     # FastAPI. AI BOX(로봇 쪽)와 대화하는 창구

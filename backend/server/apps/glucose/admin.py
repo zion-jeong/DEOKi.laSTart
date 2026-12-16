@@ -1,0 +1,26 @@
+from django.contrib import admin
+
+from .models import CgmConnection, GlucoseReading
+
+
+class ReadOnlyAdmin(admin.ModelAdmin):
+    """외부에서 받아온 데이터라 손으로 만들거나 고치지 않는다."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CgmConnection)
+class CgmConnectionAdmin(ReadOnlyAdmin):
+    list_display = ("user", "source", "created_at", "last_synced_at")
+    fields = ("user", "source", "created_at", "last_synced_at")  # 토큰은 표시하지 않음
+
+
+@admin.register(GlucoseReading)
+class GlucoseReadingAdmin(ReadOnlyAdmin):
+    list_display = ("user", "measured_at", "value_mg_dl", "status", "trend", "source")
+    list_filter = ("source", "status")
+    date_hierarchy = "measured_at"

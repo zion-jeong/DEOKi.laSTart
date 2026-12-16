@@ -19,4 +19,9 @@
   - .agents/agents/hardware-safety.md (초기엔 reviewer.md가 겸임)
   - physical/devices/voice-kiosk/, physical/simulator/wokwi/: 우리 프로젝트 해당 없음
 
+### 2026-12-16 Django 서버 뼈대·덱스콤 샌드박스 연동 코드
+- Django + PostgreSQL 설정, 역할이 있는 회원 모델
+- 덱스콤 OAuth 연결, 혈당 수신·저장 (`sync_dexcom`)
+- 미완료: 실제 덱스콤 앱 키로 연결 확인
+
 ## 다음 할 일
