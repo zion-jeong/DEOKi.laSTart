@@ -25,6 +25,7 @@
 - 덱스콤 샌드박스 앱 키로 연결·혈당 저장 확인
 - 혈당 조회 API `GET /api/glucose/readings/` (로그인한 본인 기록만, 사용법은 backend/README.md)
 - 앱용 로그인 API `/api/auth/` (me, login, logout. 세션 쿠키 방식, 사용법은 backend/README.md)
-- 미완료: 회원가입 API, 보호자-당사자 연결, 자동 동기화, 덱스콤 토큰 암호화
+- 프론트엔드 PWA 뼈대: 로그인, 혈당 확인, 반응형, 설치, 자동 업데이트 (사용법은 frontend/README.md)
+- 미완료: 인터넷 서버 배포, 회원가입 API, 보호자-당사자 연결, 자동 동기화, 덱스콤 토큰 암호화
 
 ## 다음 할 일

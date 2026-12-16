@@ -46,6 +46,7 @@ lastart-care-robot/
 │
 ├── frontend/            # 진돌이·진순이 앱 (React + Vite + Tailwind, 폰에 설치 가능한 웹앱 PWA)
 │   ├── public/          # 아이콘, manifest, 웹 푸시용 서비스워커처럼 그대로 쓰는 파일
+│   │   └── icons/       # 폰·컴퓨터에 설치했을 때 보이는 앱 아이콘
 │   └── src/
 │       ├── pages/
 │       │   ├── auth/    # 로그인·회원가입·역할 선택 화면
