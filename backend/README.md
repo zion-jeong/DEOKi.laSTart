@@ -24,6 +24,42 @@ py -m venv .venv
 4. `.venv\Scripts\python manage.py sync_dexcom --days 1` (최대 30일)
 5. 결과 확인: `http://localhost:8000/admin/`의 "혈당 기록"
 
+## 로그인 API (프론트엔드용)
+세션 쿠키 방식. 로그인하면 브라우저가 쿠키를 자동으로 보내므로 토큰을 따로 저장하지 않음.
+
+| 요청 | 하는 일 | 응답 |
+|---|---|---|
+| `GET /api/auth/me/` | 현재 로그인한 회원 확인, CSRF 쿠키 발급 | `200` 회원 정보 / `401` 로그인 안 함 |
+| `POST /api/auth/login/` | 로그인. 본문 `{"username": "...", "password": "..."}` (JSON) | `200` 회원 정보 / `400` 입력 누락 / `401` 아이디·비밀번호 틀림 / `429` 시도 너무 많음 |
+| `POST /api/auth/logout/` | 로그아웃 | `200` |
+
+회원 정보: `{"id": 1, "username": "senior1", "role": "senior"}`.
+`role`은 `senior`(당사자), `guardian`(보호자), `care_worker`(요양보호사), 빈 문자열(역할 없는 관리자).
+
+**순서:** 앱을 열 때 `me/`를 먼저 호출하고, `401`이면 로그인 화면을 보여줌.
+`POST` 요청에는 `csrftoken` 쿠키 값을 `X-CSRFToken` 헤더로 보냄. 없거나 틀리면 `403`.
+로그인하면 값이 바뀌므로 저장해 두지 말고 매번 쿠키에서 읽음.
+
+```js
+const csrfToken = () => document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? "";
+
+await fetch("/api/auth/me/"); // 앱 시작 시 1회
+const response = await fetch("/api/auth/login/", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
+  body: JSON.stringify({ username, password }),
+});
+```
+
+개발할 때는 Vite 프록시로 `/api`를 Django에 넘김. `changeOrigin`을 켜면 CSRF 검사에서 `403`이 나므로 꼭 `false`로 둠.
+
+```js
+// vite.config.js
+server: { proxy: { "/api": { target: "http://127.0.0.1:8000", changeOrigin: false } } }
+```
+
+같은 주소에서 같은 아이디로 10번 틀리면 첫 실패부터 5분이 지날 때까지 막힘. 횟수는 서버 프로세스 메모리에 저장하므로, 배포 시 공용 캐시와 프록시 뒤 실제 접속 주소 처리가 필요.
+
 ## 혈당 조회 API (프론트엔드용)
 `GET /api/glucose/readings/`: 로그인한 본인의 혈당 기록을 최신순으로 반환. 세션 쿠키로 로그인 확인.
 

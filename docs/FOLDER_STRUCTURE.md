@@ -67,6 +67,7 @@ lastart-care-robot/
 │   │   ├── config/      # Django 전체 설정 (settings, urls)
 │   │   ├── apps/
 │   │   │   ├── accounts/   # 회원, 로그인, 역할(당사자/보호자/요양보호사) 권한, 보호 관계
+│   │   │   │   └── tests/  # 로그인 기능 자동 검사
 │   │   │   ├── alerts/     # 무응답 시 알림 규칙, 알림 저장·웹 푸시 발송
 │   │   │   ├── commands/   # 앱에서 요청한 로봇 명령을 만들고 기록 (검증·전송은 안 함)
 │   │   │   ├── devices/    # 로봇·AI BOX 등록 정보, 소유자 연결, 상태 조회
