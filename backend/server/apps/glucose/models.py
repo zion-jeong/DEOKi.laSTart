@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.db import models
 
+from .encryption import EncryptedTextField
+
 
 class CgmSource(models.TextChoices):
     DEXCOM_SANDBOX = "dexcom_sandbox", "덱스콤 샌드박스"
@@ -13,8 +15,8 @@ class CgmConnection(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cgm_connections"
     )
     source = models.CharField("출처", max_length=30, choices=CgmSource.choices)
-    access_token = models.TextField()
-    refresh_token = models.TextField()
+    access_token = EncryptedTextField()
+    refresh_token = EncryptedTextField()
     access_token_expires_at = models.DateTimeField()
     last_synced_at = models.DateTimeField("마지막 동기화", null=True, blank=True)
     created_at = models.DateTimeField("연결 시각", auto_now_add=True)

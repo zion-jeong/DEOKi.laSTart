@@ -106,6 +106,11 @@ BEHIND_PROXY = os.environ.get("DJANGO_BEHIND_PROXY", "").lower() in {"1", "true"
 if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# DB에 저장하는 CGM 토큰의 암호화 키. 쉼표로 여러 개를 넣으면 첫 번째로 암호화한다 (키 교체용).
+TOKEN_ENCRYPTION_KEYS = [
+    key.strip() for key in os.environ.get("TOKEN_ENCRYPTION_KEYS", "").split(",") if key.strip()
+]
+
 # 덱스콤 샌드박스. 값이 없어도 서버는 뜨고, 연동 기능을 쓸 때만 오류가 난다.
 DEXCOM_CLIENT_ID = os.environ.get("DEXCOM_CLIENT_ID", "")
 DEXCOM_CLIENT_SECRET = os.environ.get("DEXCOM_CLIENT_SECRET", "")

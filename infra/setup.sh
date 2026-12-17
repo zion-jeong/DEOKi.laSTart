@@ -18,6 +18,7 @@ cat > .env <<ENV
 DOMAIN=$domain
 DJANGO_SECRET_KEY=$(openssl rand -hex 50)
 POSTGRES_PASSWORD=$(openssl rand -hex 32)
+TOKEN_ENCRYPTION_KEYS=$(openssl rand -base64 32 | tr '+/' '-_')
 DEXCOM_CLIENT_ID=
 DEXCOM_CLIENT_SECRET=
 ENV

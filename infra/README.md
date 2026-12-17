@@ -92,4 +92,5 @@ docker compose up --detach --wait
 - `.env`와 `backups/`는 GitHub에 올리지 않음. `.env`를 잃어버리지 않도록 비밀번호 관리자에 따로 보관
 - `docker compose down --volumes`는 **DB를 통째로 지움.** 실행 금지
 - `POSTGRES_PASSWORD`는 DB를 처음 만들 때만 적용됨. 나중에 `.env`만 바꾸면 접속이 안 됨
-- 덱스콤 토큰이 DB에 암호화 없이 저장되므로 실제 환자 데이터는 아직 넣지 않음
+- 덱스콤 토큰은 `.env`의 `TOKEN_ENCRYPTION_KEYS`로 암호화해 저장함. 이 키를 잃어버리거나 바꾸면 덱스콤을 다시 연결해야 함
+- 혈당 기록 자체는 암호화하지 않음. 지금은 샌드박스(가짜) 데이터만 사용하고 실제 환자 데이터는 넣지 않음

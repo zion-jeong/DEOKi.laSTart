@@ -32,7 +32,9 @@ def _token_fields(tokens):
 
 def connect_dexcom(user, code, client):
     tokens = client.exchange_code(code)
-    connection, _ = CgmConnection.objects.update_or_create(
+    # 키를 잃어버려 옛 토큰을 못 풀어도 다시 연결할 수 있게 옛 토큰은 읽지 않는다.
+    connections = CgmConnection.objects.defer("access_token", "refresh_token")
+    connection, _ = connections.update_or_create(
         user=user, source=SOURCE, defaults=_token_fields(tokens)
     )
     return connection

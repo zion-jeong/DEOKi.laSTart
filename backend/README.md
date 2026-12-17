@@ -17,6 +17,16 @@ py -m venv .venv
 
 테스트: `.venv\Scripts\python -m pytest` (DB 사용자에게 `CREATEDB` 권한 필요)
 
+## CGM 토큰 암호화 키
+덱스콤 토큰은 암호화해서 DB에 저장함. 아래 명령으로 만든 값을 `.env`의 `TOKEN_ENCRYPTION_KEYS`에 넣은 뒤 `migrate`를 실행하면 이미 저장된 토큰도 암호화됨.
+
+```powershell
+.venv\Scripts\python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+- 키는 GitHub에 올리지 않음. 잃어버리면 덱스콤을 다시 연결해야 함
+- 키를 바꿀 때는 `새키,옛키`처럼 새 키를 앞에 적음. 모든 사용자의 토큰이 갱신된 뒤 옛 키를 지움
+
 ## 덱스콤 샌드박스 혈당 받아오기
 1. developer.dexcom.com에서 앱을 만들고 Redirect URI에 `http://localhost:8000/api/cgm/dexcom/callback/` 등록
 2. `.env`의 `DEXCOM_CLIENT_ID`, `DEXCOM_CLIENT_SECRET`, `DEXCOM_REDIRECT_URI` 입력 후 서버 재시작

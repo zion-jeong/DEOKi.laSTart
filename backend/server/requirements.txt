@@ -1,5 +1,6 @@
 Django==6.1.4
 psycopg[binary]==3.3.10
+cryptography==51.0.1
 httpx==0.29.0
 python-dotenv==1.2.4
 whitenoise==6.12.0

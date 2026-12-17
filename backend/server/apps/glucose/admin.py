@@ -18,6 +18,9 @@ class CgmConnectionAdmin(ReadOnlyAdmin):
     list_display = ("user", "source", "created_at", "last_synced_at")
     fields = ("user", "source", "created_at", "last_synced_at")  # 토큰은 표시하지 않음
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer("access_token", "refresh_token")
+
 
 @admin.register(GlucoseReading)
 class GlucoseReadingAdmin(ReadOnlyAdmin):
