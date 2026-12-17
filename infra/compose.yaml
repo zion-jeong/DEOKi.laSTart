@@ -1,0 +1,67 @@
+# 서버 한 대에 전부 올리는 배포 구성. 사용법은 README.md.
+name: jindol
+
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jindol
+      POSTGRES_USER: jindol
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?infra/.env에 POSTGRES_PASSWORD가 필요합니다}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jindol -d jindol"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  server:
+    build: ../backend/server
+    restart: unless-stopped
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?infra/.env에 DJANGO_SECRET_KEY가 필요합니다}
+      DJANGO_DEBUG: "false"
+      DJANGO_BEHIND_PROXY: "true"
+      # localhost는 아래 healthcheck용이다.
+      DJANGO_ALLOWED_HOSTS: ${DOMAIN:?infra/.env에 DOMAIN이 필요합니다},localhost
+      POSTGRES_HOST: db
+      POSTGRES_DB: jindol
+      POSTGRES_USER: jindol
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TOKEN_ENCRYPTION_KEYS: ${TOKEN_ENCRYPTION_KEYS:?infra/.env에 TOKEN_ENCRYPTION_KEYS가 필요합니다}
+      DEXCOM_CLIENT_ID: ${DEXCOM_CLIENT_ID:-}
+      DEXCOM_CLIENT_SECRET: ${DEXCOM_CLIENT_SECRET:-}
+      DEXCOM_REDIRECT_URI: https://${DOMAIN}/api/cgm/dexcom/callback/
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    # 인터넷에 여는 문은 여기뿐이다. DB와 Django는 밖에서 직접 접속할 수 없다.
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

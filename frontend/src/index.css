@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Pretendard", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --color-canvas: #eef3f1;
+  --color-ink: #14302a;
+  --color-muted: #50645f;
+  --color-line: #d3dedb;
+  --color-brand: #0f5c50;
+  --color-brand-dark: #0a463d;
+}
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-canvas text-lg text-ink antialiased;
+    word-break: keep-all;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-brand;
+  }
+}

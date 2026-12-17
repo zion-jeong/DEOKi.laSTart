@@ -95,6 +95,7 @@ lastart-care-robot/
 │   ├── hardware/specs/              # 로봇·AI BOX 사양서
 │   ├── hardware/wiring/             # 로봇↔AI BOX 연결도
 │   └── hardware/exterior/           # 진돗개 외피 디자인 자료
+├── infra/                           # 인터넷 서버 배포: Docker Compose, Caddy(HTTPS), 백업 (AWS Lightsail 서울)
 ├── docs/
 │   ├── PRD.md                       # 기능 요구사항
 │   ├── ARCHITECTURE.md              # 이 문서: 폴더 구조·데이터 흐름
@@ -145,7 +146,6 @@ lastart-care-robot/
 | 폴더 | 이유 |
 |---|---|
 | tests/e2e/ | MVP 이후 앱 전체 흐름 자동 테스트 |
-| infra/ (docker, postgres, env 포함) | MVP 범위 밖. Docker·DB 초기화·환경변수 예시는 이후 추가 |
 | infra/github-actions/ | CI는 코드가 생긴 뒤 추가 |
 | infra/ota/, infra/provisioning/ | 초기엔 USB 업로드·수동 등록 |
 | tests/hil/ | docs/SAFETY.md 체크리스트로 수동 점검 대체 |
