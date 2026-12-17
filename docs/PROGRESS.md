@@ -26,6 +26,11 @@
 - 혈당 조회 API `GET /api/glucose/readings/` (로그인한 본인 기록만, 사용법은 backend/README.md)
 - 앱용 로그인 API `/api/auth/` (me, login, logout. 세션 쿠키 방식, 사용법은 backend/README.md)
 - 프론트엔드 PWA 뼈대: 로그인, 혈당 확인, 반응형, 설치, 자동 업데이트 (사용법은 frontend/README.md)
-- 미완료: 인터넷 서버 배포, 회원가입 API, 보호자-당사자 연결, 자동 동기화, 덱스콤 토큰 암호화
+
+### 2026-12-17 인터넷 서버 배포 준비
+- 배포 위치 결정: AWS Lightsail 서울 서버 한 대에 앱·Django·PostgreSQL을 함께 올림 (데이터를 한국에 두고, 잠들지 않고, 나중에 로봇 연결도 같은 서버에서 처리하려고)
+- `infra/` 배포 구성 추가 (사용법은 infra/README.md)
+- 로그인 시도 제한을 관리자 화면에도 적용
+- 미완료: 실제 서버에서 이미지 빌드·HTTPS·백업 복원 확인, 회원가입 API, 보호자-당사자 연결, 자동 동기화, 덱스콤 토큰 암호화
 
 ## 다음 할 일

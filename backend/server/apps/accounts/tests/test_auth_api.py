@@ -3,7 +3,7 @@ from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
 
-from apps.accounts.views import MAX_FAILURES
+from apps.accounts.login_limit import MAX_FAILURES
 
 pytestmark = pytest.mark.django_db
 ME, LOGIN, LOGOUT = reverse("auth:me"), reverse("auth:login"), reverse("auth:logout")
@@ -99,3 +99,52 @@ def test_csrf_through_vite_proxy(user, settings):
     assert client.post(LOGOUT, **origin).status_code == 403
     token = client.cookies["csrftoken"].value
     assert client.post(LOGOUT, HTTP_X_CSRFTOKEN=token, **origin).status_code == 200
+
+
+def test_admin_login_is_limited(client, django_user_model):
+    """앱과 관리자 화면은 시도 횟수를 함께 센다."""
+    django_user_model.objects.create_superuser("boss", password=PASSWORD)
+    url = reverse("admin:login")
+    for _ in range(MAX_FAILURES):
+        client.post(url, {"username": "boss", "password": "wrong"})
+    assert client.post(url, {"username": "boss", "password": PASSWORD}).status_code == 200
+    assert "sessionid" not in client.cookies
+    assert post_login(client, username="boss").status_code == 429
+
+
+def test_limit_uses_visitor_address_behind_proxy(client, user, settings):
+    settings.BEHIND_PROXY = True
+    for _ in range(MAX_FAILURES):
+        post_login(client, password="wrong", HTTP_X_FORWARDED_FOR="203.0.113.1")
+    assert post_login(client, HTTP_X_FORWARDED_FOR="203.0.113.1").status_code == 429
+    # 방문자가 앞에 끼워 넣은 주소는 믿지 않는다.
+    spoofed = "198.51.100.9, 203.0.113.1"
+    assert post_login(client, HTTP_X_FORWARDED_FOR=spoofed).status_code == 429
+    assert post_login(client, HTTP_X_FORWARDED_FOR="203.0.113.2").status_code == 200
+
+
+def test_forwarded_address_is_ignored_without_proxy(client, user):
+    for number in range(MAX_FAILURES):
+        post_login(client, password="wrong", HTTP_X_FORWARDED_FOR=f"203.0.113.{number}")
+    assert post_login(client, HTTP_X_FORWARDED_FOR="203.0.113.99").status_code == 429
+
+
+def test_health(client):
+    assert client.get(reverse("health")).json() == {"status": "ok"}
+
+
+def test_login_through_https_proxy(user, settings):
+    """Caddy가 HTTPS 요청을 HTTP로 넘겨도 배포 주소에서 로그인되고, 다른 사이트의 요청은 거절한다."""
+    settings.ALLOWED_HOSTS = ["app.example.com"]
+    settings.BEHIND_PROXY = True
+    settings.SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    settings.CSRF_COOKIE_SECURE = settings.SESSION_COOKIE_SECURE = True
+    client = Client(enforce_csrf_checks=True)
+    proxy = {"HTTP_HOST": "app.example.com", "HTTP_X_FORWARDED_PROTO": "https"}
+
+    client.get(ME, **proxy)
+    headers = {"HTTP_X_CSRFTOKEN": client.cookies["csrftoken"].value, **proxy}
+    assert post_login(client, HTTP_ORIGIN="https://evil.example", **headers).status_code == 403
+    response = post_login(client, HTTP_ORIGIN="https://app.example.com", **headers)
+    assert response.status_code == 200
+    assert response.cookies["sessionid"]["secure"]

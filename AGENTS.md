@@ -5,7 +5,7 @@
 ## 확정 스택
 - 프론트: React(JavaScript) + Vite + Tailwind CSS 반응형 PWA
 - 서버: Django(backend/server, 메인·회원·알림), FastAPI(backend/gateway, AI BOX 이벤트 수신·로봇 연동)
-- DB: PostgreSQL / 인프라: Docker (infra/ 폴더는 MVP 이후 추가)
+- DB: PostgreSQL / 인프라: Docker, AWS Lightsail 서울 서버 한 대 (infra/)
 - AI: YOLO (NPU AI BOX 온디바이스, RK3588 + DEEPX DX-M1)
 - 로봇 SW: ROS2 Python / 시뮬: MuJoCo
 - 통신: 로봇↔AI BOX ROS2(DDS), AI BOX→서버 WebSocket, 앱↔서버 HTTPS, 알림 웹 푸시
@@ -18,6 +18,7 @@
 - `backend/server/` Django 메인 서버 / `backend/gateway/` FastAPI 디바이스 게이트웨이
 - `ai/` YOLO 학습·판정 규칙·평가, 혈당 위급 판정 (실행은 AI BOX)
 - `physical/` 로봇·AI BOX ROS2 코드, 드라이버, mock, MuJoCo 시뮬, 하드웨어 자료
+- `infra/` 인터넷 서버 배포 구성 (Docker Compose, Caddy, 백업)
 - `tests/` unit, integration, contract, device_unit, sil, safety
 - `docs/` PRD, 구조, 진행, 하드웨어, 프로토콜, 안전
 

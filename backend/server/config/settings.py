@@ -47,6 +47,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+if not DEBUG:
+    # 개발 서버는 관리자 화면의 스타일 파일을 스스로 보여주고, 배포 서버에서는 WhiteNoise가 맡는다.
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -76,6 +80,7 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = ["apps.accounts.login_limit.RateLimitedModelBackend"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -89,10 +94,17 @@ LANGUAGE_CODE = "ko-kr"
 TIME_ZONE = "Asia/Seoul"
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+
+# 배포 서버처럼 Caddy 뒤에서만 접속되는 환경에서만 켠다.
+# 직접 접속되는 서버에서 켜면 요청 헤더로 HTTPS 여부와 접속 주소를 속일 수 있다.
+BEHIND_PROXY = os.environ.get("DJANGO_BEHIND_PROXY", "").lower() in {"1", "true", "yes"}
+if BEHIND_PROXY:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # 덱스콤 샌드박스. 값이 없어도 서버는 뜨고, 연동 기능을 쓸 때만 오류가 난다.
 DEXCOM_CLIENT_ID = os.environ.get("DEXCOM_CLIENT_ID", "")

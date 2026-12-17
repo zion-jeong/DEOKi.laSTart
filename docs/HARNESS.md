@@ -1,6 +1,6 @@
 # HARNESS
 
-Claude Code용 하네스 구성과 점검 방법. infra/는 MVP 이후라 제외.
+Claude Code용 하네스 구성과 점검 방법.
 
 ## 목차
 1. 구성

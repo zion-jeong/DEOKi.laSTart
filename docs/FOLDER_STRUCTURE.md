@@ -1,7 +1,7 @@
 # FOLDER_STRUCTURE
 
 프로젝트 폴더가 각각 무슨 일을 하는지 초보자도 알 수 있게 정리한 문서예요.
-마지막 갱신: 2026-12-16
+마지막 갱신: 2026-12-17
 
 ## 이 문서 갱신 규칙 (사람·AI 공통)
 - 폴더를 **추가·삭제·이름 변경**하면, 같은 변경(같은 커밋·PR) 안에서 이 문서의 트리와 주석을 고쳐요.
@@ -18,6 +18,7 @@ lastart-care-robot/
 ├── CLAUDE.md            # Claude Code가 AGENTS.md를 읽게 연결하는 한 줄짜리 파일
 ├── README.md            # 처음 보는 사람용 프로젝트 소개·실행 방법
 ├── .gitignore           # GitHub에 올리면 안 되는 파일 목록 (비밀 키, 데이터셋·모델 가중치, 빌드 결과물)
+├── .gitattributes       # 리눅스 서버용 파일의 줄바꿈 방식 지정 (Windows에서 받아도 깨지지 않게)
 ├── .env.example         # 비밀 키 "이름"만 적은 견본. 팀원이 복사해서 자기 .env를 만들고 값을 채움
 ├── .gitmessage          # 커밋 메모 양식 (제목 + 무엇을·왜·확인·영향). git config commit.template .gitmessage 로 사용
 ├── .github/
@@ -128,6 +129,8 @@ lastart-care-robot/
 │       ├── specs/       # 로봇·AI BOX 사양서
 │       └── wiring/      # 로봇↔AI BOX 연결도·배선도
 │
+├── infra/               # 앱을 인터넷 서버(AWS Lightsail 서울)에 올리는 파일. 켜는 구성(compose.yaml), HTTPS 문지기(Caddyfile), 설치·업데이트·백업 스크립트
+│
 ├── tests/
 │   ├── unit/            # 함수 하나 단위 검사 (혈당 판단, 낙상 규칙 등)
 │   ├── integration/     # 여러 부분을 합쳐서 검사 (server + gateway + DB)
@@ -150,4 +153,4 @@ lastart-care-robot/
 ```
 
 ## 나중에 추가 예정 (지금은 없음)
-`infra/`(Docker·DB 초기화·CI·OTA·등록), `tests/e2e/`, `tests/hil/`. 이유는 `docs/ARCHITECTURE.md` 참고.
+`infra/github-actions/`(CI), `infra/ota/`·`infra/provisioning/`(로봇 업데이트·등록), `tests/e2e/`, `tests/hil/`. 이유는 `docs/ARCHITECTURE.md` 참고.

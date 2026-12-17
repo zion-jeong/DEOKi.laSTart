@@ -11,6 +11,10 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+staticfiles/
+
+# 배포 서버의 DB 백업 (개인정보)
+infra/backups/
 
 # Node
 node_modules/

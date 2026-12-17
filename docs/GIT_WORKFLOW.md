@@ -1,6 +1,6 @@
 # GIT_WORKFLOW
 
-GitHub 브랜치 전략. 저장소: `zion-jeong/JINDOL.LASTART`. infra/는 MVP 이후라 제외.
+GitHub 브랜치 전략. 저장소: `zion-jeong/JINDOL.LASTART`.
 
 ## 목차
 1. 브랜치 구조
