@@ -1,21 +1,81 @@
 @import "tailwindcss";
 
+/*
+ * 디자인 토큰. Figma "00_디자인 시스템" 변수 값을 따라요.
+ * 원래 있던 이름(canvas · ink · muted · line · brand · brand-dark)은 그대로 두고 값만 Figma에 맞췄어요.
+ *   Figma color/brand/primary → text-brand · bg-brand
+ *   Figma text/secondary      → text-muted
+ *   Figma bg/muted            → bg-fill
+ *   Figma spacing xs~3xl      → p-lg, gap-md, px-2xl …
+ *   Figma 기본/제목 1 · 제목 2 · 본문 · 캡션 · 탭 라벨 · 숫자 큰
+ *                              → text-title1 · text-title2 · text-body · text-caption · text-tab · text-number
+ */
 @theme {
-  --font-sans: "Pretendard", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --color-canvas: #eef3f1;
-  --color-ink: #14302a;
-  --color-muted: #50645f;
-  --color-line: #d3dedb;
-  --color-brand: #0f5c50;
-  --color-brand-dark: #0a463d;
+  --font-sans: "Noto Sans KR", "Pretendard", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  /* 색 */
+  --color-canvas: #f3f4f6; /* 큰 화면에서 앱 바깥 배경 */
+  --color-page: #ffffff; /* bg/page */
+  --color-fill: #f3f4f6; /* bg/muted */
+  --color-subtle: #f9fafb; /* bg/subtle */
+  --color-ink: #111827; /* text/primary */
+  --color-muted: #4b5563; /* text/secondary */
+  --color-ink-disabled: #9ca3af;
+  --color-line: #e5e7eb; /* border/default */
+  --color-line-strong: #d1d5db; /* border/strong */
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-soft: #dbeafe;
+  --color-brand-subtle: #eff6ff;
+  --color-sos: #dc2626;
+  --color-sos-soft: #fee2e2;
+  --color-ok: #22c55e;
+  --color-ok-text: #16a34a;
+  --color-ok-subtle: #f0fdf4;
+  --color-warn-subtle: #fff7ed;
+  --color-warn-text: #c2410c;
+  --color-dim: #00000066; /* overlay/dim */
+
+  /* 간격 */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-2xl: 24px;
+  --spacing-3xl: 32px;
+  --spacing-safe: max(34px, env(safe-area-inset-bottom)); /* layout/하단 안전영역 */
+
+  /* 글자 */
+  --text-number: 40px;
+  --text-number--line-height: 48px;
+  --text-title1: 22px;
+  --text-title1--line-height: 30px;
+  --text-title2: 18px;
+  --text-title2--line-height: 26px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-tab: 11px;
+  --text-tab--line-height: 14px;
 }
 
 @layer base {
   body {
-    @apply min-h-dvh bg-canvas text-lg text-ink antialiased;
+    @apply min-h-dvh bg-canvas text-body text-ink antialiased;
     word-break: keep-all;
+    -webkit-tap-highlight-color: transparent;
   }
   :focus-visible {
     @apply outline-3 outline-offset-2 outline-brand;
   }
+}
+
+/* 스크롤바 숨기기 (생년월일 고르기 시트) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
 }
