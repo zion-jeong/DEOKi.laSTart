@@ -9,7 +9,10 @@ import TopBar from "./TopBar.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
 
 const TAB_ROOTS = ["/home", "/report", "/my", "/settings", "/sos", "/g/home", "/g/report", "/g/my", "/g/settings"];
-const EXTRA_TITLES = { "/sos": "SOS" };
+const EXTRA_TITLES = {
+  "/sos": "SOS",
+  "/settings/guide": "서비스 이용방법",
+};
 
 /**
  * 로그인한 뒤 화면 틀 (Figma: TopBar · TabBar/사용자 · Drawer/전체 메뉴)

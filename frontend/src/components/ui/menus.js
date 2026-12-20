@@ -45,7 +45,7 @@ export const SENIOR_DRAWER = [
   },
   {
     to: "/settings",
-    label: "환경설정",
+    label: "설정",
     children: [
       { to: "/settings/display", label: "화면설정" },
       { to: "/settings/alerts", label: "알림설정" },
@@ -78,7 +78,7 @@ export const CAREGIVER_DRAWER = [
   },
   {
     to: "/g/settings",
-    label: "환경설정",
+    label: "설정",
     children: [
       { to: "/g/settings/sound", label: "소리설정" },
       { to: "/g/settings/display", label: "화면설정" },

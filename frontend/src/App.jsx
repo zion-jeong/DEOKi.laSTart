@@ -15,6 +15,7 @@ import StartPage from "./pages/auth/StartPage.jsx";
 import CaregiverHome from "./pages/caregiver/CaregiverHome.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 import SeniorHome from "./pages/senior/SeniorHome.jsx";
+import SettingsPage from "./pages/senior/SettingsPage.jsx";
 import SosPage from "./pages/senior/SosPage.jsx";
 
 /*
@@ -100,6 +101,7 @@ export default function App() {
           <Route path="/sos" element={<SosPage />} />
           <Route path="/report/*" element={<PlaceholderPage />} />
           <Route path="/my/*" element={<PlaceholderPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/settings/*" element={<PlaceholderPage />} />
         </Route>
 
