@@ -10,6 +10,7 @@ import { formatPeriod, PERIODS } from "./reportPeriod.js";
 
 /*
  * 보고서 4개 화면(목표 혈당 시간 · 저혈당 횟수 · 고혈당 횟수 · 평균 혈당)이 같이 쓰는 배치.
+ * 종류 고르기(ReportPicker) · 빈 화면(NoReadings)은 하루 혈당 변화 화면도 같이 써요.
  * 위에서부터: 종류 고르기 → 날짜 범위 줄 → 그래프 → 기간 버튼.
  * 상단바 "보고서"와 탭바는 AppLayout이 그려요.
  *
@@ -17,7 +18,7 @@ import { formatPeriod, PERIODS } from "./reportPeriod.js";
  *   ※ 다시 그릴 때마다 계산하지 않도록 파일 맨 위에 만든 함수를 넘겨 주세요.
  * render(stats, days) → 그래프 부분
  */
-const CONNECT_PATH = "/settings/glucose-meter"; // 혈당측정기 연동 화면 (아직 준비 중)
+export const CONNECT_PATH = "/settings/glucose-meter"; // 혈당측정기 연동 화면 (아직 준비 중)
 
 // 보고서 종류 목록은 전체 메뉴(menus.js)와 같은 것을 써요
 const REPORT_TYPES = SENIOR_DRAWER.find((m) => m.to === "/report").children;
@@ -87,7 +88,7 @@ function PeriodButtons({ days, disabled, onPick }) {
 }
 
 /** 위쪽 "목표 혈당 시간 ⌄" — 누르면 보고서 종류 목록이 펼쳐져요 */
-function ReportPicker({ current, onPick }) {
+export function ReportPicker({ current, onPick }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const label = REPORT_TYPES.find((t) => t.to === current)?.label;
@@ -155,7 +156,7 @@ function ReportPicker({ current, onPick }) {
 }
 
 /** 기록이 하나도 없을 때 (Figma 그림 5) */
-function NoReadings({ onConnect }) {
+export function NoReadings({ onConnect }) {
   return (
     <section className="flex flex-col items-center gap-md pt-lg text-center">
       <span className="flex size-[64px] items-center justify-center rounded-full bg-fill text-ink">
