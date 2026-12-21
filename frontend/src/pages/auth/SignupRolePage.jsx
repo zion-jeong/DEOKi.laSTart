@@ -34,9 +34,18 @@ export default function SignupRole() {
             onSelect={() => setRole("guardian")}
           />
         </div>
+        {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
+        {role === "guardian" && (
+          <div className="rounded-2xl bg-subtle px-xl py-lg text-center">
+            <p className="text-body text-muted">보호자 회원가입은 준비 중이에요.</p>
+          </div>
+        )}
       </Content>
       <BottomActions>
-        <Button onClick={() => navigate(`/signup/${role}`)}>다음</Button>
+        {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
+        <Button disabled={role === "guardian"} onClick={() => navigate(`/signup/${role}`)}>
+          다음
+        </Button>
       </BottomActions>
     </Screen>
   );
