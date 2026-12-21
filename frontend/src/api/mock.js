@@ -54,17 +54,6 @@ function me() {
   return data;
 }
 
-function sampleReadings() {
-  const now = Date.now();
-  return Array.from({ length: 48 }, (_, i) => ({
-    measured_at: new Date(now - i * 5 * 60 * 1000).toISOString(),
-    value_mg_dl: Math.round(128 - i * 0.6 + Math.sin(i / 4) * 12),
-    trend: i === 0 ? "fortyFiveUp" : "flat",
-    status: "ok",
-    source: "dexcom_sandbox",
-  }));
-}
-
 const ROUTES = {
   "GET /api/auth/me/": me,
 
@@ -138,7 +127,8 @@ const ROUTES = {
     return { senior: { name: senior.name } };
   },
 
-  "GET /api/glucose/readings/": () => ({ readings: sampleReadings() }),
+  // 혈당측정기를 아직 연결하지 않은 상태: 기록이 없어요
+  "GET /api/glucose/readings/": () => ({ readings: [], has_more: false }),
 };
 
 export async function mockRequest(path, { method, body }) {

@@ -8,10 +8,24 @@ import TabBar from "./TabBar.jsx";
 import TopBar from "./TopBar.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
 
-const TAB_ROOTS = ["/home", "/report", "/my", "/settings", "/sos", "/g/home", "/g/report", "/g/my", "/g/settings"];
+// /report는 /report/target으로 바로 넘어가요. 그래서 /report/target도 탭 첫 화면처럼 ☰ 메뉴와 "보고서" 제목을 보여줘요.
+const TAB_ROOTS = [
+  "/home",
+  "/report",
+  "/report/target",
+  "/my",
+  "/settings",
+  "/sos",
+  "/g/home",
+  "/g/report",
+  "/g/my",
+  "/g/settings",
+];
 const EXTRA_TITLES = {
   "/sos": "SOS",
+  "/report/target": "보고서",
   "/settings/guide": "서비스 이용방법",
+  "/settings/glucose-meter": "혈당측정기 연동",
 };
 
 /**
