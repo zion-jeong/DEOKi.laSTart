@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CgmConnection, GlucoseReading
+from .models import CgmConnection, CgmSensor, GlucoseReading
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -27,3 +27,11 @@ class GlucoseReadingAdmin(ReadOnlyAdmin):
     list_display = ("user", "measured_at", "value_mg_dl", "status", "trend", "source")
     list_filter = ("source", "status")
     date_hierarchy = "measured_at"
+
+
+@admin.register(CgmSensor)
+class CgmSensorAdmin(admin.ModelAdmin):
+    """앱에 측정기 등록 화면이 생기기 전까지 관리자가 등록한다."""
+
+    list_display = ("user", "name", "attached_on", "wear_days", "connected")
+    raw_id_fields = ("user",)

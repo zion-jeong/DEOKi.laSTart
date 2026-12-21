@@ -6,8 +6,8 @@ export const login = (username, password) =>
   request("/api/auth/login/", { method: "POST", body: { username, password } });
 export const logout = () => request("/api/auth/logout/", { method: "POST" });
 
-// ── 아직 서버에 없는 API (frontend/README.md "서버에 필요한 API" 참고) ──
-// 서버가 생기기 전에는 `npm run dev:mock`으로 가짜 서버(src/api/mock.js)에 붙여서 화면을 확인해요.
+// ── 회원가입 · 찾기 · 보호자 연결 (frontend/README.md "서버 API" 참고) ──
+// 서버 없이 화면만 볼 때는 `npm run dev:mock`으로 가짜 서버(src/api/mock.js)에 붙여요.
 
 /** 회원가입. role: "senior" | "guardian" */
 export const signup = (data) => request("/api/auth/signup/", { method: "POST", body: data });

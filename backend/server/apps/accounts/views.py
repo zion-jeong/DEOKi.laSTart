@@ -1,31 +1,98 @@
-"""앱용 로그인 API. 세션 쿠키로 로그인 상태를 유지하고 CSRF는 Django 미들웨어가 검사한다."""
+"""앱용 회원 API. 세션 쿠키로 로그인 상태를 유지하고 CSRF는 Django 미들웨어가 검사한다."""
 
 import json
+import re
+from datetime import date
 
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core import signing
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import IntegrityError, transaction
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from .login_limit import is_locked
+from .models import Guardianship, User
+from .services import new_link_code
+
+# 앱 화면(frontend/src/pages/auth/validate.js)과 같은 규칙
+USERNAME_RULE = re.compile(r"^[a-z0-9]{4,20}$")
+PASSWORD_RULE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d).{8,}$")
+PHONE_RULE = re.compile(r"^01[0-9]\d{7,8}$")
+SIGNUP_ROLES = {User.Role.SENIOR, User.Role.GUARDIAN, User.Role.CARE_WORKER}
+
+# 비밀번호 찾기: 본인 확인 뒤 새 비밀번호를 정할 때까지 주는 시간
+RESET_SALT = "accounts.password-reset"
+RESET_MAX_AGE = 15 * 60
+
+
+class BadInput(Exception):
+    """화면에 그대로 보여줄 문구를 담아 400으로 돌려준다."""
 
 
 def _message(detail, status=200):
     return JsonResponse({"detail": detail}, status=status, json_dumps_params={"ensure_ascii": False})
 
 
-def _user_data(user):
-    return {"id": user.pk, "username": user.username, "role": user.role}
+def _json(data):
+    return JsonResponse(data, json_dumps_params={"ensure_ascii": False})
 
 
-def _credentials(request):
+def user_data(user):
+    data = {"id": user.pk, "username": user.username, "role": user.role, "name": user.display_name}
+    if user.role == User.Role.SENIOR:
+        data["guardian_count"] = user.guardianships.count()
+    elif user.is_caregiver:
+        link = Guardianship.objects.filter(guardian=user).select_related("senior").first()
+        data["linked_senior"] = {"name": link.senior.display_name} if link else None
+    return data
+
+
+def _body(request):
     try:
         payload = json.loads(request.body)
     except (ValueError, RecursionError):
         return None
-    if not isinstance(payload, dict):
+    return payload if isinstance(payload, dict) else None
+
+
+def _text(payload, key, required=True):
+    value = payload.get(key, "")
+    if not isinstance(value, str):
+        raise BadInput("입력한 값을 다시 확인해 주세요.")
+    value = value.strip()
+    if required and not value:
+        raise BadInput("빈칸을 모두 채워 주세요.")
+    return value
+
+
+def _phone(value):
+    """010-1234-5678처럼 넣어도 숫자만 남겨 저장·비교한다."""
+    digits = re.sub(r"\D", "", value)
+    if not PHONE_RULE.match(digits):
+        raise BadInput("휴대폰 번호를 다시 확인해 주세요.")
+    return digits
+
+
+def _check_password(password, user):
+    if not PASSWORD_RULE.match(password):
+        raise BadInput("비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요.")
+    try:
+        validate_password(password, user)
+    except ValidationError as exc:
+        raise BadInput(exc.messages[0]) from exc
+
+
+def _credentials(request):
+    payload = _body(request)
+    if payload is None:
         return None
     username, password = payload.get("username"), payload.get("password")
     if not all(isinstance(value, str) and value for value in (username, password)):
@@ -40,7 +107,7 @@ def me(request):
     """현재 로그인한 회원. 앱이 처음 부르는 주소라 로그인 요청에 쓸 CSRF 쿠키도 함께 준다."""
     if not request.user.is_authenticated:
         return _message("로그인이 필요합니다.", 401)
-    return JsonResponse(_user_data(request.user))
+    return _json(user_data(request.user))
 
 
 @never_cache
@@ -59,7 +126,7 @@ def login_view(request):
         return _message("아이디 또는 비밀번호가 올바르지 않습니다.", 401)
 
     login(request, form.get_user())
-    return JsonResponse(_user_data(request.user))
+    return _json(user_data(request.user))
 
 
 @never_cache
@@ -67,3 +134,146 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return _message("로그아웃했습니다.")
+
+
+@never_cache
+@require_GET
+def username_check(request):
+    username = request.GET.get("username", "")
+    taken = User.objects.filter(username__iexact=username).exists()
+    return _json({"available": bool(USERNAME_RULE.match(username)) and not taken})
+
+
+@never_cache
+@require_POST
+def signup(request):
+    """회원가입하고 바로 로그인한다. 당사자는 보호자 연결 코드도 함께 만든다."""
+    payload = _body(request)
+    if payload is None:
+        return _message("입력한 값을 다시 확인해 주세요.", 400)
+    try:
+        user = _new_user(payload)
+        with transaction.atomic():
+            user.save()
+            if user.role == User.Role.SENIOR:
+                new_link_code(user)
+    except BadInput as exc:
+        return _message(str(exc), 400)
+    except IntegrityError:  # 같은 아이디로 동시에 가입한 경우
+        return _message("이미 쓰고 있는 아이디예요.", 400)
+
+    login(request, user)
+    return _json(user_data(user))
+
+
+def _new_user(payload):
+    role = payload.get("role")
+    if role not in SIGNUP_ROLES:
+        raise BadInput("가입할 역할을 골라 주세요.")
+    username = _text(payload, "username")
+    if not USERNAME_RULE.match(username):
+        raise BadInput("아이디는 영문 소문자와 숫자 4~20자로 만들어 주세요.")
+    if User.objects.filter(username__iexact=username).exists():
+        raise BadInput("이미 쓰고 있는 아이디예요.")
+    name = _text(payload, "name")
+    if len(name) > 50:
+        raise BadInput("이름은 50자 이하로 넣어 주세요.")
+    phone = _phone(_text(payload, "phone"))
+    email = _text(payload, "email", required=False)
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError as exc:
+            raise BadInput("이메일 주소를 다시 확인해 주세요.") from exc
+    try:
+        birth_date = date.fromisoformat(_text(payload, "birth_date"))
+    except ValueError as exc:
+        raise BadInput("생년월일을 다시 확인해 주세요.") from exc
+    if not date(1900, 1, 1) <= birth_date <= timezone.localdate():
+        raise BadInput("생년월일을 다시 확인해 주세요.")
+
+    user = User(username=username, role=role, name=name, phone=phone, email=email, birth_date=birth_date)
+    password = payload.get("password")
+    if not isinstance(password, str):
+        raise BadInput("비밀번호를 입력해 주세요.")
+    _check_password(password, user)
+    user.set_password(password)
+    return user
+
+
+def _find_user(payload, with_username=False):
+    """이름·휴대폰(비밀번호 찾기는 아이디까지)이 모두 맞는 활성 계정. 없으면 None."""
+    users = User.objects.filter(
+        name=_text(payload, "name"), phone=_phone(_text(payload, "phone")), is_active=True
+    )
+    if with_username:
+        users = users.filter(username=_text(payload, "username"))
+    return users.order_by("date_joined").first()
+
+
+@never_cache
+@require_POST
+def find_username(request):
+    payload = _body(request)
+    if payload is None:
+        return _message("입력한 값을 다시 확인해 주세요.", 400)
+    try:
+        user = _find_user(payload)
+    except BadInput:
+        user = None
+    if user is None:
+        return _message("입력한 정보와 맞는 계정이 없어요.", 404)
+    masked = user.username[:3] + "*" * max(len(user.username) - 3, 1)
+    return _json(
+        {
+            "name": user.display_name,
+            "masked_username": masked,
+            "joined_at": timezone.localdate(user.date_joined).isoformat(),
+            "role": user.role,
+        }
+    )
+
+
+@never_cache
+@require_POST
+def password_reset_verify(request):
+    """아이디·이름·휴대폰이 맞으면 새 비밀번호를 정할 때 쓸 표(token)를 준다."""
+    payload = _body(request)
+    if payload is None:
+        return _message("입력한 값을 다시 확인해 주세요.", 400)
+    try:
+        user = _find_user(payload, with_username=True)
+    except BadInput:
+        user = None
+    if user is None:
+        return _message("가입할 때 넣은 정보와 달라요.", 400)
+    # 비밀번호를 바꾸면 Django 토큰이 무효가 되어 같은 표를 다시 쓸 수 없다.
+    token = signing.dumps({"u": user.pk, "t": default_token_generator.make_token(user)}, salt=RESET_SALT)
+    return _json({"token": token})
+
+
+@never_cache
+@require_POST
+def password_reset(request):
+    payload = _body(request)
+    expired = _message("시간이 지났어요. 처음부터 다시 해 주세요.", 400)
+    if payload is None or not isinstance(payload.get("token"), str):
+        return expired
+    try:
+        data = signing.loads(payload["token"], salt=RESET_SALT, max_age=RESET_MAX_AGE)
+        user = User.objects.get(pk=data["u"], is_active=True)
+    except (signing.BadSignature, User.DoesNotExist, KeyError, TypeError):
+        return expired
+    if not default_token_generator.check_token(user, data.get("t")):
+        return expired
+
+    password = payload.get("password")
+    try:
+        if not isinstance(password, str):
+            raise BadInput("비밀번호를 입력해 주세요.")
+        _check_password(password, user)
+    except BadInput as exc:
+        return _message(str(exc), 400)
+    user.set_password(password)
+    user.save(update_fields=["password"])
+    return _message("비밀번호를 바꿨어요.")

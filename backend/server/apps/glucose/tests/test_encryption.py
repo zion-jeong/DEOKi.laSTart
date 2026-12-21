@@ -78,10 +78,11 @@ def test_lost_key_can_be_recovered_by_reconnecting(connection, settings, admin_c
 
 @pytest.mark.django_db(transaction=True)
 def test_migration_encrypts_existing_tokens_and_reverts():
+    # 회원 표도 그때 모양으로 되돌려야 예전 모델로 사용자를 만들 수 있다.
     def migrate(name):
-        executor = MigrationExecutor(db)
-        executor.migrate([("glucose", name)])
-        return MigrationExecutor(db).loader.project_state([("glucose", name)]).apps
+        targets = [("glucose", name), ("accounts", "0001_initial")]
+        MigrationExecutor(db).migrate(targets)
+        return MigrationExecutor(db).loader.project_state(targets).apps
 
     try:
         old_apps = migrate("0001_initial")
@@ -98,4 +99,5 @@ def test_migration_encrypts_existing_tokens_and_reverts():
         migrate("0001_initial")
         assert stored_tokens() == ("access", "refresh")
     finally:
-        migrate("0002_encrypt_cgm_tokens")
+        executor = MigrationExecutor(db)
+        executor.migrate(executor.loader.graph.leaf_nodes())
