@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import AppLayout from "./components/ui/AppLayout.jsx";
 import Button from "./components/ui/Button.jsx";
+import InstallBanner from "./components/ui/InstallBanner.jsx";
 import Notice from "./components/ui/Notice.jsx";
 import { homePath, isCaregiver, isSenior, useAuth } from "./hooks/useAuth.js";
 import FindAccountPage from "./pages/auth/FindAccountPage.jsx";
@@ -63,6 +64,7 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-[448px] bg-page shadow-[0_0_24px_#0000001a]">
+      <InstallBanner />
       <Routes>
         <Route path="/" element={<Entry />} />
         <Route path="/intro" element={<IntroPage />} />
