@@ -12,6 +12,8 @@ import { homePath, isSenior, useAuth } from "../../hooks/useAuth.js";
 export default function LoginPage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("role") === "guardian" ? "guardian" : "senior";
+  // 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지
+  const guardianPending = tab === "guardian";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   // TODO(서버): 자동 로그인을 끄면 브라우저를 닫을 때 로그아웃되게 (로그인 API에 remember 값 전달)
@@ -23,6 +25,8 @@ export default function LoginPage() {
 
   const submit = async (event) => {
     event.preventDefault();
+    // 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지
+    if (guardianPending) return;
     setBusy(true);
     setError("");
     try {
@@ -62,31 +66,41 @@ export default function LoginPage() {
             ]}
           />
           <div className="h-xs" />
-          <TextField
-            label="아이디"
-            placeholder="아이디를 입력해 주세요"
-            autoComplete="username"
-            autoCapitalize="none"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            clearable
-            onClear={() => setUsername("")}
-          />
-          <TextField
-            label="비밀번호"
-            type="password"
-            placeholder="비밀번호를 입력해 주세요"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            hint={error ? { tone: "error", text: error } : null}
-          />
-          <Checkbox checked={autoLogin} onChange={setAutoLogin}>
-            자동 로그인
-          </Checkbox>
+          {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
+          {guardianPending ? (
+            <div className="rounded-2xl bg-subtle px-xl py-3xl text-center">
+              <p className="text-body text-muted">보호자 로그인은 준비 중이에요.</p>
+            </div>
+          ) : (
+            <>
+              <TextField
+                label="아이디"
+                placeholder="아이디를 입력해 주세요"
+                autoComplete="username"
+                autoCapitalize="none"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                clearable
+                onClear={() => setUsername("")}
+              />
+              <TextField
+                label="비밀번호"
+                type="password"
+                placeholder="비밀번호를 입력해 주세요"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                hint={error ? { tone: "error", text: error } : null}
+              />
+              <Checkbox checked={autoLogin} onChange={setAutoLogin}>
+                자동 로그인
+              </Checkbox>
+            </>
+          )}
         </Content>
         <BottomActions>
-          <Button type="submit" disabled={!username || !password || busy}>
+          {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
+          <Button type="submit" disabled={guardianPending || !username || !password || busy}>
             {busy ? "로그인 중" : "로그인"}
           </Button>
           <div className="flex items-center gap-md text-caption">
