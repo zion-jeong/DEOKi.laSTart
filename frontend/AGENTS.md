@@ -1,6 +1,6 @@
 # frontend AGENTS.md
 
-진돌이·진순이 앱. 전체 규칙은 루트 AGENTS.md.
+덕이(DEOKi) 앱. 전체 규칙은 루트 AGENTS.md.
 
 ## 스택
 - React(JavaScript) + Vite + Tailwind CSS 반응형 웹앱(PWA)

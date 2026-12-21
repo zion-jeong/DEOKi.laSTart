@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "진돌이·진순이",
-  "short_name": "진돌이",
-  "description": "진돌이·진순이 재가 돌봄 앱",
+  "name": "DEOKi",
+  "short_name": "DEOKi",
+  "description": "DEOKi 재가 돌봄 앱",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

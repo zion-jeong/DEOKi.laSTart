@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-진돌이·진순이 (LASTART). NPU AI BOX 기반 재가 돌봄 반려로봇.
+덕이(DEOKi) (LASTART). NPU AI BOX 기반 재가 돌봄 반려로봇.
 
 ## 데이터 흐름
 로봇 카메라 → ROS2 → AI BOX(YOLO 추론·응답 확인) → WebSocket(이벤트만) → backend/gateway → backend/server → PostgreSQL → 앱(웹 푸시)
@@ -27,7 +27,7 @@ lastart-care-robot/
 │   ├── ros2_msgs/                   # 로봇↔AI BOX ROS2 메시지·토픽 정의
 │   ├── devices/                     # 디바이스 종류별 지원 메시지 목록
 │   └── codegen/                     # 스키마→Python·JS 타입 자동 생성 도구
-├── frontend/                        # 프론트: 진돌이·진순이 앱 (React+Vite+Tailwind PWA)
+├── frontend/                        # 프론트: 덕이(DEOKi) 앱 (React+Vite+Tailwind PWA)
 │   ├── public/                      # 아이콘, manifest, 웹 푸시용 서비스워커
 │   └── src/
 │       ├── pages/auth/              # 로그인·회원가입·역할 선택
@@ -72,7 +72,7 @@ lastart-care-robot/
 │   └── evals/                       # 평가셋: 낙상 인식 정확도·오탐률
 ├── physical/                        # 피지컬: 디바이스 쪽 코드·하드웨어 자료
 │   ├── devices/_template/           # 새 디바이스 추가용 빈 틀 (복사해서 사용)
-│   ├── devices/care-robot/          # 진돌이·진순이 로봇 본체 (외부 제공)
+│   ├── devices/care-robot/          # 덕이(DEOKi) 로봇 본체 (2족보행 오리 로봇) (외부 제공)
 │   │   ├── provided/                # 제공받은 로봇 모델·SDK·문서 원본 (수정 금지)
 │   │   ├── config/                  # 관절·카메라·IMU 설정값
 │   │   └── ros2_ws/src/

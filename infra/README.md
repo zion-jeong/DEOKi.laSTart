@@ -43,8 +43,8 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 코드를 받고 비밀값 만들기. `앱주소`는 `https://` 없이 입력.
 ```bash
-git clone --branch main https://github.com/zion-jeong/JINDOL.LASTART.git jindol
-cd jindol/infra
+git clone --branch main https://github.com/zion-jeong/JINDOL.LASTART.git deoki
+cd deoki/infra
 ./setup.sh 앱주소
 ```
 
@@ -59,7 +59,7 @@ docker compose exec server python manage.py createsuperuser
 
 ### 5. 매일 자동 백업
 ```bash
-(crontab -l 2>/dev/null; echo "0 18 * * * $PWD/backup.sh >> $HOME/jindol-backup.log 2>&1") | crontab -
+(crontab -l 2>/dev/null; echo "0 18 * * * $PWD/backup.sh >> $HOME/deoki-backup.log 2>&1") | crontab -
 ./backup.sh
 ```
 서버 시계가 UTC라서 18시는 한국 시각 새벽 3시. 백업도 같은 서버에 저장되므로 1번의 자동 스냅샷을 함께 켜야 함.
@@ -67,11 +67,11 @@ docker compose exec server python manage.py createsuperuser
 ## 업데이트
 `main`에 새 코드가 병합된 뒤 서버에서 실행. 업데이트 중에는 앱이 잠깐 멈춤.
 ```bash
-~/jindol/infra/deploy.sh
+~/deoki/infra/deploy.sh
 ```
 설치한 앱은 다시 깔지 않아도 새 버전으로 바뀜.
 
-## 자주 쓰는 명령 (`~/jindol/infra`에서)
+## 자주 쓰는 명령 (`~/deoki/infra`에서)
 
 | 할 일 | 명령 |
 |---|---|
@@ -84,7 +84,7 @@ docker compose exec server python manage.py createsuperuser
 **지금 DB 내용이 백업 시점으로 덮어써짐.** 먼저 `./backup.sh`로 현재 상태를 저장한 뒤 실행.
 ```bash
 docker compose stop server
-docker compose exec -T db pg_restore --username jindol --dbname jindol --clean --if-exists --single-transaction < backups/파일이름.dump
+docker compose exec -T db pg_restore --username deoki --dbname deoki --clean --if-exists --single-transaction < backups/파일이름.dump
 docker compose up --detach --wait
 ```
 

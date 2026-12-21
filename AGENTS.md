@@ -1,6 +1,6 @@
 # AGENTS.md
 
-진돌이·진순이 (LASTART) 재가 돌봄 반려로봇. 상세 트리는 docs/ARCHITECTURE.md.
+덕이(DEOKi) (LASTART) 재가 돌봄 반려로봇. 상세 트리는 docs/ARCHITECTURE.md.
 
 ## 확정 스택
 - 프론트: React(JavaScript) + Vite + Tailwind CSS 반응형 PWA
@@ -14,7 +14,7 @@
 ## 폴더 역할
 - `.agents/` AI 코딩 도구 규칙·에이전트·훅 (스킬은 `.claude/skills/`)
 - `contracts/` 로봇·AI BOX·서버·앱 공통 메시지 형식 (단일 기준)
-- `frontend/` 진돌이·진순이 앱 (당사자 / 보호자·요양보호사 화면)
+- `frontend/` 덕이(DEOKi) 앱 (당사자 / 보호자·요양보호사 화면)
 - `backend/server/` Django 메인 서버 / `backend/gateway/` FastAPI 디바이스 게이트웨이
 - `ai/` YOLO 학습·판정 규칙·평가, 혈당 위급 판정 (실행은 AI BOX)
 - `physical/` 로봇·AI BOX ROS2 코드, 드라이버, mock, MuJoCo 시뮬, 하드웨어 자료

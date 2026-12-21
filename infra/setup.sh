@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 domain="${1:-}"
 if [[ ! "$domain" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]]; then
-  echo "사용법: ./setup.sh 앱주소   (예: ./setup.sh jindol.example.com)" >&2
+  echo "사용법: ./setup.sh 앱주소   (예: ./setup.sh deoki.example.com)" >&2
   exit 1
 fi
 if [[ -e .env ]]; then
