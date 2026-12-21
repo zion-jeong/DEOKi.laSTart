@@ -35,6 +35,10 @@
   --color-warn-subtle: #fff7ed;
   --color-warn-text: #c2410c;
   --color-dim: #00000066; /* overlay/dim */
+  /* 혈당 그래프 (디자인 문서 glucose/low · high 값). 목표는 ok, 매우 낮음은 sos를 써요 */
+  --color-glucose-very-high: #ef4444;
+  --color-glucose-high: #f97316;
+  --color-glucose-low: #f59e0b;
 
   /* 간격 */
   --spacing-xs: 4px;
