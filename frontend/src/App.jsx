@@ -65,7 +65,8 @@ export default function App() {
         <Route path="/find" element={<FindAccountPage />} />
         <Route path="/signup" element={<SignupRolePage />} />
         <Route path="/signup/senior" element={<SignupFormPage role="senior" />} />
-        <Route path="/signup/guardian" element={<SignupFormPage role="guardian" />} />
+        {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
+        <Route path="/signup/guardian" element={<Navigate to="/signup?role=guardian" replace />} />
         <Route
           path="/signup/done"
           element={
