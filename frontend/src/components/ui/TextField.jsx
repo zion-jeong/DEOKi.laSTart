@@ -1,0 +1,56 @@
+import { useId } from "react";
+import { CircleX } from "lucide-react";
+
+/*
+ * Figma: Input/글자 (37:133)
+ * 기본: 회색 테두리 1px · 입력 중(포커스): 파란 테두리 2px
+ * 맞음: 초록 테두리 + 초록 안내 · 틀림: 빨간 테두리 + 빨간 안내
+ */
+export default function TextField({
+  label,
+  required = false,
+  hint = null, // { tone: 'ok' | 'error' | 'info', text }
+  clearable = false,
+  onClear,
+  className = "",
+  inputClassName = "",
+  as = "input",
+  ...inputProps
+}) {
+  const id = useId();
+  const tone = hint?.tone;
+  const border =
+    tone === "error"
+      ? "border-2 border-sos"
+      : tone === "ok"
+        ? "border-2 border-ok"
+        : "border border-line focus-within:border-2 focus-within:border-brand";
+  const hintColor = tone === "error" ? "text-sos" : tone === "ok" ? "text-ok-text font-medium" : "text-muted";
+
+  const Field = as;
+
+  return (
+    <div className={`flex w-full flex-col gap-sm ${className}`}>
+      {label && (
+        <label htmlFor={id} className="text-body font-medium text-ink">
+          {label}
+          {required && <span className="text-sos"> *</span>}
+        </label>
+      )}
+      <div className={`flex h-[52px] items-center rounded-xl bg-page px-lg ${border}`}>
+        <Field
+          id={id}
+          className={`min-w-0 flex-1 bg-transparent text-left text-body text-ink outline-none placeholder:text-ink-disabled ${inputClassName}`}
+          aria-invalid={tone === "error" || undefined}
+          {...inputProps}
+        />
+        {clearable && inputProps.value && (
+          <button type="button" aria-label="지우기" onClick={onClear} className="ml-sm text-ink-disabled">
+            <CircleX size={22} />
+          </button>
+        )}
+      </div>
+      {hint && <p className={`text-caption ${hintColor}`}>{hint.text}</p>}
+    </div>
+  );
+}
