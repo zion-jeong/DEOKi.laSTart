@@ -8,14 +8,14 @@ const INTRO_KEY = "deoki_intro_seen";
 export const isIntroSeen = () => localStorage.getItem(INTRO_KEY) === "1";
 const markIntroSeen = () => localStorage.setItem(INTRO_KEY, "1");
 
-/* Figma: COM_DEOKI 소개 1/4 ~ 4/4 (259:6483 …) — 앱을 처음 열 때 한 번만 */
+/* Figma: COM_DEOKi 소개 1/4 ~ 4/4 (259:6483 …) — 앱을 처음 열 때 한 번만 */
 const SLIDES = [
-  { icon: "🤖", title: "집 안을 함께 지켜요", desc: "DEOKI가 집 안을 다니며\n넘어지거나 쓰러진 모습을 알아채요" },
+  { icon: "🤖", title: "집 안을 함께 지켜요", desc: "DEOKi가 집 안을 다니며\n넘어지거나 쓰러진 모습을 알아채요" },
   { icon: "🩸", title: "혈당을 함께 챙겨요", desc: "혈당측정기와 연결해서\n혈당이 범위를 벗어나면 바로 알려드려요" },
   {
     icon: "💊",
     title: "약 먹을 시간을 알려드려요",
-    desc: "정해진 시간에 약과 혈당 측정을\nDEOKI가 목소리로 알려드려요",
+    desc: "정해진 시간에 약과 혈당 측정을\nDEOKi가 목소리로 알려드려요",
   },
   { icon: "🆘", title: "위급할 땐 보호자에게 바로", desc: "SOS 버튼을 3초 누르면\n보호자에게 바로 알림이 가요" },
 ];
@@ -33,7 +33,7 @@ export default function Intro() {
   return (
     <Screen>
       <div className="flex h-[56px] items-center justify-between px-2xl">
-        <p className="text-caption font-bold text-brand">DEOKI가 처음이신가요?</p>
+        <p className="text-caption font-bold text-brand">DEOKi가 처음이신가요?</p>
         {!last && <TextButton onClick={finish}>건너뛰기</TextButton>}
       </div>
       <Content className="items-center justify-center text-center">
