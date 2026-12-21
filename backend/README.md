@@ -43,8 +43,10 @@ py -m venv .venv
 | `POST /api/auth/login/` | 로그인. 본문 `{"username": "...", "password": "..."}` (JSON) | `200` 회원 정보 / `400` 입력 누락 / `401` 아이디·비밀번호 틀림 / `429` 시도 너무 많음 |
 | `POST /api/auth/logout/` | 로그아웃 | `200` |
 
-회원 정보: `{"id": 1, "username": "senior1", "role": "senior"}`.
+회원 정보: `{"id": 1, "username": "senior1", "role": "senior", "name": "김영희", "guardian_count": 0}`.
 `role`은 `senior`(당사자), `guardian`(보호자), `care_worker`(요양보호사), 빈 문자열(역할 없는 관리자).
+당사자는 `guardian_count`(연결된 보호자 수), 보호자·요양보호사는 `linked_senior`(`{"name": "..."}` 또는 `null`)가 붙음.
+`name`이 비어 있으면 관리자 화면의 성·이름, 그것도 없으면 아이디를 보냄.
 
 **순서:** 앱을 열 때 `me/`를 먼저 호출하고, `401`이면 로그인 화면을 보여줌.
 `POST` 요청에는 `csrftoken` 쿠키 값을 `X-CSRFToken` 헤더로 보냄. 없거나 틀리면 `403`.
@@ -69,6 +71,24 @@ server: { proxy: { "/api": { target: "http://127.0.0.1:8000", changeOrigin: fals
 ```
 
 같은 주소에서 같은 아이디로 10번 틀리면 첫 실패부터 5분이 지날 때까지 막힘. 관리자 화면 로그인과 횟수를 함께 셈. 횟수는 서버 프로세스 메모리에 저장하므로 프로세스를 늘리려면 공용 캐시가 필요.
+
+## 회원가입·보호자 연결·혈당측정기 API (프론트엔드용)
+주고받는 모양은 frontend/README.md "서버 API" 표와 같음. 실패하면 화면에 보여줄 `detail` 문구와 함께 `400`(입력 틀림), `401`(로그인 안 함), `403`(역할이 다름), `404`(없음).
+
+| 요청 | 하는 일 |
+|---|---|
+| `POST /api/auth/signup/` | 가입하고 바로 로그인. 당사자는 보호자 연결 코드도 만듦. 아이디·비밀번호·휴대폰 규칙은 앱 화면(`frontend/src/pages/auth/validate.js`)과 같음 |
+| `GET /api/auth/username-check/?username=` | 아이디를 쓸 수 있는지 `{"available": true}` |
+| `POST /api/auth/find-username/` | 이름·휴대폰이 맞으면 가린 아이디(`you*******`)와 가입일 |
+| `POST /api/auth/password-reset/verify/` | 아이디·이름·휴대폰이 맞으면 `token` (15분, 한 번만 사용) |
+| `POST /api/auth/password-reset/` | `token`과 새 비밀번호로 변경. 다른 기기의 로그인은 풀림 |
+| `GET` · `POST /api/links/code/` | 당사자의 6자리 연결 코드 (24시간). `POST`는 새 코드로 바꿈 |
+| `POST /api/links/` | 보호자·요양보호사가 코드로 연결. 당사자 1명에 보호자 최대 2명, 다른 당사자와 연결돼 있었으면 옮김 |
+| `GET` · `PATCH /api/cgm/sensor/` | 지금 쓰는 혈당측정기 (없으면 `null`). `PATCH`는 붙인 날만 바꿈 (최근 쓸 수 있는 기간 안) |
+
+- 휴대폰 번호는 숫자만 저장하고 비교함 (`010-1234-5678`로 보내도 됨)
+- 혈당측정기는 앱에 등록 화면이 없어 관리자 화면(혈당측정기)에서 등록
+- **시범 단계 주의:** 아이디 찾기·비밀번호 찾기·연결 코드 입력에 시도 횟수 제한이 없고, 비밀번호 찾기는 이름·휴대폰만으로 본인을 확인함. 실제 사용자를 받기 전에 문자·이메일 인증과 시도 제한을 넣어야 함
 
 ## 혈당 조회 API (프론트엔드용)
 `GET /api/glucose/readings/`: 로그인한 본인의 혈당 기록을 최신순으로 반환. 세션 쿠키로 로그인 확인.
