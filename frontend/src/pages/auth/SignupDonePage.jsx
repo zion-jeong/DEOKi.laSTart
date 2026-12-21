@@ -26,9 +26,9 @@ export default function SignupDonePage() {
   };
 
   const share = async () => {
-    const text = `DEOKI 보호자 연결 코드: ${link.code}\n보호자 앱에서 가입한 뒤 이 숫자 6자리를 입력해 주세요.`;
+    const text = `DEOKi 보호자 연결 코드: ${link.code}\n보호자 앱에서 가입한 뒤 이 숫자 6자리를 입력해 주세요.`;
     try {
-      if (navigator.share) await navigator.share({ title: "DEOKI 보호자 연결", text });
+      if (navigator.share) await navigator.share({ title: "DEOKi 보호자 연결", text });
       else {
         await navigator.clipboard.writeText(link.code);
         setToast("코드를 복사했어요");

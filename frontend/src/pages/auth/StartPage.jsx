@@ -14,7 +14,7 @@ export default function Start() {
         >
           🤖
         </div>
-        <h1 className="text-[28px] leading-[36px] font-bold text-ink">DEOKI AI</h1>
+        <h1 className="text-[28px] leading-[36px] font-bold text-ink">DEOKi AI</h1>
         <p className="text-caption text-muted">Life Care Guardian</p>
       </Content>
       <BottomActions>

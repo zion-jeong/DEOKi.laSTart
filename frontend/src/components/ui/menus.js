@@ -40,7 +40,7 @@ export const SENIOR_DRAWER = [
       { to: "/my/profile", label: "개인정보 관리" },
       { to: "/my/calendar", label: "달력·일정관리" },
       { to: "/my/glucose", label: "혈당 기록" },
-      { to: "/my/diary", label: "DEOKI 일지" },
+      { to: "/my/diary", label: "DEOKi 일지" },
     ],
   },
   {
@@ -50,7 +50,7 @@ export const SENIOR_DRAWER = [
       { to: "/settings/display", label: "화면설정" },
       { to: "/settings/alerts", label: "알림설정" },
       { to: "/settings/guardians", label: "보호자 연결관리" },
-      { to: "/settings/deoki", label: "DEOKI 설정" },
+      { to: "/settings/deoki", label: "DEOKi 설정" },
     ],
   },
 ];

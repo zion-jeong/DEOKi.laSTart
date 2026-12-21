@@ -1,6 +1,6 @@
 // 인터넷이 끊겼을 때 안내 화면만 보여준다.
 // 혈당 같은 개인정보가 기기에 남지 않도록 API 응답은 저장하지 않는다.
-const CACHE = "jindol-offline-v1";
+const CACHE = "deoki-offline-v1";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

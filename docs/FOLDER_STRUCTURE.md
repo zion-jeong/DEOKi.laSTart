@@ -45,7 +45,7 @@ lastart-care-robot/
 │   ├── devices/         # 장비 종류별로 주고받을 수 있는 메시지 목록
 │   └── codegen/         # 위 형식을 읽어 Python·JavaScript 타입을 자동으로 만드는 도구 자리
 │
-├── frontend/            # 진돌이·진순이 앱 (React + Vite + Tailwind, 폰에 설치 가능한 웹앱 PWA)
+├── frontend/            # 덕이(DEOKi) 앱 (React + Vite + Tailwind, 폰에 설치 가능한 웹앱 PWA)
 │   ├── public/          # 아이콘, manifest, 웹 푸시용 서비스워커처럼 그대로 쓰는 파일
 │   │   └── icons/       # 폰·컴퓨터에 설치했을 때 보이는 앱 아이콘
 │   └── src/

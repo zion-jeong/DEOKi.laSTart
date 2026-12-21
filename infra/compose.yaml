@@ -1,18 +1,18 @@
 # 서버 한 대에 전부 올리는 배포 구성. 사용법은 README.md.
-name: jindol
+name: deoki
 
 services:
   db:
     image: postgres:19-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: jindol
-      POSTGRES_USER: jindol
+      POSTGRES_DB: deoki
+      POSTGRES_USER: deoki
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?infra/.env에 POSTGRES_PASSWORD가 필요합니다}
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U jindol -d jindol"]
+      test: ["CMD-SHELL", "pg_isready -U deoki -d deoki"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -27,8 +27,8 @@ services:
       # localhost는 아래 healthcheck용이다.
       DJANGO_ALLOWED_HOSTS: ${DOMAIN:?infra/.env에 DOMAIN이 필요합니다},localhost
       POSTGRES_HOST: db
-      POSTGRES_DB: jindol
-      POSTGRES_USER: jindol
+      POSTGRES_DB: deoki
+      POSTGRES_USER: deoki
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       TOKEN_ENCRYPTION_KEYS: ${TOKEN_ENCRYPTION_KEYS:?infra/.env에 TOKEN_ENCRYPTION_KEYS가 필요합니다}
       DEXCOM_CLIENT_ID: ${DEXCOM_CLIENT_ID:-}
