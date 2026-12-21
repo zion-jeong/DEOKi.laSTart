@@ -14,6 +14,11 @@ import SignupRolePage from "./pages/auth/SignupRolePage.jsx";
 import StartPage from "./pages/auth/StartPage.jsx";
 import CaregiverHome from "./pages/caregiver/CaregiverHome.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
+import ReportAveragePage from "./pages/senior/ReportAveragePage.jsx";
+import ReportCountPage from "./pages/senior/ReportCountPage.jsx";
+import ReportDailyDetailPage from "./pages/senior/ReportDailyDetailPage.jsx";
+import ReportDailyPage from "./pages/senior/ReportDailyPage.jsx";
+import ReportSensorPage from "./pages/senior/ReportSensorPage.jsx";
 import ReportTargetPage from "./pages/senior/ReportTargetPage.jsx";
 import SeniorHome from "./pages/senior/SeniorHome.jsx";
 import SettingsPage from "./pages/senior/SettingsPage.jsx";
@@ -103,6 +108,12 @@ export default function App() {
           <Route path="/sos" element={<SosPage />} />
           <Route path="/report" element={<Navigate to="/report/target" replace />} />
           <Route path="/report/target" element={<ReportTargetPage onSignedOut={check} />} />
+          <Route path="/report/low" element={<ReportCountPage kind="low" onSignedOut={check} />} />
+          <Route path="/report/high" element={<ReportCountPage kind="high" onSignedOut={check} />} />
+          <Route path="/report/average" element={<ReportAveragePage onSignedOut={check} />} />
+          <Route path="/report/daily" element={<ReportDailyPage onSignedOut={check} />} />
+          <Route path="/report/daily/detail" element={<ReportDailyDetailPage onSignedOut={check} />} />
+          <Route path="/report/sensor" element={<ReportSensorPage onSignedOut={check} />} />
           <Route path="/report/*" element={<PlaceholderPage />} />
           <Route path="/my/*" element={<PlaceholderPage />} />
           <Route path="/settings" element={<SettingsPage />} />

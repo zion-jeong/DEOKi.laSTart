@@ -30,7 +30,7 @@ export const SENIOR_DRAWER = [
       { to: "/report/high", label: "고혈당 횟수" },
       { to: "/report/average", label: "평균 혈당" },
       { to: "/report/daily", label: "하루 혈당 변화" },
-      { to: "/report/sensor", label: "측정기 사용량" },
+      { to: "/report/sensor", label: "혈당측정기 사용량" },
     ],
   },
   {

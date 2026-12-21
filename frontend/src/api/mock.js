@@ -35,6 +35,7 @@ const users = [
 ];
 
 let sessionId = null;
+let sensor = null; // 지금 쓰는 혈당측정기 (없으면 null)
 const resetTokens = new Map();
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
@@ -129,6 +130,16 @@ const ROUTES = {
 
   // 혈당측정기를 아직 연결하지 않은 상태: 기록이 없어요
   "GET /api/glucose/readings/": () => ({ readings: [], has_more: false }),
+
+  // 혈당측정기도 아직 없어요 (빈 화면). 화면을 보려면 sensor 값을 바꿔 보세요, 예:
+  // { name: "케어센스 에어", attached_on: "2026-12-08", wear_days: 15, connected: true }
+  "GET /api/cgm/sensor/": () => sensor,
+
+  "PATCH /api/cgm/sensor/": ({ attached_on }) => {
+    if (!sensor) fail("연결된 혈당측정기가 없어요", 404);
+    sensor = { ...sensor, attached_on };
+    return sensor;
+  },
 };
 
 export async function mockRequest(path, { method, body }) {
