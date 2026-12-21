@@ -17,7 +17,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1)
 ![ROS2](https://img.shields.io/badge/ROS2-Python-22314E)
 
-[GitHub](https://github.com/zion-jeong/JINDOL.LASTART) · [시작하기](#시작하기) · [사용 방법](#사용-방법) · [문제 해결](#문제-해결)
+[GitHub](https://github.com/zion-jeong/DEOKi.laSTart) · [시작하기](#시작하기) · [사용 방법](#사용-방법) · [문제 해결](#문제-해결)
 
 </div>
 

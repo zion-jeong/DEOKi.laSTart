@@ -57,7 +57,7 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 코드를 받고 비밀값 만들기. `앱주소`는 `https://` 없이 입력.
 ```bash
-git clone --branch main https://github.com/zion-jeong/JINDOL.LASTART.git deoki
+git clone --branch main https://github.com/zion-jeong/DEOKi.laSTart.git deoki
 cd deoki/infra
 ./setup.sh 앱주소
 ```

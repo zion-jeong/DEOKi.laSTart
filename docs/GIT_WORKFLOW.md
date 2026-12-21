@@ -1,6 +1,6 @@
 # GIT_WORKFLOW
 
-GitHub 브랜치 전략. 저장소: `zion-jeong/JINDOL.LASTART`.
+GitHub 브랜치 전략. 저장소: `zion-jeong/DEOKi.laSTart`.
 
 ## 목차
 1. 브랜치 구조
