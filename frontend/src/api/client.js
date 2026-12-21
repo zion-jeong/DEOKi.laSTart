@@ -31,8 +31,9 @@ export async function request(path, { method = "GET", body } = {}) {
     throw new ApiError("서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.", 0);
   }
 
-  const data = await response.json().catch(() => null);
-  if (!response.ok || data === null) {
+  // JSON이 아니면 undefined. 서버가 일부러 보낸 null(예: 측정기 없음)은 정상 값으로 받아요
+  const data = await response.json().catch(() => undefined);
+  if (!response.ok || data === undefined) {
     throw new ApiError(data?.detail ?? "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.", response.status);
   }
   return data;
