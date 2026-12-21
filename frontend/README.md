@@ -76,5 +76,7 @@ Figma `00_디자인 시스템` 변수 값을 따름. 원래 이름(canvas · ink
 | 비밀번호 찾기 3단계 | `POST /api/auth/password-reset/` `{ token, password }` | - |
 | 보호자 연결 코드 | `GET` · `POST /api/links/code/` (POST는 새 코드) | `{ code, expires_at }` (24시간) |
 | 보호자가 코드로 연결 | `POST /api/links/` `{ code }` | `{ senior: { name } }` (틀림 · 만료 · 이미 2명이면 `detail` 문구와 400) |
+| 보고서 · 혈당측정기 사용량 | `GET /api/cgm/sensor/` | `{ name, attached_on: "YYYY-MM-DD", wear_days, connected }`, 측정기가 없으면 `null` |
+| 혈당측정기 붙인 날 바꾸기 | `PATCH /api/cgm/sensor/` `{ attached_on: "YYYY-MM-DD" }` | 바뀐 측정기 정보 (위와 같은 모양) |
 
 남은 일: 자동 로그인 끄기(브라우저 닫으면 로그아웃), SOS 실제 전송, 알림 벨 개수

@@ -11,7 +11,8 @@ const YEARS = Array.from({ length: 100 }, (_, i) => THIS_YEAR - 99 + i);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const daysIn = (y, m) => new Date(y, m, 0).getDate();
 
-function Column({ items, value, onPick, format, label }) {
+/** 위아래로 스크롤해 고르는 목록 한 줄 (붙인 날 고르기 AttachDatePicker도 같이 써요) */
+export function Column({ items, value, onPick, format, label }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current?.querySelector('[aria-selected="true"]');
