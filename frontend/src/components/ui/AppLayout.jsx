@@ -26,7 +26,10 @@ const EXTRA_TITLES = {
   "/report/target": "보고서",
   "/settings/guide": "서비스 이용방법",
   "/settings/glucose-meter": "혈당측정기 연동",
+  "/report/daily/detail": "일일 리포트",
 };
+// 벨을 숨기는 화면 (Figma: 일일 리포트는 ‹ 뒤로 + 제목만)
+const NO_BELL = ["/report/daily/detail"];
 
 /**
  * 로그인한 뒤 화면 틀 (Figma: TopBar · TabBar/사용자 · Drawer/전체 메뉴)
@@ -75,7 +78,7 @@ export default function AppLayout({ role }) {
         back={showBack}
         onMenu={showBack ? undefined : () => setMenuOpen(true)}
         menuPressed={menuOpen}
-        bell
+        bell={!NO_BELL.includes(pathname)}
       />
       {error && (
         <div className="px-lg pt-md">
