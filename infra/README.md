@@ -28,10 +28,24 @@
 DNS에 **A 레코드**로 앱 주소 → 고정 IP를 등록. 서버에서 앱을 켜기 **전에** 해야 HTTPS 인증서를 받을 수 있음.
 
 ### 3. 서버에 설치 (Lightsail의 "SSH를 사용하여 연결" 창)
-Docker 설치. 끝나면 창을 닫고 다시 연결해야 권한이 적용됨.
+명령은 **한 줄씩** 붙여넣음. 여러 줄을 한 번에 붙여넣으면 줄 사이에 빈 줄이 끼어 설정 파일이 깨질 수 있음.
+
+Docker 설치 ([공식 문서](https://docs.docker.com/engine/install/ubuntu/)의 apt 저장소 방식)
 ```bash
-curl -fsSL https://get.docker.com | sudo sh
+sudo apt update && sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings && sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc && sudo chmod a+r /etc/apt/keyrings/docker.asc
+printf 'Types: deb\nURIs: https://download.docker.com/linux/ubuntu\nSuites: %s\nComponents: stable\nArchitectures: %s\nSigned-By: /etc/apt/keyrings/docker.asc\n' "$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")" "$(dpkg --print-architecture)" | sudo tee /etc/apt/sources.list.d/docker.sources
+sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo usermod -aG docker $USER
+```
+SSH 창을 닫고 다시 연결한 뒤 확인. `Hello from Docker!`가 나오면 성공.
+```bash
+docker run hello-world && docker compose version
+```
+
+보안 업데이트 적용. 접속할 때 `New release ... available`이 보여도 `do-release-upgrade`는 실행하지 않음 (OS 전체 업그레이드)
+```bash
+sudo apt upgrade -y
 ```
 
 메모리가 부족할 때 쓸 공간(스왑) 2GB 만들기
