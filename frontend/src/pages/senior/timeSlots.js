@@ -23,12 +23,12 @@ export function slotOf(measuredAt) {
 
 /**
  * 기록 하나가 기준을 넘었는지. 셀 수 없는 기록이면 null.
- * 측정 범위를 벗어나 숫자가 없는 기록(status low/high)도 셉니다.
+ * 측정 범위를 벗어나 숫자가 없는 기록(glucose_level out_low/out_high)도 셉니다.
  */
-export function isBeyond({ value_mg_dl: value, status }, kind) {
+export function isBeyond({ value_mg_dl: value, glucose_level: level }, kind) {
   if (value === null || value === undefined) {
-    if (status === "low") return kind === "low";
-    if (status === "high") return kind === "high";
+    if (level === "out_low") return kind === "low";
+    if (level === "out_high") return kind === "high";
     return null;
   }
   return kind === "low" ? value < LIMITS.low.limit : value > LIMITS.high.limit;

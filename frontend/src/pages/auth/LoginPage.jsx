@@ -1,3 +1,4 @@
+// [백엔드 임시 화면] 12-22 백엔드가 고친 화면이에요 (보호자 로그인 열기, 관리자 계정은 앱 로그인 막기). 프론트엔드에서 확인해 주세요.
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -6,14 +7,12 @@ import { Checkbox, Segmented } from "../../components/ui/controls.jsx";
 import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
-import { homePath, isSenior, useAuth } from "../../hooks/useAuth.js";
+import { homePath, isGuardian, isSenior, useAuth } from "../../hooks/useAuth.js";
 
 /* Figma: COM_로그인 (사용자 50:14 / 보호자 71:254) — S02 · S17 */
 export default function LoginPage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("role") === "guardian" ? "guardian" : "senior";
-  // 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지
-  const guardianPending = tab === "guardian";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   // TODO(서버): 자동 로그인을 끄면 브라우저를 닫을 때 로그아웃되게 (로그인 API에 remember 값 전달)
@@ -25,12 +24,16 @@ export default function LoginPage() {
 
   const submit = async (event) => {
     event.preventDefault();
-    // 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지
-    if (guardianPending) return;
     setBusy(true);
     setError("");
     try {
       const user = await login(username.trim(), password);
+      // 관리자 계정(역할 없음)은 앱에서 쓰지 않아요. 관리자 화면(/admin)에서 로그인해요
+      if (!isSenior(user) && !isGuardian(user)) {
+        await logout();
+        setError("앱에서 쓸 수 없는 계정이에요");
+        return;
+      }
       // 고른 탭과 계정 역할이 다르면 로그인을 되돌리고 알려줘요
       if (isSenior(user) !== (tab === "senior")) {
         await logout();
@@ -66,41 +69,31 @@ export default function LoginPage() {
             ]}
           />
           <div className="h-xs" />
-          {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
-          {guardianPending ? (
-            <div className="rounded-2xl bg-subtle px-xl py-3xl text-center">
-              <p className="text-body text-muted">보호자 로그인은 준비 중이에요.</p>
-            </div>
-          ) : (
-            <>
-              <TextField
-                label="아이디"
-                placeholder="아이디를 입력해 주세요"
-                autoComplete="username"
-                autoCapitalize="none"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                clearable
-                onClear={() => setUsername("")}
-              />
-              <TextField
-                label="비밀번호"
-                type="password"
-                placeholder="비밀번호를 입력해 주세요"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                hint={error ? { tone: "error", text: error } : null}
-              />
-              <Checkbox checked={autoLogin} onChange={setAutoLogin}>
-                자동 로그인
-              </Checkbox>
-            </>
-          )}
+          <TextField
+            label="아이디"
+            placeholder="아이디를 입력해 주세요"
+            autoComplete="username"
+            autoCapitalize="none"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            clearable
+            onClear={() => setUsername("")}
+          />
+          <TextField
+            label="비밀번호"
+            type="password"
+            placeholder="비밀번호를 입력해 주세요"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            hint={error ? { tone: "error", text: error } : null}
+          />
+          <Checkbox checked={autoLogin} onChange={setAutoLogin}>
+            자동 로그인
+          </Checkbox>
         </Content>
         <BottomActions>
-          {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
-          <Button type="submit" disabled={guardianPending || !username || !password || busy}>
+          <Button type="submit" disabled={!username || !password || busy}>
             {busy ? "로그인 중" : "로그인"}
           </Button>
           <div className="flex items-center gap-md text-caption">

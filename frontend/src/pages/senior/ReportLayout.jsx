@@ -18,7 +18,7 @@ import { formatPeriod, PERIODS } from "./reportPeriod.js";
  *   ※ 다시 그릴 때마다 계산하지 않도록 파일 맨 위에 만든 함수를 넘겨 주세요.
  * render(stats, days) → 그래프 부분
  */
-export const CONNECT_PATH = "/settings/glucose-meter"; // 혈당측정기 연동 화면 (아직 준비 중)
+export const CONNECT_PATH = "/settings/glucose-meter"; // 혈당측정기 연결 화면 (SensorConnectPage)
 
 // 보고서 종류 목록은 전체 메뉴(menus.js)와 같은 것을 써요
 const REPORT_TYPES = SENIOR_DRAWER.find((m) => m.to === "/report").children;

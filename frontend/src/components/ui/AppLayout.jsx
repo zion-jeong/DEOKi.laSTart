@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Drawer from "./Drawer.jsx";
@@ -26,7 +26,10 @@ const EXTRA_TITLES = {
   "/report/target": "보고서",
   "/settings/guide": "서비스 이용방법",
   "/settings/glucose-meter": "혈당측정기 연동",
+  "/glucose/new": "혈당 직접 입력",
   "/report/daily/detail": "일일 리포트",
+  "/alerts": "알림",
+  "/g/alerts": "알림",
 };
 // 벨을 숨기는 화면 (Figma: 일일 리포트는 ‹ 뒤로 + 제목만)
 const NO_BELL = ["/report/daily/detail"];
@@ -36,7 +39,7 @@ const NO_BELL = ["/report/daily/detail"];
  * 탭 첫 화면: 왼쪽 ☰ 전체 메뉴 / 그 아래 화면: 왼쪽 뒤로가기
  */
 export default function AppLayout({ role }) {
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const { pathname } = useLocation();
@@ -47,6 +50,11 @@ export default function AppLayout({ role }) {
   const showBack = !TAB_ROOTS.includes(pathname);
   const title = isHome ? `안녕하세요, ${name}님` : EXTRA_TITLES[pathname] || titleFor(pathname);
   const senior = role === "senior";
+
+  // 화면을 옮길 때마다 🔔 안 읽은 개수를 새로 받아요 (휴대폰 푸시는 다음 단계)
+  useEffect(() => {
+    refresh();
+  }, [pathname, refresh]);
 
   const profile = senior
     ? {
@@ -79,6 +87,8 @@ export default function AppLayout({ role }) {
         onMenu={showBack ? undefined : () => setMenuOpen(true)}
         menuPressed={menuOpen}
         bell={!NO_BELL.includes(pathname)}
+        unread={user.unread_alerts ?? 0}
+        onBell={() => navigate(senior ? "/alerts" : "/g/alerts")}
       />
       {error && (
         <div className="px-lg pt-md">

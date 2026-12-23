@@ -1,11 +1,6 @@
+// [백엔드 임시 화면] 12-22 백엔드가 고친 화면이에요 (보호자 · 사용자 연결관리가 실제 화면으로 바뀌어 '준비 중 · 수정 금지' 표시 삭제). 프론트엔드에서 확인해 주세요.
 import { Link, useLocation } from "react-router-dom";
 import { CAREGIVER_DRAWER, SENIOR_DRAWER, titleFor } from "../components/ui/menus.js";
-
-// 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지
-const PENDING_MESSAGE = {
-  "/settings/guardians": "준비 중인 화면이에요. 보호자 연결 기능은 서버가 준비되면 열려요.",
-  "/g/settings/link": "준비 중인 화면이에요. 보호자 연결 기능은 서버가 준비되면 열려요.",
-};
 
 /** 아직 만들지 않은 화면 자리. 탭 첫 화면이면 그 아래 메뉴 목록을 보여줘요. */
 export default function PlaceholderPage() {
@@ -33,8 +28,7 @@ export default function PlaceholderPage() {
           <p className="text-title2 font-bold text-ink">
             {titleFor(pathname) || (pathname === "/survey" ? "건강 설문" : "준비 중")}
           </p>
-          {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
-          <p className="text-body text-muted">{PENDING_MESSAGE[pathname] ?? "다음에 만들 화면이에요"}</p>
+          <p className="text-body text-muted">다음에 만들 화면이에요</p>
         </div>
       )}
     </main>
