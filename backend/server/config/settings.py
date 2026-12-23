@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.accounts",
     "apps.glucose",
+    "apps.events",
+    "apps.alerts",
 ]
 
 MIDDLEWARE = [

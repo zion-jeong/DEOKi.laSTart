@@ -1,26 +1,13 @@
 import secrets
-from datetime import timedelta
 
-from django.utils import timezone
+from .models import User
 
-from .models import LinkCode
-
-LINK_CODE_LIFETIME = timedelta(hours=24)
+LINK_CODE_LENGTH = 10
 
 
-def new_link_code(senior):
-    """당사자의 연결 코드를 새 6자리로 바꾼다. 다른 사람이 쓰는 코드와 겹치지 않게 고른다."""
+def new_link_code():
+    """보호자연결코드: 숫자 10자리. 가입할 때 만들고 만료 없음. 사용자가 재발급하면 새로 만든다."""
     while True:
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        if not LinkCode.objects.filter(code=code).exclude(senior=senior).exists():
-            break
-    link_code, _ = LinkCode.objects.update_or_create(
-        senior=senior, defaults={"code": code, "expires_at": timezone.now() + LINK_CODE_LIFETIME}
-    )
-    return link_code
-
-
-def current_link_code(senior):
-    """아직 쓸 수 있는 코드가 있으면 그대로, 없거나 지났으면 새로 만든다."""
-    link_code = LinkCode.objects.filter(senior=senior, expires_at__gt=timezone.now()).first()
-    return link_code or new_link_code(senior)
+        code = "".join(secrets.choice("0123456789") for _ in range(LINK_CODE_LENGTH))
+        if not User.objects.filter(link_code=code).exists():
+            return code

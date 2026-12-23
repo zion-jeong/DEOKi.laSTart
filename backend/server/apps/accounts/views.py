@@ -10,7 +10,6 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.utils import timezone
@@ -19,14 +18,15 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from .login_limit import is_locked
-from .models import Guardianship, User
+from .models import User
 from .services import new_link_code
 
 # 앱 화면(frontend/src/pages/auth/validate.js)과 같은 규칙
 USERNAME_RULE = re.compile(r"^[a-z0-9]{4,20}$")
 PASSWORD_RULE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d).{8,}$")
 PHONE_RULE = re.compile(r"^01[0-9]\d{7,8}$")
-SIGNUP_ROLES = {User.Role.SENIOR, User.Role.GUARDIAN, User.Role.CARE_WORKER}
+SIGNUP_ROLES = {User.Role.SENIOR, User.Role.GUARDIAN}
+NAME_MAX = 20  # 명세서 회원 name VARCHAR(20)
 
 # 비밀번호 찾기: 본인 확인 뒤 새 비밀번호를 정할 때까지 주는 시간
 RESET_SALT = "accounts.password-reset"
@@ -46,12 +46,16 @@ def _json(data):
 
 
 def user_data(user):
-    data = {"id": user.pk, "username": user.username, "role": user.role, "name": user.display_name}
-    if user.role == User.Role.SENIOR:
-        data["guardian_count"] = user.guardianships.count()
-    elif user.is_caregiver:
-        link = Guardianship.objects.filter(guardian=user).select_related("senior").first()
+    data = {"member_id": user.member_id, "username": user.username, "role": user.role, "name": user.display_name}
+    if user.is_senior:
+        data["guardian_count"] = user.guardian_links.filter(approved=True).count()
+    elif user.is_guardian:
+        # 보호자 한 명이 사용자 5명까지 연결된다. 홈 화면은 아직 먼저 연결된 사용자 한 명만 쓴다.
+        link = user.senior_links.filter(approved=True).select_related("senior").order_by("linked_at").first()
         data["linked_senior"] = {"name": link.senior.display_name} if link else None
+        data["waiting_count"] = user.senior_links.filter(approved=False).count()  # 승인 기다리는 요청
+    if user.role:
+        data["unread_alerts"] = user.alerts.filter(confirmed_at__isnull=True).count()  # 🔔 안 읽은 알림
     return data
 
 
@@ -147,16 +151,16 @@ def username_check(request):
 @never_cache
 @require_POST
 def signup(request):
-    """회원가입하고 바로 로그인한다. 당사자는 보호자 연결 코드도 함께 만든다."""
+    """회원가입하고 바로 로그인한다. 사용자는 바뀌지 않는 보호자연결코드도 함께 받는다."""
     payload = _body(request)
     if payload is None:
         return _message("입력한 값을 다시 확인해 주세요.", 400)
     try:
         user = _new_user(payload)
+        if user.is_senior:
+            user.link_code = new_link_code()
         with transaction.atomic():
             user.save()
-            if user.role == User.Role.SENIOR:
-                new_link_code(user)
     except BadInput as exc:
         return _message(str(exc), 400)
     except IntegrityError:  # 같은 아이디로 동시에 가입한 경우
@@ -167,6 +171,11 @@ def signup(request):
 
 
 def _new_user(payload):
+    """역할별 필수값을 검사해 저장 전 회원을 만든다.
+
+    공통: 아이디·비밀번호·이름·성별·휴대폰·개인정보 동의
+    사용자: 생년월일·건강정보 동의 / 보호자: 출생연도
+    """
     role = payload.get("role")
     if role not in SIGNUP_ROLES:
         raise BadInput("가입할 역할을 골라 주세요.")
@@ -176,29 +185,49 @@ def _new_user(payload):
     if User.objects.filter(username__iexact=username).exists():
         raise BadInput("이미 쓰고 있는 아이디예요.")
     name = _text(payload, "name")
-    if len(name) > 50:
-        raise BadInput("이름은 50자 이하로 넣어 주세요.")
+    if len(name) > NAME_MAX:
+        raise BadInput(f"이름은 {NAME_MAX}자 이하로 넣어 주세요.")
+    gender = payload.get("gender")
+    if gender not in User.Gender.values:
+        raise BadInput("성별을 골라 주세요.")
     phone = _phone(_text(payload, "phone"))
-    email = _text(payload, "email", required=False)
-    if email:
-        try:
-            validate_email(email)
-        except ValidationError as exc:
-            raise BadInput("이메일 주소를 다시 확인해 주세요.") from exc
-    try:
-        birth_date = date.fromisoformat(_text(payload, "birth_date"))
-    except ValueError as exc:
-        raise BadInput("생년월일을 다시 확인해 주세요.") from exc
-    if not date(1900, 1, 1) <= birth_date <= timezone.localdate():
-        raise BadInput("생년월일을 다시 확인해 주세요.")
+    if payload.get("agreed") is not True:
+        raise BadInput("개인정보 수집·이용에 동의해 주세요.")
 
-    user = User(username=username, role=role, name=name, phone=phone, email=email, birth_date=birth_date)
+    now = timezone.now()
+    user = User(username=username, role=role, name=name, gender=gender, phone=phone, agreed_at=now)
+    if role == User.Role.SENIOR:
+        user.birth_date = _birth_date(payload)
+        if payload.get("health_agreed") is not True:
+            raise BadInput("건강정보 수집·이용에 동의해 주세요.")
+        user.health_agreed_at = now
+    else:
+        user.birth_year = _birth_year(payload)
+
     password = payload.get("password")
     if not isinstance(password, str):
         raise BadInput("비밀번호를 입력해 주세요.")
     _check_password(password, user)
     user.set_password(password)
     return user
+
+
+def _birth_date(payload):
+    try:
+        birth_date = date.fromisoformat(_text(payload, "birth_date"))
+    except ValueError as exc:
+        raise BadInput("생년월일을 다시 확인해 주세요.") from exc
+    if not date(1900, 1, 1) <= birth_date <= timezone.localdate():
+        raise BadInput("생년월일을 다시 확인해 주세요.")
+    return birth_date
+
+
+def _birth_year(payload):
+    year = payload.get("birth_year")
+    # bool은 int의 하위 형식이라 따로 막는다.
+    if type(year) is not int or not 1900 <= year <= timezone.localdate().year:
+        raise BadInput("출생연도를 다시 확인해 주세요.")
+    return year
 
 
 def _find_user(payload, with_username=False):
