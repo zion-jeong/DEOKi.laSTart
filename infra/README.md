@@ -78,6 +78,14 @@ docker compose exec server python manage.py createsuperuser
 ```
 서버 시계가 UTC라서 18시는 한국 시각 새벽 3시. 백업도 같은 서버에 저장되므로 1번의 자동 스냅샷을 함께 켜야 함.
 
+### 6. 5분마다 혈당 받아오기
+연동된 측정기(시연: 덱스콤 샌드박스) 기록을 5분마다 받아 저장. 연동된 계정이 없으면 아무것도 안 하고 끝남.
+```bash
+(crontab -l 2>/dev/null; echo "*/5 * * * * cd $PWD && docker compose exec -T server python manage.py sync_cgm >> $HOME/deoki-sync.log 2>&1") | crontab -
+crontab -l
+```
+`~/deoki/infra`에서 실행. 잘 도는지는 5분 뒤 `tail ~/deoki-sync.log`로 확인. 멈추려면 `crontab -e`에서 그 줄을 지움.
+
 ## 업데이트
 `main`에 새 코드가 병합된 뒤 서버에서 실행. 업데이트 중에는 앱이 잠깐 멈춤.
 ```bash
@@ -91,7 +99,7 @@ docker compose exec server python manage.py createsuperuser
 |---|---|
 | 상태 보기 | `docker compose ps` |
 | 오류 보기 | `docker compose logs --tail 100 server` (`web`, `db`도 가능) |
-| 혈당 받아오기 | `docker compose exec server python manage.py sync_dexcom --days 1` |
+| 혈당 받아오기 (바로) | `docker compose exec server python manage.py sync_cgm --days 1` |
 | `.env`를 바꾼 뒤 적용 | `docker compose up --detach --wait` |
 
 ## 백업으로 되돌리기

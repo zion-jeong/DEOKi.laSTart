@@ -12,14 +12,6 @@ npm run dev
 ```
 `http://localhost:5173` 접속. `/api` 요청은 Vite가 Django(`127.0.0.1:8000`)로 넘김.
 
-### 서버 없이 화면만 보기 (가짜 서버)
-```powershell
-cd frontend
-npm run dev:mock
-```
-`src/api/mock.js`가 서버 대신 대답해요. 메모리에만 저장해서 새로고침하면 처음으로 돌아가요. 배포 빌드에는 들어가지 않아요.
-시험 계정 (비밀번호 모두 `deoki1234`): 사용자 `deoki01`(김영희, 보호자 연결 코드 `482915`) · 보호자 `cheolsu12`(김철수)
-
 ### 배포 서버 데이터로 개발하기
 ```powershell
 cd frontend
@@ -52,8 +44,10 @@ npm run dev:server
 
 ## 화면 흐름 (Figma 01_사용자 계정 · 화면흐름도 1_로그인가입_흐름)
 - 처음 실행 → DEOKi 소개 4장(한 번만) → 시작 화면 → 로그인(사용자/보호자 탭) · 회원가입
-- 사용자 가입: 역할 고르기 → 내 정보(생년월일 고르기 시트) → 가입 완료(보호자 연결 코드 6자리)
-- 보호자 가입: 역할 고르기 → 보호자 정보 → 사용자 연결(코드 6자리, 보호자 최대 2명)
+- 사용자 가입: 역할 고르기 → 내 정보(성별 · 생년월일 고르기 시트 · 개인정보·건강정보 동의) → 가입 완료(보호자 연결 코드 10자리 + 복사 · 재발급 아이콘)
+- **백엔드 임시 화면:** 12-22 백엔드가 만들거나 고친 화면은 파일 맨 위에 `[백엔드 임시 화면]` 주석이 있어요. 기능 확인용이라 디자인 확인 · 수정이 필요해요 (`grep -rn "백엔드 임시 화면" src`)
+- 보호자 가입: 역할 고르기 → 보호자 정보(성별 · 출생연도(나이로 표시) · 개인정보 동의) → 사용자 연결 요청(사용자 이름 + 코드 10자리 + 관계) → 사용자가 승인하면 연결
+- 보호자 연결관리: 사용자는 `/settings/guardians`(코드 복사 · 재발급 · 승인 · 거절 · 주보호자 바꾸기 · 연결 해제), 보호자는 `/g/settings/link`(요청 취소 · 연결 해제 · 더 연결하기). 사용자당 보호자 3명 · 보호자당 사용자 5명
 - 아이디 찾기 / 비밀번호 찾기(아이디 확인 → 본인 확인 → 새 비밀번호)
 - 로그인 후: 상단 ☰ 전체 메뉴 · 🔔, 하단 탭(사용자 5칸: 홈 · 보고서 · SOS · 마이 · 설정 / 보호자 4칸)
 - 메뉴 목록은 `src/components/ui/menus.js` (메뉴구조도 v14 기준). 아직 없는 화면은 `PlaceholderPage`가 자리만 잡아 둠
@@ -74,19 +68,27 @@ Figma `00_디자인 시스템` 변수 값을 따름. 원래 이름(canvas · ink
 - 아이콘은 Figma와 같은 Lucide(`lucide-react`)
 
 ## 서버 API
-아래 API는 모두 서버(Django)에 있어요 (2026-12-21). `npm run dev:mock`은 서버 없이 화면을 볼 때만 써요. 자세한 규칙은 backend/README.md.
+아래 API는 모두 서버(Django)에 있어요 (2026-12-22). 가짜 서버(mock)는 12-23에 지웠어요. 화면은 로컬 Django(`npm run dev`)나 배포 서버(`npm run dev:server`)로 확인해요. 자세한 규칙은 backend/README.md, 표·칸 이름은 docs/TABLE_SPEC.md.
 
 | 화면 | 요청 | 돌려받는 값 |
 |---|---|---|
-| 내 정보에 추가 | `GET /api/auth/me/` | `name`, 사용자면 `guardian_count`, 보호자면 `linked_senior: { name } \| null` |
-| 회원가입 | `POST /api/auth/signup/` `{ role, username, password, name, birth_date, phone, email }` | 내 정보 (가입하면서 로그인) |
+| 내 정보에 추가 | `GET /api/auth/me/` | `member_id`(U0001 · G0001), `name`, 사용자면 `guardian_count`, 보호자면 `linked_senior: { name } \| null`, `waiting_count` |
+| 회원가입 | `POST /api/auth/signup/` 공통 `{ role, username, password, name, gender, phone, agreed }` + 사용자 `{ birth_date, health_agreed }` / 보호자 `{ birth_year }` | 내 정보 (가입하면서 로그인) |
 | 아이디 중복 확인 | `GET /api/auth/username-check/?username=` | `{ available }` |
 | 아이디 찾기 | `POST /api/auth/find-username/` `{ name, phone }` | `{ name, masked_username, joined_at, role }` |
 | 비밀번호 찾기 2단계 | `POST /api/auth/password-reset/verify/` `{ username, name, phone }` | `{ token }` |
 | 비밀번호 찾기 3단계 | `POST /api/auth/password-reset/` `{ token, password }` | - |
-| 보호자 연결 코드 | `GET` · `POST /api/links/code/` (POST는 새 코드) | `{ code, expires_at }` (24시간) |
-| 보호자가 코드로 연결 | `POST /api/links/` `{ code }` | `{ senior: { name } }` (틀림 · 만료 · 이미 2명이면 `detail` 문구와 400) |
-| 보고서 · 혈당측정기 사용량 | `GET /api/cgm/sensor/` | `{ name, attached_on: "YYYY-MM-DD", wear_days, connected }`, 측정기가 없으면 `null` |
-| 혈당측정기 붙인 날 바꾸기 | `PATCH /api/cgm/sensor/` `{ attached_on: "YYYY-MM-DD" }` | 바뀐 측정기 정보 (위와 같은 모양) |
+| 보호자 연결 코드 · 재발급 | `GET` · `POST /api/links/code/` | `{ code }` (10자리, 만료 없음. POST는 새 코드) |
+| 보호자 연결 목록 | `GET /api/links/` | 사용자 `{ guardians }` / 보호자 `{ seniors }`. 한 줄 `{ link_id, name, relation, level, approved, linked_at }` |
+| 보호자가 연결 요청 | `POST /api/links/` `{ senior_name, code, relation }` | `{ link }` (틀림 · 이미 요청 · 인원 초과면 `detail` 문구와 400) |
+| 사용자가 승인 · 주보호자 바꾸기 | `POST /api/links/{link_id}/approve/` · `/primary/` | `{ link }` |
+| 거절 · 요청 취소 · 연결 해제 | `DELETE /api/links/{link_id}/` | `{ detail }` |
+| 보고서 · 혈당측정기 | `GET /api/cgm/sensor/` | `{ sensor_name, serial_no, connected_on: "YYYY-MM-DD", wear_days, connected, last_received_at }`, 측정기가 없으면 `null` |
+| 혈당측정기 연결 · 새 측정기로 바꾸기 | `POST /api/cgm/sensor/` | 측정기 정보. 연동이 없으면 409 → `/api/cgm/dexcom/connect/`로 이동 |
+| 혈당측정기 사용 기간 바꾸기 | `PATCH /api/cgm/sensor/` `{ wear_days }` (1~15) | 바뀐 측정기 정보 |
+| 혈당 기록 | `GET /api/glucose/readings/` | `{ readings: [{ measured_at, value_mg_dl, glucose_level, reading_source }], has_more }` |
+| 혈당 직접 입력 | `POST /api/glucose/readings/` `{ value_mg_dl, measured_at }` (40~500, 지난 24시간) | 저장된 기록 (201) |
+| SOS 보내기 · 취소 | `POST /api/events/sos/` · `POST /api/events/{event_id}/cancel/` | `{ event_id, guardian_count }` · `{ guardian_count }` |
+| 🔔 알림 목록 · 확인 | `GET /api/alerts/` · `POST /api/alerts/{alert_id}/confirm/` | `{ alerts, unread_count }` · `{ alert }`. 안 읽은 개수는 내 정보 `unread_alerts` |
 
-남은 일: 자동 로그인 끄기(브라우저 닫으면 로그아웃), SOS 실제 전송, 알림 벨 개수
+남은 일: 자동 로그인 끄기(브라우저 닫으면 로그아웃), 휴대폰 알림창 푸시(6-2)

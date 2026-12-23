@@ -29,6 +29,18 @@ export function AuthProvider({ children }) {
     check();
   }, [check]);
 
+  /** 로그인한 채로 내 정보(🔔 개수 · 연결 상태)만 새로 받아요. 잠깐 실패해도 화면은 그대로 두고, 로그아웃됐으면 로그인으로 */
+  const refresh = useCallback(
+    () =>
+      authApi.fetchMe().then(
+        (user) => setState({ status: "user", user, error: "" }),
+        (error) => {
+          if (error.status === 401) setState({ status: "guest", user: null, error: "" });
+        },
+      ),
+    [],
+  );
+
   const login = async (username, password) => {
     const user = await authApi.login(username, password);
     setState({ status: "user", user, error: "" });
@@ -46,7 +58,7 @@ export function AuthProvider({ children }) {
     return user;
   };
 
-  const value = { ...state, check, login, logout, signup };
+  const value = { ...state, check, refresh, login, logout, signup };
   return createElement(AuthContext.Provider, { value }, children);
 }
 
@@ -57,10 +69,10 @@ export function useAuth() {
 
 /** 서버 역할 이름 → 화면 갈래 */
 export const isSenior = (user) => user?.role === "senior";
-export const isCaregiver = (user) => user?.role === "guardian" || user?.role === "care_worker";
+export const isGuardian = (user) => user?.role === "guardian";
 
-/** 로그인한 뒤 처음 갈 화면. 보호자는 연결 전이면(linked_senior가 null) 연결 화면으로 */
+/** 로그인한 뒤 처음 갈 화면. 보호자는 연결도, 승인 기다리는 요청도 없으면 연결 화면으로 */
 export function homePath(user) {
   if (isSenior(user)) return "/home";
-  return user?.linked_senior === null ? "/link" : "/g/home";
+  return user?.linked_senior === null && !user?.waiting_count ? "/link" : "/g/home";
 }

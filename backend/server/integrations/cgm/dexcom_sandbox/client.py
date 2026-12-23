@@ -38,6 +38,7 @@ class Egv:
     status: str
     trend: str
     trend_rate: float | None
+    transmitter_id: str = ""  # 송신기(측정기) 고유 번호. 샌드박스는 64자 해시
 
 
 def parse_time(value):
@@ -120,6 +121,7 @@ class DexcomClient:
             status=record.get("status") or "",
             trend=record.get("trend") or "",
             trend_rate=record.get("trendRate"),
+            transmitter_id=record.get("transmitterId") or "",
         )
 
     def _request_token(self, **params):

@@ -4,7 +4,7 @@ import AppLayout from "./components/ui/AppLayout.jsx";
 import Button from "./components/ui/Button.jsx";
 import InstallBanner from "./components/ui/InstallBanner.jsx";
 import Notice from "./components/ui/Notice.jsx";
-import { homePath, isCaregiver, isSenior, useAuth } from "./hooks/useAuth.js";
+import { homePath, isGuardian, isSenior, useAuth } from "./hooks/useAuth.js";
 import FindAccountPage from "./pages/auth/FindAccountPage.jsx";
 import GuardianLinkPage from "./pages/auth/GuardianLinkPage.jsx";
 import IntroPage, { isIntroSeen } from "./pages/auth/IntroPage.jsx";
@@ -14,6 +14,8 @@ import SignupFormPage from "./pages/auth/SignupFormPage.jsx";
 import SignupRolePage from "./pages/auth/SignupRolePage.jsx";
 import StartPage from "./pages/auth/StartPage.jsx";
 import CaregiverHome from "./pages/caregiver/CaregiverHome.jsx";
+import SeniorManagePage from "./pages/caregiver/SeniorManagePage.jsx";
+import AlertsPage from "./pages/AlertsPage.jsx";
 import PlaceholderPage from "./pages/PlaceholderPage.jsx";
 import ReportAveragePage from "./pages/senior/ReportAveragePage.jsx";
 import ReportCountPage from "./pages/senior/ReportCountPage.jsx";
@@ -22,6 +24,9 @@ import ReportDailyPage from "./pages/senior/ReportDailyPage.jsx";
 import ReportSensorPage from "./pages/senior/ReportSensorPage.jsx";
 import ReportTargetPage from "./pages/senior/ReportTargetPage.jsx";
 import SeniorHome from "./pages/senior/SeniorHome.jsx";
+import SensorConnectPage from "./pages/senior/SensorConnectPage.jsx";
+import GuardianManagePage from "./pages/senior/GuardianManagePage.jsx";
+import GlucoseInputPage from "./pages/senior/GlucoseInputPage.jsx";
 import SettingsPage from "./pages/senior/SettingsPage.jsx";
 import SosPage from "./pages/senior/SosPage.jsx";
 
@@ -73,8 +78,7 @@ export default function App() {
         <Route path="/find" element={<FindAccountPage />} />
         <Route path="/signup" element={<SignupRolePage />} />
         <Route path="/signup/senior" element={<SignupFormPage role="senior" />} />
-        {/* 보호자 화면: 준비 중, 직접 요청 전까지 수정 금지 */}
-        <Route path="/signup/guardian" element={<Navigate to="/signup?role=guardian" replace />} />
+        <Route path="/signup/guardian" element={<SignupFormPage role="guardian" />} />
         <Route
           path="/signup/done"
           element={
@@ -86,7 +90,7 @@ export default function App() {
         <Route
           path="/link"
           element={
-            <RequireRole allow={isCaregiver}>
+            <RequireRole allow={isGuardian}>
               <GuardianLinkPage />
             </RequireRole>
           }
@@ -108,6 +112,8 @@ export default function App() {
             }
           />
           <Route path="/sos" element={<SosPage />} />
+          <Route path="/glucose/new" element={<GlucoseInputPage />} />
+          <Route path="/alerts" element={<AlertsPage />} />
           <Route path="/report" element={<Navigate to="/report/target" replace />} />
           <Route path="/report/target" element={<ReportTargetPage onSignedOut={check} />} />
           <Route path="/report/low" element={<ReportCountPage kind="low" onSignedOut={check} />} />
@@ -119,17 +125,21 @@ export default function App() {
           <Route path="/report/*" element={<PlaceholderPage />} />
           <Route path="/my/*" element={<PlaceholderPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/glucose-meter" element={<SensorConnectPage onSignedOut={check} />} />
+          <Route path="/settings/guardians" element={<GuardianManagePage />} />
           <Route path="/settings/*" element={<PlaceholderPage />} />
         </Route>
 
         <Route
           element={
-            <RequireRole allow={isCaregiver}>
+            <RequireRole allow={isGuardian}>
               <AppLayout role="caregiver" />
             </RequireRole>
           }
         >
           <Route path="/g/home" element={<CaregiverHome />} />
+          <Route path="/g/settings/link" element={<SeniorManagePage />} />
+          <Route path="/g/alerts" element={<AlertsPage />} />
           <Route path="/g/*" element={<PlaceholderPage />} />
         </Route>
 

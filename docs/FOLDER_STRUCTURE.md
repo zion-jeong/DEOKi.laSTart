@@ -1,7 +1,7 @@
 # FOLDER_STRUCTURE
 
 프로젝트 폴더가 각각 무슨 일을 하는지 초보자도 알 수 있게 정리한 문서예요.
-마지막 갱신: 2026-12-17
+마지막 갱신: 2026-12-23
 
 ## 이 문서 갱신 규칙 (사람·AI 공통)
 - 폴더를 **추가·삭제·이름 변경**하면, 같은 변경(같은 커밋·PR) 안에서 이 문서의 트리와 주석을 고쳐요.
@@ -70,17 +70,19 @@ lastart-care-robot/
 │   │   ├── apps/
 │   │   │   ├── accounts/   # 회원, 로그인, 역할(당사자/보호자/요양보호사) 권한, 보호 관계
 │   │   │   │   └── tests/  # 로그인 기능 자동 검사
-│   │   │   ├── alerts/     # 무응답 시 알림 규칙, 알림 저장·웹 푸시 발송
+│   │   │   ├── alerts/     # 알림 규칙(혈당 단계·SOS·연결 요청), 알림 저장·목록·확인 API. 웹 푸시 발송은 6-2
+│   │   │   │   └── tests/  # 알림 규칙·API 자동 검사
 │   │   │   ├── commands/   # 앱에서 요청한 로봇 명령을 만들고 기록 (검증·전송은 안 함)
 │   │   │   ├── devices/    # 로봇·AI BOX 등록 정보, 소유자 연결, 상태 조회
-│   │   │   ├── events/     # AI BOX가 보낸 사건(낙상 등) 저장·조회
+│   │   │   ├── events/     # 이상징후 저장(낙상·오래 안 움직임은 로봇 연결 단계에서), SOS 보내기·취소 API
+│   │   │   │   └── tests/  # SOS 자동 검사
 │   │   │   └── glucose/    # 혈당 데이터 저장, 위험 구간 판단 후 알림 요청
-│   │   │       ├── management/commands/  # 터미널에서 실행하는 명령 (sync_dexcom: 덱스콤 혈당 받아오기)
+│   │   │       ├── management/commands/  # 터미널에서 실행하는 명령 (sync_cgm: 연동된 측정기 혈당 받아오기, 서버에서 5분마다 자동 실행)
 │   │   │       ├── migrations/  # DB 표를 만들고 바꾼 기록. Django가 자동 생성 (accounts에도 있음)
 │   │   │       └── tests/  # 혈당 기능 자동 검사
-│   │   ├── integrations/cgm/
-│   │   │   ├── dexcom_sandbox/  # 시제품용: 덱스콤 샌드박스(가짜 환자 혈당 데이터) 연결. tests/에 연결 코드 자동 검사
-│   │   │   └── caresens_air/    # 실제용: 아이센스 케어센스 에어 연결 (제휴 후)
+│   │   ├── integrations/cgm/  # 측정기에서 혈당 받아오기. records.py = 덕이 공통 기록 형식 (측정기마다 이 형식으로 변환)
+│   │   │   ├── dexcom_sandbox/  # 시연용: 덱스콤 샌드박스(가짜 환자 혈당 데이터) 연결(client.py)과 공통 형식으로 바꾸기(convert.py). tests/에 자동 검사
+│   │   │   └── caresens_air/    # 실제용: 아이센스 케어센스 에어 연결. 형식 확인 전이라 README(만들 것 안내)만 있음
 │   │   └── schemas/     # 서버용 데이터 형식. contracts에서 자동 생성
 │   └── gateway/app/     # FastAPI. AI BOX(로봇 쪽)와 대화하는 창구
 │       ├── ws/          # AI BOX와 WebSocket 연결 유지·인증

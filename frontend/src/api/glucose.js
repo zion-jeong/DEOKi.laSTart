@@ -3,6 +3,13 @@ import { request } from "./client.js";
 // 5분 간격 하루치
 export const fetchReadings = (limit = 288) => request(`/api/glucose/readings/?limit=${limit}`);
 
+/** 사용자가 혈당을 직접 입력 (40~500 mg/dL, 측정 시각은 지난 24시간 안) → 저장된 기록 */
+export const addManualReading = (valueMgDl, measuredAt) =>
+  request("/api/glucose/readings/", {
+    method: "POST",
+    body: { value_mg_dl: valueMgDl, measured_at: measuredAt.toISOString() },
+  });
+
 // 서버가 한 번에 주는 최대 건수 (5분 간격 30일치)
 const MAX_LIMIT = 8640;
 // 60일이면 2번이면 되지만, 혹시 모를 무한 반복을 막는 안전장치

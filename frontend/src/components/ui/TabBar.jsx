@@ -48,7 +48,7 @@ function SosTab() {
         timer.current = null;
         navigator.vibrate?.(200);
         setProgress(0);
-        navigate("/sos?sent=1");
+        navigate("/sos", { state: { send: true } }); // SOS 화면이 서버로 보내요
         return;
       }
       timer.current = requestAnimationFrame(tick);

@@ -13,4 +13,6 @@ urlpatterns = [
     path("api/cgm/dexcom/", include("apps.glucose.urls")),
     path("api/cgm/sensor/", sensor, name="cgm-sensor"),
     path("api/glucose/readings/", readings, name="glucose-readings"),
+    path("api/events/", include("apps.events.urls")),
+    path("api/alerts/", include("apps.alerts.urls")),
 ]

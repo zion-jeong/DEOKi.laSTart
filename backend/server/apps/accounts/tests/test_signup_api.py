@@ -6,7 +6,6 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.accounts import views
-from apps.accounts.models import LinkCode
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()
@@ -20,14 +19,31 @@ LOGIN = reverse("auth:login")
 
 
 def form(**overrides):
+    """사용자 가입 기본값. 보호자는 guardian_form()"""
     data = {
         "role": "senior",
         "username": "younghee01",
         "password": "deoki2026pw",
         "name": "김영희",
-        "birth_date": "1950-03-01",
+        "gender": "female",
         "phone": "010-1234-5678",
-        "email": "",
+        "birth_date": "1950-03-01",
+        "agreed": True,
+        "health_agreed": True,
+    }
+    return {**data, **overrides}
+
+
+def guardian_form(**overrides):
+    data = {
+        "role": "guardian",
+        "username": "cheolsu12",
+        "password": "deoki2026pw",
+        "name": "김철수",
+        "gender": "male",
+        "phone": "010-2222-3333",
+        "birth_year": 1975,
+        "agreed": True,
     }
     return {**data, **overrides}
 
@@ -36,30 +52,46 @@ def post(client, url, data):
     return client.post(url, data, content_type="application/json")
 
 
-def test_senior_signup_logs_in_and_makes_link_code(client):
+def test_senior_signup_logs_in_and_gets_link_code(client, fresh_member_numbers):
     response = post(client, SIGNUP, form())
     assert response.status_code == 200
     user = User.objects.get(username="younghee01")
-    expected = {"id": user.pk, "username": "younghee01", "role": "senior", "name": "김영희", "guardian_count": 0}
+    expected = {"member_id": "U0001", "username": "younghee01", "role": "senior", "name": "김영희", "guardian_count": 0, "unread_alerts": 0}
     assert response.json() == expected
     assert client.get(ME).json() == expected
-    assert user.phone == "01012345678"
-    assert user.birth_date == date(1950, 3, 1)
+    assert (user.phone, user.gender, user.birth_date) == ("01012345678", "female", date(1950, 3, 1))
+    assert user.agreed_at and user.health_agreed_at
+    assert user.birth_year is None
     assert user.check_password("deoki2026pw")
-    assert LinkCode.objects.filter(senior=user).exists()
+    assert len(user.link_code) == 10 and user.link_code.isdigit()
 
 
-def test_guardian_signup_has_no_senior_yet(client):
-    response = post(client, SIGNUP, form(role="guardian", username="cheolsu12", email="a@example.com"))
+def test_guardian_signup(client, fresh_member_numbers):
+    response = post(client, SIGNUP, guardian_form())
     assert response.status_code == 200
+    assert response.json()["member_id"] == "G0001"
     assert response.json()["linked_senior"] is None
-    assert not LinkCode.objects.exists()
+    user = User.objects.get(username="cheolsu12")
+    assert (user.birth_year, user.birth_date, user.link_code, user.health_agreed_at) == (1975, None, None, None)
+
+
+def test_member_ids_count_up_per_role(client, fresh_member_numbers):
+    post(client, SIGNUP, form())
+    post(client, SIGNUP, form(username="soonja01", phone="01011112222"))
+    post(client, SIGNUP, guardian_form())
+    assert sorted(User.objects.values_list("member_id", flat=True)) == ["G0001", "U0001", "U0002"]
+
+
+def test_email_is_not_stored(client):
+    assert post(client, SIGNUP, form(email="a@example.com")).status_code == 200
+    assert not hasattr(User.objects.get(), "email")
 
 
 @pytest.mark.parametrize(
     "overrides",
     [
         {"role": "admin"},
+        {"role": "care_worker"},
         {"username": "Younghee"},
         {"username": "ab"},
         {"username": "김영희"},
@@ -69,18 +101,38 @@ def test_guardian_signup_has_no_senior_yet(client):
         {"password": 1234},
         {"name": " "},
         {"name": 3},
+        {"name": "가" * 21},
+        {"gender": ""},
+        {"gender": "M"},
         {"phone": "02-123-4567"},
+        {"agreed": False},
+        {"agreed": "true"},
+        {"birth_date": ""},
         {"birth_date": "1950-13-01"},
         {"birth_date": "2999-01-01"},
-        {"email": "not-mail"},
+        {"health_agreed": False},
     ],
 )
-def test_rejects_bad_signup(client, overrides):
+def test_rejects_bad_senior_signup(client, overrides):
     response = post(client, SIGNUP, form(**overrides))
     assert response.status_code == 400
     assert response.json()["detail"]
     assert not User.objects.exists()
     assert client.get(ME).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"birth_year": None}, {"birth_year": "1975"}, {"birth_year": 1899}, {"birth_year": 2999}, {"birth_year": True}, {"agreed": None}],
+)
+def test_rejects_bad_guardian_signup(client, overrides):
+    assert post(client, SIGNUP, guardian_form(**overrides)).status_code == 400
+    assert not User.objects.exists()
+
+
+def test_guardian_does_not_need_senior_only_fields(client):
+    # 보호자는 생년월일·건강정보 동의 없이 가입한다.
+    assert post(client, SIGNUP, guardian_form(birth_date="", health_agreed=False)).status_code == 200
 
 
 @pytest.mark.parametrize("body", ["", "[]", "not json"])
@@ -89,7 +141,7 @@ def test_rejects_bad_body(client, body):
 
 
 def test_username_taken(client, django_user_model):
-    django_user_model.objects.create_user("younghee01", password="x")
+    django_user_model.objects.create_user("younghee01", password="x", role="senior")
     assert client.get(CHECK, {"username": "younghee01"}).json() == {"available": False}
     assert client.get(CHECK, {"username": "newname1"}).json() == {"available": True}
     assert client.get(CHECK, {"username": "No"}).json() == {"available": False}
@@ -144,11 +196,3 @@ def test_password_reset_token_expires(client, member, monkeypatch):
     monkeypatch.setattr(views, "RESET_MAX_AGE", -1)
     assert post(client, RESET, {"token": token, "password": "newpass2026"}).status_code == 400
     assert post(client, RESET, {"token": "forged", "password": "newpass2026"}).status_code == 400
-
-
-def test_admin_made_account_shows_family_name_first(client, django_user_model):
-    user = django_user_model.objects.create_user(
-        "jangmok", password="x", role="senior", first_name="장목", last_name="김"
-    )
-    client.force_login(user)
-    assert client.get(ME).json()["name"] == "김장목"

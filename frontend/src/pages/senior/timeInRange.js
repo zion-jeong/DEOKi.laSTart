@@ -13,11 +13,11 @@ export const RANGES = [
 ];
 
 /** 기록 하나가 어느 구간인지. 셀 수 없는 기록이면 null */
-export function rangeOf({ value_mg_dl: value, status }) {
+export function rangeOf({ value_mg_dl: value, glucose_level: level }) {
   if (value === null || value === undefined) {
     // 측정 범위를 벗어나 숫자가 없는 기록
-    if (status === "high") return "veryHigh";
-    if (status === "low") return "veryLow";
+    if (level === "out_high") return "veryHigh";
+    if (level === "out_low") return "veryLow";
     return null;
   }
   if (value > 250) return "veryHigh";

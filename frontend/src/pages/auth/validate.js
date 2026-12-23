@@ -3,7 +3,6 @@
 export const ID_RULE = /^[a-z0-9]{4,20}$/;
 export const PW_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const PHONE_RULE = /^01[0-9]-\d{3,4}-\d{4}$/;
-export const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** 숫자만 받아서 010-1234-5678 모양으로 */
 export function formatPhone(value) {

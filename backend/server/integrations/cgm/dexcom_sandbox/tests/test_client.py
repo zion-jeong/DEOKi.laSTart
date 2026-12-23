@@ -91,6 +91,13 @@ def test_out_of_range_record_has_no_value():
     assert (record.value, record.status) == (None, "low")
 
 
+def test_reads_transmitter_id():
+    body = {"records": [egv(transmitterId="abc123"), egv(recordId="r2")]}
+    client = make_client(lambda r: httpx.Response(200, json=body))
+    first, second = client.get_egvs("a", START, START + timedelta(days=1))
+    assert (first.transmitter_id, second.transmitter_id) == ("abc123", "")
+
+
 def test_unexpected_unit_is_rejected():
     body = {"records": [egv(value=6, unit="mmol/L")]}
     client = make_client(lambda r: httpx.Response(200, json=body))
