@@ -9,6 +9,7 @@
 - AI: YOLO (NPU AI BOX 온디바이스, RK3588 + DEEPX DX-M1)
 - 로봇 SW: ROS2 Python / 시뮬: MuJoCo
 - 통신: 로봇↔AI BOX ROS2(DDS), AI BOX→서버 WebSocket, 앱↔서버 HTTPS, 알림 웹 푸시
+- 집 연결: 기본 집 Wi-Fi. Wi-Fi 없는 집만 AI BOX↔안드로이드 중계 앱 블루투스(BLE)→휴대폰 데이터→서버 (아이폰 미지원, 핫스팟·유심 안 씀)
 - 사용 안 함: MQTT, n8n, Supabase, Next.js
 
 ## 폴더 역할

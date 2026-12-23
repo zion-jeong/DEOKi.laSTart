@@ -24,14 +24,14 @@ class CgmConnectionAdmin(ReadOnlyAdmin):
 
 @admin.register(GlucoseReading)
 class GlucoseReadingAdmin(ReadOnlyAdmin):
-    list_display = ("user", "measured_at", "value_mg_dl", "status", "trend", "source")
-    list_filter = ("source", "status")
+    list_display = ("member", "measured_at", "value_mg_dl", "glucose_level", "reading_source")
+    list_filter = ("reading_source", "glucose_level")
     date_hierarchy = "measured_at"
 
 
 @admin.register(CgmSensor)
 class CgmSensorAdmin(admin.ModelAdmin):
-    """앱에 측정기 등록 화면이 생기기 전까지 관리자가 등록한다."""
+    """앱에서 등록한다."""
 
-    list_display = ("user", "name", "attached_on", "wear_days", "connected")
-    raw_id_fields = ("user",)
+    list_display = ("member", "sensor_name", "serial_no", "connected_on", "wear_days", "connected", "last_received_at")
+    raw_id_fields = ("member",)

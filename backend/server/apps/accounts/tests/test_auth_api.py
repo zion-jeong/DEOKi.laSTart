@@ -29,7 +29,7 @@ def post_login(client, username="senior", password=PASSWORD, **extra):
 
 
 def test_login_me_logout(client, user):
-    expected = {"id": user.pk, "username": "senior", "role": "senior", "name": "senior", "guardian_count": 0}
+    expected = {"member_id": user.member_id, "username": "senior", "role": "senior", "name": "senior", "guardian_count": 0, "unread_alerts": 0}
     assert client.get(ME).status_code == 401
     assert client.get(reverse("glucose-readings")).status_code == 401
 

@@ -6,6 +6,7 @@
 로봇 카메라 → ROS2 → AI BOX(YOLO 추론·응답 확인) → WebSocket(이벤트만) → backend/gateway → backend/server → PostgreSQL → 앱(웹 푸시)
 CGM → backend/server → PostgreSQL → 앱
 긴급·원격 명령은 역방향: 앱 → server → gateway(command_guard 검증) → AI BOX(재검증) → 로봇
+Wi-Fi 없는 집(대안): AI BOX ↔ 블루투스(BLE) ↔ 안드로이드 중계 앱 ↔ 휴대폰 데이터 ↔ gateway. 명령은 같은 command_guard 경로를 거침. 아이폰 미지원(애플 유료 멤버십 없음). 중계 앱 언어·위치는 로봇 단계에서 정함
 
 ## 폴더 구조
 ```

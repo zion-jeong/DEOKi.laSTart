@@ -1,7 +1,7 @@
 /*
  * 혈당측정기 사용량 계산 (화면과 분리된 순수 함수)
  * 날짜는 "2026-12-08" 같은 한국 날짜 키로 주고받아요.
- * 붙인 날은 0일째로 세요. 예) 12월 8일에 붙이고 오늘이 12월 18일이면 10일째.
+ * 연동된 날은 0일째로 세요. 예) 12월 8일에 연동하고 오늘이 12월 18일이면 10일째.
  */
 import { dayRange, isDateKey, shiftDay, todayKey } from "./dailyReport.js";
 import { DAY_MS, formatDay } from "./reportPeriod.js";
@@ -12,18 +12,18 @@ export const daysBetween = (fromKey, toKey) =>
 
 /**
  * 측정기 사용량.
- * @param {{ attached_on: string, wear_days: number }} sensor
+ * @param {{ connected_on: string, wear_days: number }} sensor
  * @returns {{ day: number, wearDays: number, percent: number, replaceOn: string }}
  *   day: 몇 일째(0 ~ wearDays), percent: 0 ~ 100, replaceOn: 바꿀 날 키
  */
-export function sensorUsage({ attached_on: attachedOn, wear_days: wearDays }, now = new Date()) {
-  const passed = daysBetween(attachedOn, todayKey(now));
+export function sensorUsage({ connected_on: connectedOn, wear_days: wearDays }, now = new Date()) {
+  const passed = daysBetween(connectedOn, todayKey(now));
   const day = Math.min(Math.max(passed, 0), wearDays); // 미래 날짜면 0, 기간이 지나도 wearDays까지만
   return {
     day,
     wearDays,
     percent: Math.min(100, Math.round((day / wearDays) * 100)),
-    replaceOn: shiftDay(attachedOn, wearDays),
+    replaceOn: shiftDay(connectedOn, wearDays),
   };
 }
 

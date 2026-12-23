@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { fetchSensor, updateSensorAttachedOn } from "../api/sensor.js";
+import { fetchSensor, registerSensor, updateSensorWearDays } from "../api/sensor.js";
 
 /**
- * 지금 쓰는 혈당측정기 정보 받아 오기 · 붙인 날 저장.
+ * 지금 쓰는 혈당측정기 정보 받아 오기 · 등록 · 사용 기간 저장.
  * 받은 값은 화면 메모리에만 둬요 (브라우저에 저장하지 않음).
  * sensor: 측정기 정보, 없으면 null
  */
@@ -26,11 +26,11 @@ export function useSensor(onSignedOut) {
     };
   }, [attempt, onSignedOut]);
 
-  /** 붙인 날 저장. 실패하면 화면에 보여줄 문구를 담은 오류를 던져요 */
-  const saveAttachedOn = useCallback(
-    async (attachedOn) => {
+  /** 서버에 보내고 받은 측정기 정보로 바꿔요. 실패하면 화면에 보여줄 문구를 담은 오류를 던져요 */
+  const save = useCallback(
+    async (send) => {
       try {
-        const sensor = await updateSensorAttachedOn(attachedOn);
+        const sensor = await send();
         setResult((r) => ({ ...r, sensor }));
       } catch (error) {
         if (error.status === 401) onSignedOut?.();
@@ -46,6 +46,7 @@ export function useSensor(onSignedOut) {
     sensor: loading ? null : result.sensor,
     error: loading ? "" : result.error,
     retry: () => setAttempt((n) => n + 1),
-    saveAttachedOn,
+    register: useCallback(() => save(registerSensor), [save]),
+    saveWearDays: useCallback((days) => save(() => updateSensorWearDays(days)), [save]),
   };
 }

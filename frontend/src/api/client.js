@@ -1,6 +1,3 @@
-// `npm run dev:mock`으로 켜면 서버 없이 가짜 서버(mock.js)가 대답해요. 배포 빌드에서는 꺼져 있어요.
-const USE_MOCK = import.meta.env.MODE === "mock";
-
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -15,11 +12,6 @@ function csrfToken() {
 
 /** 서버(Django)에 요청하고 JSON을 돌려준다. 실패하면 화면에 보여줄 문구를 담은 ApiError를 던진다. */
 export async function request(path, { method = "GET", body } = {}) {
-  if (USE_MOCK) {
-    const { mockRequest } = await import("./mock.js");
-    return mockRequest(path, { method, body });
-  }
-
   const headers = { Accept: "application/json" };
   if (method !== "GET") headers["X-CSRFToken"] = csrfToken();
   if (body !== undefined) headers["Content-Type"] = "application/json";
