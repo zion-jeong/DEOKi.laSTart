@@ -18,5 +18,5 @@
 - 혈당 문구는 "안내·알림" 표현만 (진단·처방 표현 금지)
 - 실제 비밀키 커밋 금지
 
-## 검증 명령어 (예정, 아직 실행 금지)
-- `cd frontend && npm run lint && npm run build`
+## 검증 명령어
+- `cd frontend && npm run lint && npm run build`: 실행 가능

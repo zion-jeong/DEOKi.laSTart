@@ -35,19 +35,55 @@
 - 혈당 문구는 "안내·알림" 표현만 (진단·처방 표현 금지)
 - 새 장비는 `physical/devices/_template`를 복사해 추가
 
-## 검증 명령어 (예정, 아직 실행 금지)
-코드가 없으므로 확정 스택 기준 예정 명령어임.
+## AI 작업 원칙
+### 판단
+- 사실과 근거로 판단. 더 단순한 방법이 있거나 필요하면 반대 의견 제시
+- 틀리거나 근거 약한 부분은 어디가 왜인지 구체적으로. 새 근거 없으면 판단 유지
+- 확인된 사실, 추론, 미검증 구분
+- 가정하지 않기. 필요한 가정은 명시, 헷갈리는 점 숨기지 않기, 트레이드오프 드러내기
+- 해석이 여러 개면 조용히 고르지 말고 제시
 
-| 영역 | 예정 명령어 |
-|---|---|
-| backend/server | `cd backend/server && pytest` (pytest-django) |
-| backend/gateway | `cd backend/gateway && pytest` |
-| frontend | `cd frontend && npm run lint && npm run build` |
-| ROS2 (로봇) | `cd physical/devices/care-robot/ros2_ws && colcon build && colcon test` |
-| ROS2 (AI BOX) | `cd physical/devices/npu-aibox/ros2_ws && colcon build && colcon test` |
-| contract | `pytest tests/contract` |
-| SIL | `pytest tests/sil` (mock·MuJoCo 기반) |
-| safety | `pytest tests/safety` |
+### 작업
+- 속도보다 신중함. 사소한 작업은 상황 판단
+- 불분명하면 멈추고 무엇이 헷갈리는지 말한 뒤 질문. 결과가 달라지는 정보만 질문
+- 코드·환경 확인 후 시작. 작업을 검증 가능한 목표로 바꿈
+  - 검증 추가 → 잘못된 입력 테스트 작성 후 통과
+  - 버그 수정 → 재현 테스트 작성 후 통과
+  - 리팩터 → 전후 모두 테스트 통과
+- 여러 단계 작업은 짧은 계획 먼저 ("1. 단계 → 검증: 확인 방법"). 검증될 때까지 반복
+- 파일 생성 전 묻기. 계획에서 승인한 파일은 재확인 없이 생성
+- 번호·절차는 공식 출처 확인 후 안내
+- 삭제, DB 초기화, 권한 변경, 비용 발생 작업은 영향·복구 설명 후 확인
+
+### 코드
+- 문제를 푸는 최소 코드. 요청 이상 기능, 한 번만 쓰는 코드의 추상화, 요청 안 한 유연성·설정 옵션, 일어날 수 없는 상황의 예외 처리 금지
+- 200줄이 50줄로 가능하면 다시 작성
+- 없는 API·패키지 생성 금지, 의사 코드 표시
+- 꼭 필요한 곳만 수정. 주변 코드·주석·포맷 "개선", 고장 안 난 코드 리팩터 금지
+- 기존 스타일·컨벤션 따름. 호환성 유지. 바뀐 모든 줄이 요청으로 직접 이어져야 함
+- 내 변경으로 안 쓰게 된 import·변수·함수만 제거. 관련 없는 기존 죽은 코드는 알리기만, 삭제 금지
+- 핵심 구조·범위·버전 변경, 의존성 추가는 동의 후
+- 전체 구현 시 핵심 로직 생략 금지, 환경변수·설치·실행 명령 제공
+- 임시 우회보다 근본 해결. 원인 미확정 시 후보와 확인 방법 제시
+
+### 검증
+- 실행한 명령과 결과 제시. 안 한 테스트를 성공으로 표현 금지
+- 검증 못 한 항목은 방법 명시
+- 변동 정보는 공식 문서·릴리스 노트 확인, 출처 제공
+
+## 검증 명령어
+"실행 가능"은 코드와 테스트가 있어 지금 실행하는 명령어, "예정"은 코드가 아직 없어 실행하지 않는 명령어.
+
+| 영역 | 명령어 | 상태 |
+|---|---|---|
+| backend/server | `cd backend/server && pytest` (pytest-django, `.venv` 활성화 후) | 실행 가능 |
+| backend/gateway | `cd backend/gateway && pytest` | 예정 |
+| frontend | `cd frontend && npm run lint && npm run build` | 실행 가능 |
+| ROS2 (로봇) | `cd physical/devices/care-robot/ros2_ws && colcon build && colcon test` | 예정 |
+| ROS2 (AI BOX) | `cd physical/devices/npu-aibox/ros2_ws && colcon build && colcon test` | 예정 |
+| contract | `pytest tests/contract` | 예정 |
+| SIL | `pytest tests/sil` (mock·MuJoCo 기반) | 예정 |
+| safety | `pytest tests/safety` | 예정 |
 
 하네스 구성과 점검은 docs/HARNESS.md 참조
 
