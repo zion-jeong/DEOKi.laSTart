@@ -1,0 +1,121 @@
+import { Check } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { fetchReadingsBetween } from "../../api/glucose.js";
+import { fetchHealth } from "../../api/profile.js";
+import { fetchSchedules } from "../../api/schedules.js";
+import Button from "../../components/ui/Button.jsx";
+import { Chips } from "../../components/ui/controls.jsx";
+import { ButtonPair, Page } from "../../components/ui/Screen.jsx";
+import { LoadState } from "../../components/ui/States.jsx";
+import { useSubject } from "../../hooks/useCare.js";
+import { useLoad } from "../../hooks/useLoad.js";
+import { dateKeyOf } from "../senior/dailyReport.js";
+import { NoReadings } from "../senior/ReportLayout.jsx";
+import { periodRange } from "../senior/reportPeriod.js";
+import { hospitalReport } from "./hospitalReport.js";
+import HospitalSheet from "./HospitalSheet.jsx";
+
+const PERIODS = [14, 30, 90].map((d) => ({ value: d, label: `${d}일` }));
+const CONTENTS = ["시간대별 혈당 그래프", "날짜별 혈당 · 복약 기록표", "저혈당 · 고혈당 표시 (흑백 인쇄 가능)"];
+
+const shortDay = (date) => {
+  const [, m, d] = dateKeyOf(date).split("-");
+  return `${Number(m)}월 ${Number(d)}일`;
+};
+// 없어도 리포트는 만들 수 있는 값 (서버 준비 전이면 빈칸으로 둬요)
+const orNull = (promise) => promise.catch((error) => (error.notReady ? null : Promise.reject(error)));
+
+/* 병원 제출용 혈당 리포트 (Figma: 병원 제출용 리포트). 저장은 휴대폰 인쇄 화면의 'PDF로 저장'을 써요 */
+export default function HospitalPage() {
+  const { senior, linkId } = useSubject();
+  const [days, setDays] = useState(14);
+  const [preview, setPreview] = useState(false);
+  const range = useMemo(() => periodRange(days, new Date()), [days]);
+  const state = useLoad(
+    useCallback(async () => {
+      const [readings, schedules, health] = await Promise.all([
+        fetchReadingsBetween(range.start, range.end, linkId),
+        orNull(fetchSchedules(dateKeyOf(range.start), dateKeyOf(range.end), linkId)),
+        orNull(fetchHealth(linkId)),
+      ]);
+      return { report: hospitalReport(readings, schedules, range), health };
+    }, [range, linkId]),
+  );
+  const report = state.data?.report;
+  const sheet = report && (
+    <HospitalSheet
+      report={report}
+      health={state.data.health}
+      name={senior.name}
+      period={`${dateKeyOf(range.start)} ~ ${dateKeyOf(range.end)} (${days}일)`}
+    />
+  );
+
+  return (
+    <Page
+      title={preview ? "미리보기" : `${senior.name}님 병원 제출용 리포트`}
+      back
+      onBack={preview ? () => setPreview(false) : undefined}
+      bell={!preview}
+      actions={
+        report && (
+          <ButtonPair>
+            <Button variant="secondary" onClick={() => setPreview(!preview)}>
+              {preview ? "닫기" : "미리보기"}
+            </Button>
+            <Button onClick={() => window.print()}>PDF 저장 · 공유</Button>
+          </ButtonPair>
+        )
+      }
+    >
+      {preview ? (
+        <div className="-mx-lg overflow-x-auto bg-fill p-md">
+          <div className="w-[720px] bg-white p-xl shadow-[0_1px_6px_#00000026]">{sheet}</div>
+        </div>
+      ) : (
+        <>
+          <Chips label="기간" options={PERIODS} value={days} onChange={setDays} />
+          <p className="text-body font-bold text-ink">
+            {shortDay(range.start)} ~ {shortDay(range.end)}
+          </p>
+          <LoadState state={state}>{() => (report ? <Summary report={report} /> : <NoReadings guardian />)}</LoadState>
+        </>
+      )}
+      {/* 인쇄할 때는 이 종이만 나와요 (index.css의 @media print) */}
+      {sheet && createPortal(<div className="print-sheet">{sheet}</div>, document.body)}
+    </Page>
+  );
+}
+
+function Summary({ report }) {
+  const tiles = [
+    ["평균 혈당", report.average, `mg/dL · GMI ${report.gmi}%`],
+    ["목표 범위", `${report.target}%`, `높음 ${report.high}% · 낮음 ${report.low}%`],
+    ["저혈당", `${report.lows}회`, `54 미만 ${report.veryLows}회`],
+    ["기록률", `${report.recorded}%`, `하루 평균 ${report.perDay}번 측정`],
+  ];
+  return (
+    <section className="flex flex-col gap-md rounded-2xl bg-subtle p-lg">
+      <h2 className="text-sub font-medium text-muted">리포트에 들어가는 내용</h2>
+      <dl className="grid grid-cols-2 gap-sm">
+        {tiles.map(([name, value, sub]) => (
+          <div key={name} className="flex flex-col rounded-xl bg-page p-md">
+            <dt className="text-caption text-muted">{name}</dt>
+            <dd className="text-large font-bold text-ink">{value}</dd>
+            <dd className="text-caption text-muted">{sub}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="flex flex-col gap-sm">
+        {CONTENTS.map((text) => (
+          <li key={text} className="flex items-center gap-sm text-body text-ink">
+            <Check size={18} className="shrink-0" aria-hidden />
+            {text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -1,4 +1,3 @@
-// [백엔드 임시 화면] 12-22 백엔드가 고친 화면이에요 (보호자 로그인 열기, 관리자 계정은 앱 로그인 막기). 프론트엔드에서 확인해 주세요.
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -9,7 +8,7 @@ import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
 import { homePath, isGuardian, isSenior, useAuth } from "../../hooks/useAuth.js";
 
-/* Figma: COM_로그인 (사용자 50:14 / 보호자 71:254) — S02 · S17 */
+/* Figma: COM_로그인 (사용자 647:62 / 보호자) */
 export default function LoginPage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("role") === "guardian" ? "guardian" : "senior";
@@ -56,7 +55,7 @@ export default function LoginPage() {
     <Screen>
       <TopBar title="로그인" back onBack={() => navigate("/start")} />
       <form onSubmit={submit} className="flex flex-1 flex-col">
-        <Content>
+        <Content className="pt-2xl!">
           <Segmented
             value={tab}
             onChange={(value) => {
@@ -117,7 +116,7 @@ export default function LoginPage() {
             <span className="text-muted">처음이신가요?</span>
             <button
               type="button"
-              className="cursor-pointer font-bold text-brand"
+              className="cursor-pointer font-bold text-brand-dark"
               onClick={() => navigate(tab === "guardian" ? "/signup?role=guardian" : "/signup")}
             >
               회원가입

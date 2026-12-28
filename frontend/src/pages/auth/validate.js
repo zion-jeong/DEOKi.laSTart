@@ -17,17 +17,17 @@ export function formatPhone(value) {
 export function idHint(id, available) {
   if (!id) return null;
   if (!ID_RULE.test(id)) return { tone: "error", text: "영문 소문자와 숫자 4~20자로 만들어 주세요" };
-  if (available === false) return { tone: "error", text: "이미 쓰고 있는 아이디예요" };
+  if (available === false) return { tone: "error", text: "이미 사용 중인 아이디예요" };
   if (available === true) return { tone: "ok", text: "사용할 수 있는 아이디예요" };
   return { tone: "info", text: "확인하는 중이에요" };
 }
 
 export function pwHint(pw) {
   if (!pw || PW_RULE.test(pw)) return null;
-  return { tone: "error", text: "8자 이상, 영문과 숫자를 섞어 주세요" };
+  return { tone: "error", text: "영문과 숫자를 섞어 8글자 이상" };
 }
 
 export function pw2Hint(pw, pw2) {
   if (!pw2) return null;
-  return pw === pw2 ? null : { tone: "error", text: "비밀번호가 서로 달라요" };
+  return pw === pw2 ? { tone: "ok", text: "비밀번호가 같아요" } : { tone: "error", text: "비밀번호가 서로 달라요" };
 }

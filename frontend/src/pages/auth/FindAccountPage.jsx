@@ -11,8 +11,8 @@ import { ID_RULE, PW_RULE, formatPhone, pw2Hint, pwHint } from "./validate.js";
 
 /*
  * Figma: 아이디 · 비밀번호 찾기
- *  아이디: S11 입력 (72:447) → S12 결과 (72:482)
- *  비밀번호: S13 아이디 확인 (72:508) → S14 본인 확인 (73:491) → S15 새 비밀번호 (72:542)
+ *  아이디: 가입 정보 입력 → 결과
+ *  비밀번호: 아이디 입력 → 본인 확인 → 새 비밀번호
  */
 export default function FindAccountPage() {
   const [params, setParams] = useSearchParams();
@@ -22,7 +22,7 @@ export default function FindAccountPage() {
   return (
     <Screen>
       <TopBar title="아이디 · 비밀번호 찾기" back onBack={() => navigate("/login")} />
-      <div className="px-2xl">
+      <div className="px-lg pt-2xl">
         <UnderlineTabs
           value={tab}
           onChange={(value) => setParams({ tab: value }, { replace: true })}
@@ -68,10 +68,10 @@ function FindId({ onPw }) {
   if (result) {
     return (
       <>
-        <Content className="pt-2xl">
+        <Content className="pt-2xl!">
           <div className="flex flex-col items-center gap-sm rounded-2xl bg-subtle px-xl py-2xl text-center">
             <p className="text-muted">{result.name}님의 아이디는</p>
-            <p className="text-[28px] leading-[36px] font-bold tracking-wide">{result.masked_username}</p>
+            <p className="text-large font-bold tracking-wide">{result.masked_username}</p>
             <p className="text-caption text-muted">가입일 {result.joined_at.replaceAll("-", ".")}</p>
           </div>
         </Content>
@@ -85,8 +85,8 @@ function FindId({ onPw }) {
 
   return (
     <>
-      <Content className="pt-2xl">
-        <Heading title={"가입할 때 넣은 정보를\n입력해 주세요"} />
+      <Content className="pt-2xl!">
+        <Heading title="가입 정보 입력" />
         <TextField
           label="이름"
           required
@@ -136,8 +136,8 @@ function FindPw() {
       });
     return (
       <>
-        <Content className="pt-2xl">
-          <Heading title={"비밀번호를 찾을\n아이디를 입력해 주세요"} />
+        <Content className="pt-2xl!">
+          <Heading title="아이디 입력" />
           <TextField
             label="아이디"
             required
@@ -166,8 +166,8 @@ function FindPw() {
       });
     return (
       <>
-        <Content className="pt-2xl">
-          <Heading title={"본인 확인을 위해\n정보를 입력해 주세요"} />
+        <Content className="pt-2xl!">
+          <Heading title="본인 확인" />
           <TextField
             label="이름"
             required
@@ -202,8 +202,8 @@ function FindPw() {
 
   return (
     <>
-      <Content className="pt-2xl">
-        <Heading title={"새 비밀번호를\n만들어 주세요"} desc="8자 이상, 영문과 숫자를 섞어 주세요" />
+      <Content className="pt-2xl!">
+        <Heading title="새 비밀번호" desc="영문과 숫자를 섞어 8글자 이상" />
         <TextField
           label="새 비밀번호"
           required
@@ -214,7 +214,7 @@ function FindPw() {
           hint={pwHint(password)}
         />
         <TextField
-          label="새 비밀번호 다시 입력"
+          label="새 비밀번호 확인"
           required
           type="password"
           autoComplete="new-password"

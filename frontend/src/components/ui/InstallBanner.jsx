@@ -9,6 +9,13 @@ import { useEffect, useState } from "react";
  * 설치 창은 HTTPS와 서비스워커(배포 빌드에서만 등록)가 있어야 떠서, 개발 서버에서는 아이폰 안내 외엔 보이지 않는다.
  */
 const DISMISS_KEY = "deoki-install-dismissed";
+const readDismissed = () => {
+  try {
+    return sessionStorage.getItem(DISMISS_KEY) === "1";
+  } catch {
+    return false; // 저장이 막힌 브라우저
+  }
+};
 
 // 브라우저가 화면이 그려지기 전에 이벤트를 보낼 수 있어 파일을 읽는 즉시 받아 둔다.
 let savedPrompt = null;
@@ -25,7 +32,7 @@ window.addEventListener("appinstalled", () => {
   notify();
 });
 
-const isInstalledApp = () =>
+export const isInstalledApp = () =>
   window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
 // iPadOS는 PC처럼 "Macintosh"로 알려서 터치 지원 여부로 구분한다.
@@ -34,7 +41,7 @@ const isIos = () =>
 
 export default function InstallBanner() {
   const [prompt, setPrompt] = useState(savedPrompt);
-  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISS_KEY) === "1");
+  const [dismissed, setDismissed] = useState(readDismissed);
 
   useEffect(() => {
     const update = () => setPrompt(savedPrompt);
@@ -47,7 +54,11 @@ export default function InstallBanner() {
   if (!prompt && !ios) return null;
 
   const close = () => {
-    sessionStorage.setItem(DISMISS_KEY, "1");
+    try {
+      sessionStorage.setItem(DISMISS_KEY, "1");
+    } catch {
+      // 저장이 막힌 브라우저에서는 이번 화면에서만 닫혀요
+    }
     setDismissed(true);
   };
 
@@ -65,7 +76,7 @@ export default function InstallBanner() {
       aria-label="앱 설치 안내"
       className="flex items-center gap-md border-b border-line bg-brand-subtle px-lg py-sm text-ink"
     >
-      <Download size={20} className="shrink-0 text-brand" aria-hidden="true" />
+      <Download size={20} className="shrink-0 text-brand-dark" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-caption">
         {ios ? (
           <>
@@ -82,7 +93,7 @@ export default function InstallBanner() {
         <button
           type="button"
           onClick={install}
-          className="shrink-0 cursor-pointer rounded-lg bg-brand px-md py-xs text-caption font-medium text-white active:bg-brand-dark"
+          className="shrink-0 cursor-pointer rounded-lg bg-brand px-md py-xs text-caption font-bold text-ink active:bg-brand-border"
         >
           설치
         </button>

@@ -1,0 +1,257 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { changePassword, fetchProfile, saveProfile, withdraw } from "../api/profile.js";
+import Button from "../components/ui/Button.jsx";
+import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
+import { Checkbox } from "../components/ui/controls.jsx";
+import { Row, Section } from "../components/ui/list.jsx";
+import Notice from "../components/ui/Notice.jsx";
+import { ButtonPair, Page } from "../components/ui/Screen.jsx";
+import { LoadState } from "../components/ui/States.jsx";
+import TextField from "../components/ui/TextField.jsx";
+import { isGuardian, useAuth } from "../hooks/useAuth.js";
+import { useLoad } from "../hooks/useLoad.js";
+import { formatPhone, PHONE_RULE, PW_RULE } from "./auth/validate.js";
+
+/*
+ * 내 계정 화면들 (사용자: 내 정보 > 개인정보 관리 / 보호자: 설정 > 개인 설정)
+ * 두 역할이 같은 화면을 써요. 메뉴 이름만 달라요.
+ */
+export function AccountPage() {
+  const guardian = isGuardian(useAuth().user);
+  const base = guardian ? "/g/settings/account" : "/my/profile";
+  return (
+    <Page title={guardian ? "개인 설정" : "개인정보 관리"} back className="pt-md!">
+      <Section>
+        <Row to={`${base}/edit`} label="개인정보 수정" />
+        <Row to={`${base}/password`} label="비밀번호 변경" />
+        <Row to={`${base}/withdraw`} label="회원 탈퇴" muted />
+      </Section>
+    </Page>
+  );
+}
+
+/** 개인정보 보기 → [수정하기] → 고치기. 아이디는 못 바꿔요 */
+export function ProfileEditPage() {
+  const state = useLoad(fetchProfile);
+  if (!state.data) {
+    return (
+      <Page title="개인정보 수정" back>
+        <LoadState state={state}>{() => null}</LoadState>
+      </Page>
+    );
+  }
+  return <ProfileForm profile={state.data} onSaved={state.setData} />;
+}
+
+function ProfileForm({ profile, onSaved }) {
+  const { refresh } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(profile);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const valid = form.name.trim() && PHONE_RULE.test(form.phone);
+
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      onSaved(await saveProfile({ name: form.name.trim(), phone: form.phone, email: form.email.trim() }));
+      refresh();
+      setEditing(false);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = (key, format = (v) => v) => ({
+    value: form[key] ?? "",
+    readOnly: !editing,
+    clearable: editing,
+    onClear: () => setForm({ ...form, [key]: "" }),
+    onChange: (e) => setForm({ ...form, [key]: format(e.target.value) }),
+  });
+
+  return (
+    <Page
+      title="개인정보 수정"
+      back
+      actions={
+        editing ? (
+          <ButtonPair>
+            <Button variant="secondary" onClick={() => (setForm(profile), setEditing(false))}>
+              취소
+            </Button>
+            <Button disabled={!valid || busy} onClick={save}>
+              저장하기
+            </Button>
+          </ButtonPair>
+        ) : (
+          <Button onClick={() => setEditing(true)}>수정하기</Button>
+        )
+      }
+    >
+      {error && <Notice>{error}</Notice>}
+      <p className="text-caption font-medium text-muted">로그인 정보</p>
+      <TextField label="아이디" value={profile.username} disabled />
+      <p className="mt-2xl text-caption font-medium text-muted">프로필</p>
+      <TextField label="이름" maxLength={20} {...field("name")} />
+      <TextField label="휴대폰 번호" inputMode="numeric" {...field("phone", formatPhone)} />
+      <TextField label="이메일" optional type="email" placeholder="example@email.com" {...field("email")} />
+    </Page>
+  );
+}
+
+export function PasswordPage() {
+  const navigate = useNavigate();
+  const [current, setCurrent] = useState("");
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await changePassword(current, password);
+      setDone(true);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <Page title="비밀번호 변경" actions={<Button onClick={() => navigate(-1)}>확인</Button>}>
+        <p className="py-[64px] text-center text-title1 font-bold text-ink">비밀번호를 바꿨어요</p>
+      </Page>
+    );
+  }
+
+  const ruleHint = { tone: password && !PW_RULE.test(password) ? "error" : "info", text: "영문과 숫자를 섞어 8글자 이상" };
+  return (
+    <Page
+      title="비밀번호 변경"
+      back
+      actions={
+        <ButtonPair>
+          <Button variant="secondary" onClick={() => navigate(-1)}>
+            취소
+          </Button>
+          <Button disabled={!current || !PW_RULE.test(password) || password !== again || busy} onClick={save}>
+            변경하기
+          </Button>
+        </ButtonPair>
+      }
+    >
+      <TextField
+        label="현재 비밀번호"
+        type="password"
+        autoComplete="current-password"
+        placeholder="지금 쓰는 비밀번호를 입력해 주세요"
+        value={current}
+        onChange={(e) => (setCurrent(e.target.value), setError(""))}
+        hint={error ? { tone: "error", text: error } : null}
+      />
+      <TextField
+        label="새 비밀번호"
+        type="password"
+        autoComplete="new-password"
+        placeholder="새 비밀번호를 입력해 주세요"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        hint={ruleHint}
+      />
+      <TextField
+        label="새 비밀번호 확인"
+        type="password"
+        autoComplete="new-password"
+        placeholder="한 번 더 입력해 주세요"
+        value={again}
+        onChange={(e) => setAgain(e.target.value)}
+        hint={again && again !== password ? { tone: "error", text: "새 비밀번호와 똑같이 입력해 주세요" } : null}
+      />
+    </Page>
+  );
+}
+
+const LOSS = {
+  senior: [
+    "혈당 기록, 일정, 보고서가 모두 지워져요",
+    "연결된 보호자가 위급 시 알림을 받지 못해요",
+    "덕이 로봇과 혈당측정기 연결이 해제돼요",
+    "지운 기록은 다시 되돌릴 수 없어요",
+  ],
+  guardian: [
+    "돌보는 분과의 연결이 모두 끊겨요",
+    "위급 알림과 혈당 알림을 받지 못해요",
+    "지운 기록은 다시 되돌릴 수 없어요",
+  ],
+};
+
+export function WithdrawPage() {
+  const { user, check } = useAuth();
+  const navigate = useNavigate();
+  const [password, setPassword] = useState("");
+  const [read, setRead] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  const leave = async () => {
+    await withdraw(password);
+    await check();
+    navigate("/start", { replace: true });
+  };
+
+  return (
+    <Page
+      title="회원 탈퇴"
+      back
+      actions={
+        <ButtonPair>
+          <Button variant="dangerLine" onClick={() => navigate(-1)}>
+            취소
+          </Button>
+          <Button variant="danger" disabled={!password || !read} onClick={() => setAsking(true)}>
+            탈퇴하기
+          </Button>
+        </ButtonPair>
+      }
+    >
+      <h2 className="text-title1 font-bold text-ink">탈퇴 전 꼭 확인</h2>
+      <ul className="flex list-disc flex-col gap-sm rounded-2xl bg-fill py-lg pr-lg pl-3xl text-body text-ink">
+        {LOSS[user.role].map((text) => (
+          <li key={text}>{text}</li>
+        ))}
+      </ul>
+      <TextField
+        label="비밀번호 확인"
+        type="password"
+        autoComplete="current-password"
+        placeholder="비밀번호를 입력해 주세요"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <Checkbox checked={read} onChange={setRead}>
+        위 내용을 모두 확인했어요
+      </Checkbox>
+      {asking && (
+        <ConfirmDialog
+          title="정말 탈퇴할까요?"
+          desc={"탈퇴하면 모든 기록이 지워지고\n다시 되돌릴 수 없어요."}
+          confirm="탈퇴"
+          variant="danger"
+          cancelVariant="dangerLine"
+          onConfirm={leave}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </Page>
+  );
+}

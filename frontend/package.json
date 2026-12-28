@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:server": "vite --mode server",
     "build": "vite build",
+    "build:preview": "vite build --mode preview --base ./ --outDir dist/preview",
     "preview": "vite preview",
     "lint": "eslint ."
   },

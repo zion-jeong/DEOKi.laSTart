@@ -1,174 +1,120 @@
-// [백엔드 임시 화면] 12-22 백엔드가 생성한 임시 화면이에요. 기능 확인용이라 디자인은 프론트엔드에서 확인 · 수정해 주세요. (새 화면: 혈당측정기 연결)
+import { Check, Nfc } from "lucide-react";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Droplet } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { SENSOR_CONNECT_URL } from "../../api/sensor.js";
-import { formatDateTime } from "../../components/charts/format.js";
+import { registerSensor, SENSOR_CONNECT_URL } from "../../api/sensor.js";
 import Button from "../../components/ui/Button.jsx";
+import { CardRow } from "../../components/ui/list.jsx";
 import Notice from "../../components/ui/Notice.jsx";
-import TextField from "../../components/ui/TextField.jsx";
-import { useSensor } from "../../hooks/useSensor.js";
-import { ConnectedState, Row } from "./ReportSensorPage.jsx";
-import { formatDateKey } from "./sensorUsage.js";
+import { ButtonPair, Page } from "../../components/ui/Screen.jsx";
 
-// 케어센스 에어 최대 사용 기간 (서버 CgmSensor.MAX_WEAR_DAYS와 같아요)
-const MAX_WEAR_DAYS = 15;
+const DEVICES = [
+  { name: "케어센스 에어", desc: "아이센스 · 연속혈당측정기" },
+  { name: "덱스콤 G7", desc: "Dexcom · 연속혈당측정기" },
+];
+const READS = ["혈당 값", "측정 시각", "센서 사용 기간"];
 
 /*
- * 설정 · 혈당측정기 연동 (Figma 준비 중이라 기능만 먼저 만든 화면)
- * 연결하면 서버가 측정기 데이터에서 일련번호를 받고, 연동된 날은 오늘로 저장해요.
- * 연동이 안 돼 있으면 측정기 연동 화면(시연: 덱스콤 샌드박스 로그인)으로 갔다가 이 화면으로 돌아와요.
+ * 혈당측정기 연결 (Figma: 고르기 → 허용 → 완료)
+ * 계정 로그인은 앱 안에서 받지 않고 측정기 회사의 로그인 화면으로 보내요 (비밀번호를 우리가 받지 않게).
+ * 서버가 연동을 마치면 ?connected=1을 붙여 이 화면으로 돌려보내요.
  */
-export default function SensorConnectPage({ onSignedOut }) {
+export default function SensorConnectPage() {
+  const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { loading, sensor, error, retry, register, saveWearDays } = useSensor(onSignedOut);
+  const [device, setDevice] = useState(null);
+  const [done, setDone] = useState(params.get("connected") === "1");
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState("");
+  const [error, setError] = useState("");
 
-  async function connect() {
+  const connect = async () => {
     setBusy(true);
-    setActionError("");
+    setError("");
     try {
-      await register();
-    } catch (e) {
-      // 연동이 없거나 끊겼으면 연동부터 해요 (서버가 끝나면 이 화면으로 돌려보내요)
-      if (e.status === 409) {
+      await registerSensor();
+      setDone(true);
+    } catch (failure) {
+      // 아직 허용한 적이 없으면 측정기 회사 로그인 화면으로 가요
+      if (failure.status === 409) {
         window.location.assign(SENSOR_CONNECT_URL);
         return;
       }
-      setActionError(e.message);
+      setError(failure.message);
     }
     setBusy(false);
+  };
+
+  if (done) {
+    return (
+      <Page
+        title="혈당측정기 연결"
+        bell
+        actions={<Button onClick={() => navigate("/settings/devices", { replace: true })}>확인</Button>}
+      >
+        <section className="flex flex-1 flex-col items-center justify-center gap-lg text-center">
+          <span className="flex size-[120px] items-center justify-center rounded-full bg-ok-soft text-ink">
+            <Check size={52} strokeWidth={1.75} aria-hidden />
+          </span>
+          <h2 className="text-large font-bold text-ink">연결 완료</h2>
+          <p className="text-body text-muted">혈당이 자동으로 들어와요</p>
+        </section>
+      </Page>
+    );
   }
 
-  if (loading) return <p className="py-3xl text-center text-body text-muted">혈당측정기 정보를 불러오는 중이에요</p>;
-
-  return (
-    <main className="flex flex-col gap-xl px-lg pt-lg pb-2xl">
-      {error ? (
-        <div className="flex flex-col gap-md">
-          <Notice>{error}</Notice>
-          <Button variant="secondary" size="md" onClick={retry}>
-            다시 시도
-          </Button>
-        </div>
-      ) : sensor ? (
-        <SensorInfo
-          sensor={sensor}
-          justConnected={params.get("connected") === "1"}
-          busy={busy}
-          onReplace={connect}
-          onSaveWearDays={saveWearDays}
-        />
-      ) : (
-        <section className="flex flex-col items-center gap-md pt-lg text-center">
-          <span className="flex size-[64px] items-center justify-center rounded-full bg-fill text-ink">
-            <Droplet size={28} aria-hidden />
-          </span>
-          <p className="text-title2 font-bold text-ink">혈당측정기를 연결해 주세요</p>
-          <p className="text-body text-muted">연결하면 일련번호와 연동된 날이 자동으로 저장돼요</p>
-          <Button className="max-w-[260px]" disabled={busy} onClick={connect}>
-            {busy ? "연결하는 중" : "혈당측정기 연결"}
-          </Button>
-        </section>
-      )}
-      {actionError && <Notice>{actionError}</Notice>}
-    </main>
-  );
-}
-
-function SensorInfo({ sensor, justConnected, busy, onReplace, onSaveWearDays }) {
-  const [confirming, setConfirming] = useState(false);
-
-  return (
-    <section aria-label="연동된 혈당측정기" className="flex flex-col gap-xl">
-      {justConnected && <p className="text-body font-medium text-ok-text">혈당측정기를 연동했어요</p>}
-
-      <dl className="flex flex-col gap-lg">
-        <Row label="측정기 이름">{sensor.sensor_name}</Row>
-        <Row label="일련번호">{sensor.serial_no}</Row>
-        <Row label="연동된 날">{formatDateKey(sensor.connected_on)}</Row>
-        <Row label="마지막 수신">
-          {sensor.last_received_at ? formatDateTime(sensor.last_received_at) : "아직 없음"}
-        </Row>
-        <Row label="연결 상태">
-          <ConnectedState connected={sensor.connected} />
-        </Row>
-      </dl>
-
-      {/* 서버에서 받은 값이 바뀌면 입력칸도 새로 시작해요 */}
-      <WearDaysField key={sensor.wear_days} saved={sensor.wear_days} onSave={onSaveWearDays} />
-
-      {confirming ? (
-        <div className="flex flex-col gap-md rounded-xl border border-line p-lg">
-          <p className="text-body text-ink">
-            새 측정기로 바꾸면 연동된 날은 오늘로, 사용 기간은 {MAX_WEAR_DAYS}일로 다시 시작해요.
-          </p>
-          <div className="flex gap-md">
-            <Button variant="secondary" size="md" onClick={() => setConfirming(false)}>
+  if (device) {
+    return (
+      <Page
+        title="혈당측정기 연결"
+        back
+        onBack={() => setDevice(null)}
+        bell
+        actions={
+          <ButtonPair>
+            <Button variant="secondary" onClick={() => setDevice(null)}>
               취소
             </Button>
-            <Button
-              size="md"
-              disabled={busy}
-              onClick={async () => {
-                await onReplace();
-                setConfirming(false);
-              }}
-            >
-              {busy ? "바꾸는 중" : "바꾸기"}
+            <Button disabled={busy} onClick={connect}>
+              허용
             </Button>
-          </div>
-        </div>
-      ) : (
-        <Button variant="secondary" size="md" onClick={() => setConfirming(true)}>
-          새 측정기로 바꾸기
-        </Button>
-      )}
-    </section>
-  );
-}
-
-/** 사용 기간(일). 측정기를 일찍 뗄 때 줄일 수 있어요 (1 ~ 15일) */
-function WearDaysField({ saved, onSave }) {
-  const [value, setValue] = useState(String(saved));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const days = Number(value);
-  const valid = /^\d+$/.test(value) && days >= 1 && days <= MAX_WEAR_DAYS;
-
-  async function save() {
-    setSaving(true);
-    setError("");
-    try {
-      await onSave(days);
-    } catch (e) {
-      setError(e.message);
-      setSaving(false);
-    }
+          </ButtonPair>
+        }
+      >
+        <Title desc={`${device} 계정에서 아래 정보를 가져와요`}>DEOKi가 혈당을 읽어도 될까요?</Title>
+        <ul className="flex flex-col gap-md rounded-2xl bg-subtle p-lg">
+          {READS.map((text) => (
+            <li key={text} className="flex items-center gap-md text-title2 font-medium text-ink">
+              <Check size={20} aria-hidden />
+              {text}
+            </li>
+          ))}
+        </ul>
+        <p className="text-sub text-muted">
+          로그인은 측정기 회사 화면에서 해요. DEOKi는 비밀번호를 받지 않아요.
+          <br />
+          연결은 언제든 바꿀 수 있어요
+        </p>
+        {error && <Notice>{error}</Notice>}
+      </Page>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-md">
-      <TextField
-        label="사용 기간(일)"
-        type="text"
-        inputMode="numeric"
-        value={value}
-        onChange={(e) => setValue(e.target.value.trim())}
-        hint={
-          error
-            ? { tone: "error", text: error }
-            : valid
-              ? null
-              : { tone: "error", text: `1~${MAX_WEAR_DAYS}일로 정해 주세요` }
-        }
-      />
-      <Button size="md" disabled={!valid || days === saved || saving} onClick={save}>
-        사용 기간 저장
-      </Button>
+    <Page title="혈당측정기 연결" back bell>
+      <Title desc="고르면 그 회사 계정으로 연결해요">쓰시는 측정기를 골라 주세요</Title>
+      {DEVICES.map((d) => (
+        <CardRow key={d.name} icon={Nfc} title={d.name} desc={d.desc} onClick={() => setDevice(d.name)} />
+      ))}
+      <p className="text-sub text-muted">측정기가 없으면 혈당을 직접 입력해도 돼요</p>
+    </Page>
+  );
+}
+
+export function Title({ children, desc }) {
+  return (
+    <div className="flex flex-col gap-md pt-xs">
+      <h2 className="text-[1.5rem] leading-[2rem] font-bold text-ink">{children}</h2>
+      {desc && <p className="text-body text-muted">{desc}</p>}
     </div>
   );
 }

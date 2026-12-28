@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronUp, LogOut, Menu, X } from "lucide-react";
 
+import { Silhouette } from "./Art.jsx";
+
 /*
  * Figma: Drawer/전체 메뉴 (138:1474)
- * 300px 왼쪽 서랍 · 맨 위 프로필 카드 · 메인 메뉴 줄 (지금 있는 곳은 파란 글씨, 펼쳐져 있음)
+ * 300px 왼쪽 서랍 · 맨 위 프로필 카드 · 메인 메뉴 줄 (지금 있는 곳은 갈색 글씨, 펼쳐져 있음)
  * 서브메뉴는 연회색 바탕, 왼쪽 36px 들여쓰기
  */
 export default function Drawer({ open, onClose, items, profile, onLogout }) {
@@ -33,7 +35,7 @@ export default function Drawer({ open, onClose, items, profile, onLogout }) {
 
   return (
     <div
-      className={`fixed inset-0 z-30 mx-auto max-w-[448px] ${open ? "" : "pointer-events-none"}`}
+      className={`fixed inset-0 z-40 mx-auto max-w-[448px] ${open ? "" : "pointer-events-none"}`}
       aria-hidden={!open}
       inert={!open}
     >
@@ -50,7 +52,7 @@ export default function Drawer({ open, onClose, items, profile, onLogout }) {
         }`}
       >
         <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-line px-lg">
-          <span className="flex size-[32px] items-center justify-center rounded-lg bg-brand-subtle text-brand">
+          <span className="flex size-[32px] items-center justify-center rounded-lg bg-brand-subtle text-brand-dark">
             <Menu size={24} />
           </span>
           <button type="button" aria-label="닫기" onClick={onClose} className="text-ink">
@@ -61,9 +63,7 @@ export default function Drawer({ open, onClose, items, profile, onLogout }) {
         {/* Card/내 정보 */}
         <div className="border-b border-line bg-subtle p-lg">
           <div className="flex items-center gap-lg rounded-2xl bg-page p-lg">
-            <span className="flex size-[56px] shrink-0 items-center justify-center rounded-full bg-brand-subtle text-title1">
-              {profile.emoji}
-            </span>
+            <Silhouette />
             <span className="flex min-w-0 flex-col gap-xs">
               <span className="truncate text-title2 font-bold text-ink">{profile.name}</span>
               <span className="truncate text-caption text-muted">{profile.sub}</span>
@@ -84,8 +84,8 @@ export default function Drawer({ open, onClose, items, profile, onLogout }) {
                   onClick={() => (m.children ? setExpanded(isOpen ? null : m.to) : go(m.to))}
                   className="flex w-full items-center justify-between px-xl py-lg text-left"
                 >
-                  <span className={`text-title2 font-bold ${isCurrent ? "text-brand" : "text-ink"}`}>{m.label}</span>
-                  {m.children && <Arrow size={24} className={isOpen ? "text-brand" : "text-muted"} />}
+                  <span className={`text-title2 font-bold ${isCurrent ? "text-brand-dark" : "text-ink"}`}>{m.label}</span>
+                  {m.children && <Arrow size={24} className={isOpen ? "text-brand-dark" : "text-muted"} />}
                 </button>
                 {m.children && isOpen && (
                   <ul className="border-t border-line-strong bg-subtle py-sm pr-xl pl-[36px]">
@@ -94,7 +94,7 @@ export default function Drawer({ open, onClose, items, profile, onLogout }) {
                         <button
                           type="button"
                           onClick={() => go(c.to)}
-                          className={`w-full py-md text-left text-body ${pathname === c.to ? "font-bold text-brand" : "text-muted"}`}
+                          className={`w-full py-md text-left text-body ${pathname === c.to ? "font-bold text-brand-dark" : "text-muted"}`}
                         >
                           {c.label}
                         </button>

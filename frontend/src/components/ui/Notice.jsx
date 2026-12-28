@@ -1,6 +1,6 @@
 export default function Notice({ children }) {
   return (
-    <p role="alert" className="rounded-xl border border-[#d9a08f] bg-[#fdf1ed] px-4 py-3 text-[#7a2614]">
+    <p role="alert" className="rounded-xl bg-sos-subtle px-lg py-md text-body text-sos">
       {children}
     </p>
   );
