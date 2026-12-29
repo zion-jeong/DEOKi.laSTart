@@ -1,4 +1,4 @@
-import { Check, Nfc, Volume2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Nfc, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -13,7 +13,7 @@ import { useAuth } from "../../hooks/useAuth.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { todayKey } from "./dailyReport.js";
 import { homeLine, levelOf, SOLID, trendOf } from "./glucoseText.js";
-import { sortTasks } from "./tasks.js";
+import { pickTasks, sortTasks } from "./tasks.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE_MS = 15 * 60 * 1000; // 이보다 오래된 값이면 언제 잰 건지 함께 보여줘요
@@ -22,7 +22,7 @@ const loadTasks = () => fetchSchedules(todayKey(), todayKey());
 
 /*
  * 처음 화면 (Figma: USR_메인 647:83 / 혈당측정기 연결 전 647:110)
- * 최근 혈당 → 덕이 한마디 → 오늘 할 일 (놓친 일이 맨 위)
+ * 최근 혈당 → 덕이 한마디 → 오늘 할 일 (놓친 일 · 지금 · 다음, 3개까지)
  */
 export default function SeniorHome() {
   const { user } = useAuth();
@@ -145,21 +145,37 @@ function DeokiSays({ text }) {
   );
 }
 
+const HOLD_MS = 4000; // 누른 일은 잠깐 그대로 둬요. 잘못 눌렀을 때 바로 되돌릴 수 있게요
+
 const LOOK = {
   missed: { box: "border-2 border-warn bg-warn-subtle", ring: "border-warn", tag: "놓쳤어요", text: "text-warn-text" },
   now: { box: "border-4 border-ok-text bg-ok-subtle", ring: "border-ok-text", tag: "지금 하세요", text: "text-ok-text" },
-  later: { box: "border-2 border-line bg-page", ring: "border-muted" },
+  later: { box: "border-2 border-line bg-page", ring: "border-muted", text: "text-muted" },
   done: { box: "border-2 border-line bg-fill", ring: "border-ok-text bg-ok-text", dim: true },
 };
 
 function Tasks({ list, state }) {
   const [error, setError] = useState("");
+  const [all, setAll] = useState(false);
+  const [held, setHeld] = useState(null); // 방금 누른 뒤 잠깐 그대로 둘 일들의 번호
   const { data, setData } = state;
+
+  useEffect(() => {
+    if (!held) return undefined;
+    const timer = setTimeout(() => setHeld(null), HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [held]);
+
+  const heldTasks = held?.map((id) => list.find((t) => t.schedule_id === id)).filter(Boolean);
+  const shown = all ? list : (heldTasks ?? pickTasks(list));
+  const nextId = list.find((t) => t.state === "later")?.schedule_id;
+  const hiddenMissed = list.filter((t) => t.state === "missed" && !shown.includes(t)).length;
 
   const toggle = useCallback(
     async (task) => {
       const flip = (done) => setData(data.map((t) => (t.schedule_id === task.schedule_id ? { ...t, done } : t)));
       setError("");
+      if (!all) setHeld(shown.map((t) => t.schedule_id));
       flip(!task.done); // 먼저 표시하고, 저장이 안 되면 되돌려요
       try {
         await markDone(task.schedule_id, task.date, !task.done);
@@ -168,7 +184,7 @@ function Tasks({ list, state }) {
         setError(failure.message);
       }
     },
-    [data, setData],
+    [all, data, setData, shown],
   );
 
   if (list.length === 0) {
@@ -177,9 +193,16 @@ function Tasks({ list, state }) {
   return (
     <>
       {error && <Notice>{error}</Notice>}
+      {shown.length === 0 && (
+        <p className="flex min-h-[96px] items-center justify-center gap-sm rounded-xl bg-ok-subtle px-lg text-title1 font-bold text-ink">
+          <Check size={28} strokeWidth={3} className="text-ok-text" aria-hidden />
+          오늘 할 일을 모두 했어요
+        </p>
+      )}
       <ul className="flex flex-col gap-sm">
-        {list.map((task) => {
+        {shown.map((task) => {
           const look = LOOK[task.state];
+          const tag = look.tag ?? (task.schedule_id === nextId ? "다음 할 일" : "");
           return (
             <li key={task.schedule_id}>
               <button
@@ -195,7 +218,7 @@ function Tasks({ list, state }) {
                   {task.done && <Check size={30} strokeWidth={3} />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  {look.tag && <span className={`text-status-lg ${look.text}`}>{look.tag}</span>}
+                  {tag && <span className={`text-status-lg ${look.text}`}>{tag}</span>}
                   <span className={`text-large font-bold ${look.dim ? "text-muted" : "text-ink"}`}>
                     {task.title}
                     {task.done && <span className="sr-only"> 완료</span>}
@@ -207,6 +230,20 @@ function Tasks({ list, state }) {
           );
         })}
       </ul>
+      {(all || shown.length < list.length) && list.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => {
+            setHeld(null);
+            setAll(!all);
+          }}
+          className="flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-xs rounded-xl text-title2 font-medium text-brand-dark active:bg-brand-subtle"
+        >
+          {all ? "줄여서 보기" : hiddenMissed > 0 ? `놓친 일 ${hiddenMissed}개 더 · 모두 보기` : `오늘 할 일 모두 보기`}
+          {all ? <ChevronUp size={22} aria-hidden /> : <ChevronDown size={22} aria-hidden />}
+        </button>
+      )}
     </>
   );
 }
