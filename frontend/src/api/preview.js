@@ -292,7 +292,7 @@ const ROUTES = [
     "POST",
     "/api/links/",
     ({ body }) => {
-      const link = { link_id: 90 + memory.seniors.length, name: body.senior_name, relation: body.relation, level: "primary", approved: true };
+      const link = { link_id: 90 + memory.seniors.length, name: "김영희", relation: body.relation, level: "primary", approved: true };
       PEOPLE[link.link_id] = { ...PEOPLE[1], ...link, phone: "010-7777-8888", now: 118 };
       memory.seniors.push(link);
       return { link };

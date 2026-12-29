@@ -43,9 +43,9 @@ export const reissueLinkCode = () => request("/api/links/code/", { method: "POST
  */
 export const fetchLinks = () => request("/api/links/");
 
-/** 보호자가 사용자 이름 · 코드 · 관계로 연결 → { link } (시간 안의 코드면 approved: true로 바로 연결. 지금 서버는 승인을 기다려요) */
-export const requestLink = (seniorName, code, relation) =>
-  request("/api/links/", { method: "POST", body: { senior_name: seniorName, code, relation } });
+/** 보호자가 코드 · 관계로 연결 → { link } (시간 안의 코드면 approved: true로 바로 연결. 지금 서버는 승인을 기다려요) */
+export const requestLink = (code, relation) =>
+  request("/api/links/", { method: "POST", body: { code, relation } });
 
 /** 사용자가 요청을 승인 → { link } (처음 승인한 보호자가 주보호자) */
 export const approveLink = (linkId) => request(`/api/links/${linkId}/approve/`, { method: "POST" });

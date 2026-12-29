@@ -197,7 +197,7 @@ function CodeSheet({ onClose }) {
   return (
     <BottomSheet onClose={onClose} label="보호자 연결 코드">
       <h2 className="text-center text-title1 font-bold text-ink">보호자 연결 코드</h2>
-      <p className="mt-xs mb-xl text-center text-body text-muted">보호자에게 내 이름과 이 코드를 알려 주세요</p>
+      <p className="mt-xs mb-xl text-center text-body text-muted">보호자에게 이 코드를 알려 주세요</p>
       <LoadState state={state}>{(data) => <LinkCode data={data} />}</LoadState>
       <SheetClose onClick={onClose} />
     </BottomSheet>

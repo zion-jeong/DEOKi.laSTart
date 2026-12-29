@@ -97,7 +97,7 @@ function useSecondsLeft(until) {
   return until === null ? null : Math.max(0, Math.ceil((until - now) / 1000));
 }
 
-/** "남은 시간 2:59". 30초부터는 빨간색 */
+/** 남은 시간 "2:59". 늘 빨간색 */
 function TimeLeft({ seconds }) {
   if (seconds === 0) {
     return (
@@ -108,11 +108,11 @@ function TimeLeft({ seconds }) {
   }
   return (
     <div className="flex flex-col items-center gap-xs">
-      <p role="timer" className={`flex items-center gap-sm text-title1 font-bold ${seconds <= 30 ? "text-sos" : "text-ink"}`}>
+      <p role="timer" aria-label={`남은 시간 ${Math.floor(seconds / 60)}분 ${seconds % 60}초`} className="flex items-center gap-sm text-title1 font-bold text-sos">
         <Clock size={22} aria-hidden />
-        남은 시간 {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
       </p>
-      <p className="text-body text-muted">시간 안에 입력하면 바로 연결돼요</p>
+      <p className="text-body text-muted">시간 안에 보호자 화면에 입력해주세요</p>
     </div>
   );
 }

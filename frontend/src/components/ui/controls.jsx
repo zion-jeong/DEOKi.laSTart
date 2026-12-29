@@ -257,15 +257,15 @@ export function VolumeSlider(props) {
 }
 
 /** 숫자 코드 입력칸. 칸은 보여주기만 하고, 실제 입력은 위에 겹친 투명 칸 하나가 받아요 */
-export function CodeInput({ label, length, value, onChange, hint, autoFocus = false }) {
+export function CodeInput({ label, length, value, onChange, hint, autoFocus = false, center = false }) {
   const id = useId();
   const small = length > 6;
   return (
     <div className="flex flex-col gap-sm">
-      <label htmlFor={id} className="text-body font-medium text-ink">
+      <label htmlFor={id} className={center ? "sr-only" : "text-body font-medium text-ink"}>
         {label}
       </label>
-      <div className="group relative flex gap-xs">
+      <div className={`group relative flex gap-xs ${center ? "justify-center" : ""}`}>
         {Array.from({ length }, (_, i) => (
           <span
             key={i}
@@ -293,7 +293,7 @@ export function CodeInput({ label, length, value, onChange, hint, autoFocus = fa
           className="absolute inset-0 w-full cursor-text bg-transparent text-transparent caret-transparent outline-none"
         />
       </div>
-      {hint && <p className={`text-caption ${hint.tone === "error" ? "text-sos" : "text-muted"}`}>{hint.text}</p>}
+      {hint && <p className={`${center ? "text-center text-body" : "text-caption"} ${hint.tone === "error" ? "text-sos" : "text-muted"}`}>{hint.text}</p>}
     </div>
   );
 }

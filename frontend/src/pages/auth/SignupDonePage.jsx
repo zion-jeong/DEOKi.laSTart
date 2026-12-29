@@ -59,7 +59,7 @@ function CodeStep() {
     <Screen>
       <Content className="items-center pt-[72px]! text-center">
         <h1 className="text-large font-bold text-ink">보호자 연결 코드</h1>
-        <p className="mb-2xl text-body text-muted">보호자에게 내 이름과 이 코드를 알려 주세요</p>
+        <p className="mb-2xl text-body text-muted">보호자에게 이 코드를 알려 주세요</p>
         <LoadState state={state}>{(data) => <LinkCode data={data} />}</LoadState>
       </Content>
       <BottomActions>
