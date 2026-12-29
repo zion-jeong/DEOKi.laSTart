@@ -23,7 +23,7 @@ export const levelText = (value, guardian) => {
 };
 
 /** 큰 숫자 카드 바탕 (흰 글씨) */
-export const SOLID = { ok: "bg-ok-text", warn: "bg-[#c2570c]", danger: "bg-sos" };
+export const SOLID = { ok: "bg-ok-text", warn: "bg-warn-solid", danger: "bg-sos" };
 /** 옅은 카드 바탕과 글씨 */
 export const SOFT = { ok: "bg-ok-subtle", warn: "bg-warn-subtle", danger: "bg-sos-subtle" };
 export const TEXT = { ok: "text-ok-text", warn: "text-warn-text", danger: "text-sos" };

@@ -71,6 +71,8 @@ VITE_EMERGENCY_TEL=팀원번호
 - 서버에 아직 없는 기능은 값을 지어내지 않고 "준비 중이에요"로 보여요 (JSON이 아닌 404면 자동으로)
 
 ## 디자인 토큰 (`src/index.css`)
+언제 어떤 색·글자·문구를 쓰는지는 [DESIGN.md](DESIGN.md)를 따름.
+
 Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 
 | 쓰는 곳 | Tailwind |

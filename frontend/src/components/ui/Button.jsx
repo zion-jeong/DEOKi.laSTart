@@ -8,7 +8,7 @@ const STYLES = {
   primary: "bg-brand-soft text-brand-dark active:bg-brand-pressed disabled:bg-fill disabled:text-ink-disabled",
   secondary: "border-[1.5px] border-brand-border bg-page text-brand-dark active:bg-brand-subtle disabled:opacity-40",
   solid: "bg-brand text-ink active:bg-brand-border disabled:opacity-40",
-  cancel: "bg-sos-soft text-sos active:bg-[#fecaca] disabled:opacity-40",
+  cancel: "bg-sos-soft text-sos active:bg-sos-soft-pressed disabled:opacity-40",
   danger: "bg-sos text-white active:bg-sos-pressed disabled:opacity-40",
   dangerLine: "border-[1.5px] border-sos bg-page text-sos active:bg-sos-subtle disabled:opacity-40",
   plain: "border border-line-strong bg-page text-ink active:bg-fill disabled:opacity-40",

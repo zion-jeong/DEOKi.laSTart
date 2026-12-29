@@ -10,7 +10,7 @@ export function DeokiFace({ size = 24, className = "" }) {
 export function Silhouette({ size = 56 }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-full bg-[#edf1f5]"
+      className="flex shrink-0 items-center justify-center rounded-full bg-avatar"
       style={{ width: size, height: size }}
     >
       <img src={src("deoki-silhouette.webp")} alt="" className="size-full" />
