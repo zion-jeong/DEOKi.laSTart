@@ -1,7 +1,8 @@
-import { Copy, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Clock, Copy, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { reissueLinkCode } from "../../api/auth.js";
+import Button from "./Button.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import Notice from "./Notice.jsx";
 
@@ -10,9 +11,14 @@ const halves = (code) => `${code.slice(0, code.length / 2)} ${code.slice(code.le
 
 /**
  * 보호자 연결 코드 + 재발급 · 복사. 가입 완료와 보호자 추가 창에서 같이 써요.
- * 재발급하면 이전 코드로는 새 요청을 못 해요 (연결된 보호자 · 대기 요청은 그대로).
+ * data: { code, expires_in(남은 초) }. 시간 안에 보호자가 입력하면 승인 없이 바로 연결돼요.
+ * 서버가 expires_in을 안 주면(지금 서버) 시간제한이 없는 코드라서 시간을 보여주지 않아요.
+ * 재발급하면 이전 코드로는 연결할 수 없어요 (이미 연결된 보호자는 그대로).
  */
-export default function LinkCode({ code, onChange }) {
+export default function LinkCode({ data }) {
+  const [{ code, until }, setIssued] = useState(() => withDeadline(data));
+  const left = useSecondsLeft(until);
+  const expired = left === 0;
   const [toast, setToast] = useState("");
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
@@ -28,26 +34,35 @@ export default function LinkCode({ code, onChange }) {
   };
 
   const reissue = async () => {
-    const data = await reissueLinkCode();
-    onChange(data.code);
+    setIssued(withDeadline(await reissueLinkCode()));
     setAsking(false);
     setToast("새 코드를 받았어요");
+  };
+
+  const renew = () => {
+    setError("");
+    reissue().catch((failure) => setError(failure.message));
   };
 
   return (
     <section aria-label="내 연결 코드" className="flex w-full flex-col items-center gap-2xl text-center">
       <p
-        className={`w-full max-w-[340px] rounded-2xl bg-brand-subtle px-md py-lg font-bold whitespace-nowrap text-brand-dark ${
+        className={`w-full max-w-[340px] rounded-2xl bg-brand-subtle px-md py-lg font-bold whitespace-nowrap ${expired ? "text-ink-disabled line-through" : "text-brand-dark"} ${
           code.length > 6 ? "text-[32px] tracking-[0.08em]" : "text-number tracking-[0.2em]"
         }`}
         aria-label={`연결 코드 ${code.split("").join(" ")}`}
       >
         {halves(code)}
       </p>
-      <div className="flex gap-3xl">
-        <RoundButton icon={RefreshCw} label="코드 재발급" onClick={() => setAsking(true)} />
-        <RoundButton icon={Copy} label="코드 복사" onClick={copy} />
-      </div>
+      {left !== null && <TimeLeft seconds={left} />}
+      {expired ? (
+        <Button onClick={renew}>새 코드 받기</Button>
+      ) : (
+        <div className="flex gap-3xl">
+          <RoundButton icon={RefreshCw} label="코드 재발급" onClick={() => setAsking(true)} />
+          <RoundButton icon={Copy} label="코드 복사" onClick={copy} />
+        </div>
+      )}
       <p role="status" className="min-h-[18px] text-caption font-medium text-ok-text">
         {toast}
       </p>
@@ -62,6 +77,43 @@ export default function LinkCode({ code, onChange }) {
         />
       )}
     </section>
+  );
+}
+
+/** 받은 순간부터 재요. 휴대폰 시계가 서버와 달라도 남은 시간이 맞아요 */
+const withDeadline = ({ code, expires_in: seconds }) => ({
+  code,
+  until: typeof seconds === "number" ? Date.now() + seconds * 1000 : null,
+});
+
+/** 남은 초. 시간제한이 없으면 null */
+function useSecondsLeft(until) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (until === null) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [until]);
+  return until === null ? null : Math.max(0, Math.ceil((until - now) / 1000));
+}
+
+/** "남은 시간 2:59". 30초부터는 빨간색 */
+function TimeLeft({ seconds }) {
+  if (seconds === 0) {
+    return (
+      <p role="alert" className="text-body font-medium text-sos">
+        시간이 지났어요. 새 코드를 받아 주세요
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center gap-xs">
+      <p role="timer" className={`flex items-center gap-sm text-title1 font-bold ${seconds <= 30 ? "text-sos" : "text-ink"}`}>
+        <Clock size={22} aria-hidden />
+        남은 시간 {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+      </p>
+      <p className="text-body text-muted">시간 안에 입력하면 바로 연결돼요</p>
+    </div>
   );
 }
 

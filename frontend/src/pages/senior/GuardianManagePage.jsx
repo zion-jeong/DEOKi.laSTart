@@ -20,6 +20,7 @@ const MAX_GUARDIANS = 3;
 /*
  * 보호자 연결 관리 (Figma: USR_보호자 연결 647:916)
  * 주보호자 · 일반 보호자 목록, 누르면 주보호자로 바꾸기 · 연결 끊기, 아래 버튼으로 연결 코드 보기
+ * 코드로 바로 연결되면 승인 칸은 나오지 않아요. 서버가 승인 대기(approved: false)로 줄 때만 보여요
  */
 export default function GuardianManagePage() {
   const { refresh } = useAuth();
@@ -167,7 +168,14 @@ export default function GuardianManagePage() {
           onClose={() => setAsking(null)}
         />
       )}
-      {showCode && <CodeSheet onClose={() => setShowCode(false)} />}
+      {showCode && (
+        <CodeSheet
+          onClose={() => {
+            setShowCode(false);
+            done(); // 그사이 보호자가 코드를 입력했으면 목록에 바로 보여요
+          }}
+        />
+      )}
     </Page>
   );
 }
@@ -190,7 +198,7 @@ function CodeSheet({ onClose }) {
     <BottomSheet onClose={onClose} label="보호자 연결 코드">
       <h2 className="text-center text-title1 font-bold text-ink">보호자 연결 코드</h2>
       <p className="mt-xs mb-xl text-center text-body text-muted">보호자에게 내 이름과 이 코드를 알려 주세요</p>
-      <LoadState state={state}>{({ code }) => <LinkCode code={code} onChange={(c) => state.setData({ code: c })} />}</LoadState>
+      <LoadState state={state}>{(data) => <LinkCode data={data} />}</LoadState>
       <SheetClose onClick={onClose} />
     </BottomSheet>
   );

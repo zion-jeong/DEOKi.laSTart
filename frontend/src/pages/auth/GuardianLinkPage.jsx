@@ -1,4 +1,4 @@
-import { Send } from "lucide-react";
+import { Check, Send } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -14,7 +14,8 @@ const RELATIONS = ["딸", "아들", "며느리", "사위", "요양보호사", "�
 
 /*
  * Figma: COM_보호자 가입 완료 · 돌보는 분 연결
- * 서버가 사용자 이름 · 코드 · 관계를 함께 받아요. 사용자가 앱에서 승인하면 연결돼요.
+ * 서버가 사용자 이름 · 코드 · 관계를 함께 받아요. 시간 안의 코드면 승인 없이 바로 연결돼요 (approved: true).
+ * 서버가 approved: false로 주면(지금 서버) 사용자의 승인을 기다린다고 알려요.
  * 가입 직후와 '돌보는 분 추가'에서 함께 써요.
  */
 export default function GuardianLinkPage() {
@@ -25,7 +26,7 @@ export default function GuardianLinkPage() {
   const [custom, setCustom] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sentTo, setSentTo] = useState("");
+  const [result, setResult] = useState(null); // 서버가 돌려준 연결
 
   const relation = picked === "기타" ? custom.trim() : picked;
   const valid = name.trim() && code.length === CODE_LENGTH && relation;
@@ -38,7 +39,7 @@ export default function GuardianLinkPage() {
     setError("");
     try {
       const { link } = await requestLink(name.trim(), code, relation);
-      setSentTo(link.name);
+      setResult(link);
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -46,16 +47,18 @@ export default function GuardianLinkPage() {
     }
   };
 
-  if (sentTo) {
+  if (result) {
     return (
       <Screen>
         <TopBar title="돌보는 분 연결" />
         <Content className="items-center justify-center text-center">
           <span className="flex size-[80px] items-center justify-center rounded-full bg-brand-soft text-brand-dark">
-            <Send size={34} aria-hidden />
+            {result.approved ? <Check size={36} aria-hidden /> : <Send size={34} aria-hidden />}
           </span>
-          <h2 className="text-title1 font-bold text-ink">연결 요청 완료</h2>
-          <p className="text-body text-muted">{sentTo}님이 앱에서 승인하면 연결돼요</p>
+          <h2 className="text-title1 font-bold text-ink">{result.approved ? "연결 완료" : "연결 요청 완료"}</h2>
+          <p className="text-body text-muted">
+            {result.approved ? `이제 ${result.name}님의 혈당과 일정을 볼 수 있어요` : `${result.name}님이 앱에서 승인하면 연결돼요`}
+          </p>
         </Content>
         <BottomActions>
           <Button onClick={goHome}>확인</Button>
@@ -75,7 +78,7 @@ export default function GuardianLinkPage() {
             length={CODE_LENGTH}
             value={code}
             onChange={(v) => (setCode(v), setError(""))}
-            hint={error ? { tone: "error", text: error } : { text: `사용자 앱에 나온 숫자 ${CODE_LENGTH}자리를 입력해요` }}
+            hint={error ? { tone: "error", text: error } : { text: `사용자 앱에 나온 숫자 ${CODE_LENGTH}자리를 3분 안에 입력해요` }}
           />
           <TextField
             label="돌보는 분 이름"

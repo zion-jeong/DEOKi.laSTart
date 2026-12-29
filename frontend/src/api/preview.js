@@ -25,6 +25,8 @@ const PEOPLE = {
  */
 export const scene = { role: null, sensor: true, links: true, alert: null };
 
+const CODE_MS = 3 * MIN; // 연결 코드를 쓸 수 있는 시간
+
 const sensorSample = (waiting = false) => ({
   sensor_name: "케어센스 에어",
   serial_no: "PREVIEW",
@@ -35,16 +37,22 @@ const sensorSample = (waiting = false) => ({
 });
 
 let memory;
+const linkCode = () => ({ code: memory.code, expires_in: Math.ceil((memory.codeUntil - Date.now()) / 1000) });
+const newLinkCode = () => {
+  memory.code = String(1e5 + Math.floor(Math.random() * 9e5));
+  memory.codeUntil = Date.now() + CODE_MS;
+  return linkCode();
+};
 export function resetPreview(change) {
   Object.assign(scene, { waiting: false, manual: true }, change);
   memory = {
     name: scene.role === "guardian" ? "김민수" : "김영희",
     code: "482019",
+    codeUntil: Date.now() + CODE_MS,
     guardians: scene.links
       ? [
           { link_id: 11, name: "김민수", relation: "아들", level: "primary", approved: true },
           { link_id: 12, name: "이수진", relation: "며느리", level: "general", approved: true },
-          { link_id: 13, name: "박지훈", relation: "요양보호사", level: null, approved: false },
         ]
       : [],
     seniors: scene.links
@@ -146,7 +154,7 @@ function baseAlerts() {
   }[scene.alert];
   return [
     ...(popup ? [popup] : []),
-    ...(scene.links ? [row(113, "link_request", "박지훈님이 보호자 연결을 요청했어요", 1, false)] : []),
+    ...(scene.links ? [row(113, "link_request", "이수진님이 보호자로 연결됐어요", 1, false)] : []),
     row(114, "schedule", "점심 약 드실 시간이에요", 2, false),
     row(115, "done", "아침 약 완료", 6, true),
     row(116, "glucose", "혈당 192 · 높음", 27, true),
@@ -277,14 +285,15 @@ const ROUTES = [
     },
   ],
 
-  ["GET", "/api/links/code/", () => ({ code: memory.code })],
-  ["POST", "/api/links/code/", () => ({ code: (memory.code = String(1e5 + Math.floor(Math.random() * 9e5))) })],
+  ["GET", "/api/links/code/", () => (Date.now() < memory.codeUntil ? linkCode() : newLinkCode())],
+  ["POST", "/api/links/code/", () => newLinkCode()],
   ["GET", "/api/links/", () => (scene.role === "senior" ? { guardians: memory.guardians } : { seniors: memory.seniors })],
   [
     "POST",
     "/api/links/",
     ({ body }) => {
-      const link = { link_id: 90 + memory.seniors.length, name: body.senior_name, relation: body.relation, level: null, approved: false };
+      const link = { link_id: 90 + memory.seniors.length, name: body.senior_name, relation: body.relation, level: "primary", approved: true };
+      PEOPLE[link.link_id] = { ...PEOPLE[1], ...link, phone: "010-7777-8888", now: 118 };
       memory.seniors.push(link);
       return { link };
     },
