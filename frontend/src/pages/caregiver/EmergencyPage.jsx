@@ -100,11 +100,11 @@ function Detail({ alert, alerts, reload }) {
       <main className="flex flex-1 flex-col gap-lg p-lg">
         <dl className="flex flex-col gap-md rounded-2xl border border-line p-xl">
           <Fact label="돌보는 분">
-            <b>{person ? `${person.name} (${person.relation})` : alert.message}</b>
+            <b className="text-title2">{person ? `${person.name} (${person.relation})` : alert.message}</b>
           </Fact>
           {alert.place && <Fact label="위치">{alert.place}</Fact>}
           <Fact label="상태">
-            <b className={over ? "" : "text-sos"}>{status}</b>
+            <b className={`text-title2 ${over ? "" : "text-sos"}`}>{status}</b>
           </Fact>
           {value && (
             <Fact label="현재 혈당">

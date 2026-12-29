@@ -100,6 +100,22 @@
   --text-caption--line-height: 1.125rem;
   --text-tab: 0.6875rem; /* 11/14 */
   --text-tab--line-height: 0.875rem;
+  /* 역할이 정해진 글자. 굵기까지 들어 있어서 font-bold를 붙이지 않아요 (DESIGN.md 3번) */
+  --text-value-lg: 4rem; /* 사용자 혈당 수치 64/72 */
+  --text-value-lg--line-height: 4.5rem;
+  --text-value-lg--font-weight: 700;
+  --text-value: 2rem; /* 보호자 카드 혈당 수치 32/40 */
+  --text-value--line-height: 2.5rem;
+  --text-value--font-weight: 700;
+  --text-status-lg: 1.25rem; /* 사용자 상태 문구 20/28 */
+  --text-status-lg--line-height: 1.75rem;
+  --text-status-lg--font-weight: 700;
+  --text-status: 0.9375rem; /* 보호자 상태 문구 15/22 */
+  --text-status--line-height: 1.375rem;
+  --text-status--font-weight: 700;
+  --text-message: 1.1875rem; /* 사용자 덕이 한마디 19/27 */
+  --text-message--line-height: 1.6875rem;
+  --text-message--font-weight: 500;
 
   --animate-coin: coin 1.5s ease-in-out infinite;
   --animate-dot: dot 1.2s ease-in-out infinite;

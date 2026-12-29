@@ -51,7 +51,7 @@ export function Row({ label, desc, children, to, onClick, muted = false }) {
 /** 이름 왼쪽(회색) · 값 오른쪽(굵게) 줄 */
 export function Fact({ label, children }) {
   return (
-    <div className="flex items-start justify-between gap-md">
+    <div className="flex items-baseline justify-between gap-md">
       <dt className="shrink-0 text-body text-muted">{label}</dt>
       <dd className="min-w-0 text-right text-body font-medium text-ink">{children}</dd>
     </div>

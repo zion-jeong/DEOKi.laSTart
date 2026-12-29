@@ -62,7 +62,7 @@ export default function CaregiverHome() {
           ) : (
             <>
               <div className="flex items-baseline justify-between px-lg">
-                <h2 className="text-title2 font-bold text-ink">오늘 한눈에</h2>
+                <h2 className="text-title1 font-bold text-ink">오늘 한눈에</h2>
                 <p className="text-caption text-muted">돌보는 분 {care.seniors.length}명</p>
               </div>
               <div
@@ -112,7 +112,7 @@ function EmergencyBanner({ alert, seniors, onCall, onConfirmed }) {
       <Link to={`/g/emergency/${alert.alert_id}`} className="flex items-center gap-md">
         <Siren size={28} className="shrink-0" aria-hidden />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[1.3125rem] leading-[1.75rem] font-bold">{alert.message}</span>
+          <span className="text-title1 font-bold">{alert.message}</span>
           <span className="text-body">{place}</span>
         </span>
         <ChevronRight size={22} aria-hidden />
@@ -157,13 +157,18 @@ function SeniorCard({ senior, alert, now, onCall }) {
       className={`flex flex-1 flex-col gap-sm rounded-2xl p-lg ${alert ? "border-2 border-glucose-very-high" : "border border-line"}`}
     >
       <div className="flex min-h-[36px] items-center gap-sm">
-        <span className={`size-[10px] shrink-0 rounded-full ${statusDot(status)}`} aria-hidden />
-        <h3 className="truncate text-title2 font-bold text-ink">{senior.name}님</h3>
-        {alert && (
-          <span className="shrink-0 rounded-full bg-sos-subtle px-sm py-xs text-caption font-bold text-sos">
-            {emergencyName(alert)} · {formatTime(alert.sent_at)}
+        {/* 글씨가 크거나 화면이 좁으면 상태 문구가 이름 아래로 내려가요 (이름이 잘리지 않게) */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-sm gap-y-xs">
+          <span className="flex max-w-full min-w-0 items-center gap-sm">
+            <span className={`size-[10px] shrink-0 rounded-full ${statusDot(status)}`} aria-hidden />
+            <h3 className="truncate text-title2 font-bold text-ink">{senior.name}님</h3>
           </span>
-        )}
+          {alert && (
+            <span className="shrink-0 rounded-full bg-sos-subtle px-sm py-xs text-status text-sos">
+              {emergencyName(alert)} · {formatTime(alert.sent_at)}
+            </span>
+          )}
+        </div>
         {senior.phone && (
           <button
             type="button"
@@ -177,10 +182,10 @@ function SeniorCard({ senior, alert, now, onCall }) {
       </div>
       {last && (
         <>
-          <p className="flex items-center gap-xs">
-            <span className={`text-title1 font-bold ${TEXT[glucose]}`}>{last.value}</span>
+          <p className="flex items-baseline gap-xs">
+            <span className={`text-value ${TEXT[glucose]}`}>{last.value}</span>
             <span className="text-body text-muted">mg/dL</span>
-            {Trend && <Trend size={20} className={TEXT[glucose]} aria-label={trendLabel} />}
+            {Trend && <Trend size={24} strokeWidth={2.5} className={`self-center ${TEXT[glucose]}`} aria-label={trendLabel} />}
           </p>
           <MiniChart readings={senior.readings} status={glucose} now={now} />
           <Link

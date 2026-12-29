@@ -190,14 +190,14 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
         {error && <Notice>{error}</Notice>}
         {progress?.guardians.length > 0 && (
           <section className="flex flex-col gap-md rounded-2xl bg-page p-xl" aria-label="보호자 확인">
-            <h2 className="text-title1 font-medium text-muted">보호자 확인</h2>
+            <h2 className="text-title2 font-medium text-muted">보호자 확인</h2>
             {progress.guardians.map((g) => (
               <p key={g.name} className="text-large text-ink">
                 <span className="block font-bold">{g.name}</span>
                 {g.confirmed_at ? (
-                  <span className="font-bold text-ok-text">확인했어요 {formatTime(g.confirmed_at)}</span>
+                  <span className="block text-title1 font-bold text-ok-text">확인했어요 {formatTime(g.confirmed_at)}</span>
                 ) : (
-                  <span className="text-muted">확인 기다리는 중</span>
+                  <span className="block text-title1 text-muted">확인 기다리는 중</span>
                 )}
               </p>
             ))}

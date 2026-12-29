@@ -56,7 +56,7 @@ export default function SeniorHome() {
             <div className="flex items-center justify-between px-xs">
               <h2 className="text-title1 font-bold text-ink">오늘 할 일</h2>
               {list.length > 0 && (
-                <p className="text-body font-medium text-muted">
+                <p className="text-body text-muted">
                   {list.length}개 중 {list.filter((t) => t.done).length}개 완료
                 </p>
               )}
@@ -101,12 +101,12 @@ function Glucose({ readings, now, next }) {
         aria-label={`혈당 ${value} mg/dL, ${label}. 눌러서 하루 혈당 보기`}
         className={`flex min-h-[140px] flex-col items-center justify-center rounded-2xl text-white ${SOLID[status]}`}
       >
-        <span className="flex items-baseline gap-md font-bold">
-          <span className="text-[3.75rem] leading-[4.25rem]">{value}</span>
-          <span className="text-[2rem] leading-none">mg/dl</span>
+        <span className="flex items-baseline gap-sm">
+          <span className="text-value-lg">{value}</span>
+          <span className="text-title1 font-medium">mg/dl</span>
         </span>
         {(status !== "ok" || age > STALE_MS) && (
-          <span className="text-title2 font-medium">
+          <span className="text-status-lg">
             {[status !== "ok" && label, age > STALE_MS && `${formatDateTime(latest.measured_at)} 측정`]
               .filter(Boolean)
               .join(" · ")}
@@ -130,7 +130,7 @@ function DeokiSays({ text }) {
   return (
     <section aria-label="덕이 한마디" className="flex items-center gap-md rounded-xl bg-brand-subtle px-md py-md">
       <DeokiFace size={32} className="ml-sm" />
-      <p className="min-w-0 flex-1 text-[1.1875rem] leading-[1.6875rem] font-medium whitespace-pre-line text-ink">{text}</p>
+      <p className="min-w-0 flex-1 text-message whitespace-pre-line text-ink">{text}</p>
       {"speechSynthesis" in window && (
         <button
           type="button"
@@ -195,13 +195,13 @@ function Tasks({ list, state }) {
                   {task.done && <Check size={30} strokeWidth={3} />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  {look.tag && <span className={`text-title2 font-medium ${look.text}`}>{look.tag}</span>}
+                  {look.tag && <span className={`text-status-lg ${look.text}`}>{look.tag}</span>}
                   <span className={`text-large font-bold ${look.dim ? "text-muted" : "text-ink"}`}>
                     {task.title}
                     {task.done && <span className="sr-only"> 완료</span>}
                   </span>
                 </span>
-                <span className={`shrink-0 text-title1 font-bold ${look.dim ? "text-muted" : "text-ink"}`}>{task.time}</span>
+                <span className={`shrink-0 text-title1 font-medium ${look.dim ? "text-muted" : "text-ink"}`}>{task.time}</span>
               </button>
             </li>
           );
