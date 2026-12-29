@@ -62,21 +62,24 @@ export default function CalendarPage() {
         canEdit && !state.error && <Button onClick={() => navigate(`${base}/new${picked ? `?date=${picked}` : ""}`)}>일정 추가</Button>
       }
     >
-      <div className="flex items-center gap-sm py-md">
+      <div className="flex items-center justify-between py-md">
         <RoundArrow label="지난달" icon={ChevronLeft} onClick={() => move(-1)} />
-        <h2 className="flex-1 text-center text-title1 font-bold text-ink" aria-live="polite">
+        <h2 className="text-title1 font-bold text-ink" aria-live="polite">
           {+month.slice(0, 4)}년 {+month.slice(5)}월
         </h2>
         <RoundArrow label="다음 달" icon={ChevronRight} onClick={() => move(1)} />
-        <IconButton label={filtered ? "표시 항목 고르기, 일부만 보는 중" : "표시 항목 고르기"} onClick={() => setFiltering(true)}>
-          <Filter size={24} />
-          {filtered && <span className="absolute top-[6px] right-[4px] size-[8px] rounded-full bg-sos" />}
-        </IconButton>
       </div>
       <LoadState state={state}>
         {() => (
           <>
-            <Month month={month} schedules={visible} picked={picked} onPick={(d) => pick(d === picked ? null : d)} />
+            <Month
+              month={month}
+              schedules={visible}
+              picked={picked}
+              onPick={(d) => pick(d === picked ? null : d)}
+              filtered={filtered}
+              onFilter={() => setFiltering(true)}
+            />
             {picked?.startsWith(month) && (
               <DayList
                 date={picked}
@@ -117,7 +120,7 @@ function RoundArrow({ label, icon: Icon, onClick }) {
   );
 }
 
-function Month({ month, schedules, picked, onPick }) {
+function Month({ month, schedules, picked, onPick, filtered, onFilter }) {
   const first = new Date(+month.slice(0, 4), +month.slice(5) - 1, 1).getDay();
   const days = Array.from({ length: lastDay(month) }, (_, i) => `${month}-${pad(i + 1)}`);
   const kindsOn = useMemo(() => {
@@ -175,8 +178,9 @@ function Month({ month, schedules, picked, onPick }) {
           );
         })}
       </div>
-      {used.length > 0 && (
-        <p className="flex flex-wrap gap-x-lg gap-y-xs pt-lg text-caption text-muted">
+      {/* 색 설명 + 표시 항목 고르기 */}
+      <div className="flex items-center gap-sm pt-md">
+        <p className="flex min-w-0 flex-1 flex-wrap gap-x-lg gap-y-xs text-caption text-muted">
           {used.map((k) => (
             <span key={k.value} className="flex items-center gap-xs">
               <span className={`size-[8px] rounded-full ${k.dot}`} aria-hidden />
@@ -184,7 +188,15 @@ function Month({ month, schedules, picked, onPick }) {
             </span>
           ))}
         </p>
-      )}
+        <IconButton
+          label={filtered ? "표시 항목 고르기, 일부만 보는 중" : "표시 항목 고르기"}
+          onClick={onFilter}
+          className="shrink-0"
+        >
+          <Filter size={24} />
+          {filtered && <span className="absolute top-[6px] right-[4px] size-[8px] rounded-full bg-sos" />}
+        </IconButton>
+      </div>
     </section>
   );
 }
