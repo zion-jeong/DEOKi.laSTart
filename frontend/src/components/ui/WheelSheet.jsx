@@ -134,44 +134,95 @@ export const range = (from, to, step = 1) =>
 
 const pad = (n) => String(n).padStart(2, "0");
 
-/** 시간 고르기 "12:30" (5분 단위, 원래 값이 어긋나면 그 분도 목록에 넣어요) */
+/** 시간 고르기 "12:30": 시 [다음] → 분 [이전][확인]. 분은 5분 단위이고, 원래 값이 어긋나면 그 분도 목록에 넣어요 */
 export function TimeSheet({ initial, onClose, onDone }) {
   const [h0, m0] = initial.split(":").map(Number);
+  const [step, setStep] = useState("hour");
   const [hour, setHour] = useState(h0);
   const [minute, setMinute] = useState(m0);
   const minutes = [...new Set([...range(0, 55, 5), m0])].sort((a, b) => a - b);
+
+  if (step === "hour") {
+    return (
+      <PickerSheet key="hour" title="몇 시" label="시 고르기" confirm="다음" onClose={onClose} onDone={() => setStep("minute")}>
+        <Wheel>
+          <Column label="시" items={range(0, 23)} value={hour} onPick={setHour} format={(v) => `${v}시`} />
+        </Wheel>
+      </PickerSheet>
+    );
+  }
   return (
-    <PickerSheet title="시간" label="시간 고르기" onClose={onClose} onDone={() => onDone(`${pad(hour)}:${pad(minute)}`)}>
+    <PickerSheet
+      key="minute"
+      title={`${hour}시 몇 분`}
+      label="분 고르기"
+      cancel="이전"
+      onCancel={() => setStep("hour")}
+      onClose={onClose}
+      onDone={() => onDone(`${pad(hour)}:${pad(minute)}`)}
+    >
       <Wheel>
-        <Column label="시" items={range(0, 23)} value={hour} onPick={setHour} format={(v) => `${v}시`} />
         <Column label="분" items={minutes} value={minute} onPick={setMinute} format={(v) => `${pad(v)}분`} />
       </Wheel>
     </PickerSheet>
   );
 }
 
-const monthName = (m) =>
-  m.slice(0, 4) === String(new Date().getFullYear()) ? `${+m.slice(5)}월` : `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
+const yearOf = (key) => key.slice(0, 4);
+const monthOf = (key) => key.slice(0, 7);
 
-/** 날짜 고르기. keys: 고를 수 있는 날짜 키 목록 (오래된 것부터) */
+/**
+ * 날짜 고르기: 연도 [다음] → 월 · 일 [이전][확인]. 고를 수 있는 연도가 하나뿐이면 바로 월 · 일부터예요.
+ * keys: 고를 수 있는 날짜 키 목록 (오래된 것부터)
+ */
 export function DateSheet({ title = "날짜", keys, initial, onClose, onDone }) {
   const [picked, setPicked] = useState(keys.includes(initial) ? initial : keys[keys.length - 1]);
-  const monthOf = (key) => key.slice(0, 7);
-  const months = [...new Set(keys.map(monthOf))];
+  const years = [...new Set(keys.map(yearOf))];
+  const [step, setStep] = useState(years.length > 1 ? "year" : "day");
+  const year = yearOf(picked);
   const month = monthOf(picked);
+  const months = [...new Set(keys.filter((k) => yearOf(k) === year).map(monthOf))];
   const days = keys.filter((k) => monthOf(k) === month);
 
-  // 다른 달로 옮기면 같은 날짜를, 그 달에 없으면 가장 가까운 날을 골라요
-  const pickMonth = (m) => {
-    const inMonth = keys.filter((k) => monthOf(k) === m);
-    const same = inMonth.find((k) => k.slice(8) === picked.slice(8));
-    setPicked(same ?? (m < month ? inMonth[inMonth.length - 1] : inMonth[0]));
+  // 연도나 달을 옮기면 같은 월 · 일을, 고를 수 없는 날이면 그 안에서 가장 가까운 날을 골라요
+  const moveTo = (part, wanted) => {
+    const inside = keys.filter((k) => k.startsWith(part));
+    setPicked(inside.find((k) => k >= wanted) ?? inside[inside.length - 1]);
   };
 
+  if (step === "year") {
+    return (
+      <PickerSheet key="year" title={`${title} · 연도`} confirm="다음" onClose={onClose} onDone={() => setStep("day")}>
+        <Wheel>
+          <Column
+            label="연도"
+            items={years}
+            value={year}
+            onPick={(y) => moveTo(y, `${y}${picked.slice(4)}`)}
+            format={(y) => `${y}년`}
+          />
+        </Wheel>
+      </PickerSheet>
+    );
+  }
   return (
-    <PickerSheet title={title} label={`${title} 고르기`} onClose={onClose} onDone={() => onDone(picked)}>
+    <PickerSheet
+      key="day"
+      title={years.length > 1 ? `${year}년 · 월 / 일` : title}
+      label={`${title} 고르기`}
+      cancel={years.length > 1 ? "이전" : "취소"}
+      onCancel={years.length > 1 ? () => setStep("year") : onClose}
+      onClose={onClose}
+      onDone={() => onDone(picked)}
+    >
       <Wheel>
-        <Column label="월" items={months} value={month} onPick={pickMonth} format={monthName} />
+        <Column
+          label="월"
+          items={months}
+          value={month}
+          onPick={(m) => moveTo(m, `${m}${picked.slice(7)}`)}
+          format={(m) => `${+m.slice(5)}월`}
+        />
         {/* key: 달이 바뀌면 다시 그려서 고른 날이 가운데 오게 해요 */}
         <Column key={month} label="일" items={days} value={picked} onPick={setPicked} format={(k) => `${+k.slice(8)}일`} />
       </Wheel>

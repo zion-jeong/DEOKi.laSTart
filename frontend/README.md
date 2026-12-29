@@ -55,7 +55,7 @@ npx vite preview --outDir dist/preview
 
 ## 화면 흐름 (Figma 01_1 사용자 · 02_1 보호자)
 - 처음 실행 → 소개 4장(한 번만) → 홈 화면에 추가 · 알림 허용 안내 → 시작 화면 → 로그인 · 회원가입
-- 사용자 가입: 역할 고르기 → 내 정보와 동의 → 환영 → 보호자 연결 코드 → 건강 정보(서버가 준비됐을 때만)
+- 사용자 가입: 역할 고르기 → 내 정보(이름 · 아이디 · 비밀번호 · 휴대폰 · 이메일 · 성별)와 동의 → 환영 → 보호자 연결 코드 → 건강 정보(나이는 여기에서만 골라요. 서버가 준비됐을 때만)
 - 보호자 가입: 역할 고르기 → 내 정보 → 환영 → 돌보는 분 연결(이름 + 코드 10자리 + 관계) → 사용자가 승인하면 연결
 - 사용자(`/home`, `/report/…`, `/my/…`, `/settings/…`, `/sos`): 하단 탭 가운데 `응급 신고`를 3초 누르면 보호자에게 알림
 - 보호자(`/g/home`, `/g/report/…`, `/g/care/…`, `/g/settings/…`, `/g/emergency/…`): 돌보는 분이 여럿이면 왼쪽 위 동그라미로 바꿔 봐요. 일반 보호자는 보기만, 주보호자는 일정 · 설정까지
@@ -112,6 +112,7 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 
 | 화면 | 요청 |
 |---|---|
+| **회원가입 (지금은 실패해요)** | 화면에서 생년월일 · 출생연도를 뺐어요. `POST /api/auth/signup/`에서 `birth_date` · `birth_year` 필수를 풀고, 아이디 형식과 비밀번호 8자 규칙을 화면(형식 없음, 4글자 이상)과 맞추고, `email`(선택)을 저장해야 해요 |
 | 개인정보 수정 · 비밀번호 변경 · 탈퇴 | `GET · PATCH /api/auth/profile/`, `POST /api/auth/password-change/`, `POST /api/auth/withdraw/` |
 | 건강 정보 | `GET · PUT /api/health/` |
 | 오늘 할 일 · 일정 | `GET · POST /api/schedules/?from=&to=`, `PATCH · DELETE /api/schedules/{id}/`, `POST /api/schedules/{id}/done/` |

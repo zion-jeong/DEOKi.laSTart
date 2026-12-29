@@ -24,7 +24,7 @@ export default function RobotPage() {
   if (state.data) return <Reconnect />;
   if (!state.loading && !state.error) return <Register />;
   return (
-    <Page title="덕이 로봇" back bell>
+    <Page title="덕이 로봇" back>
       <LoadState state={state}>{() => null}</LoadState>
     </Page>
   );
@@ -73,7 +73,6 @@ function Register() {
         title="덕이 로봇 등록"
         back
         onBack={() => setTyping(false)}
-        bell
         actions={
           <Button disabled={code.length < CODE_LENGTH || busy} onClick={() => register(code)}>
             등록하기
@@ -98,7 +97,6 @@ function Register() {
     <Page
       title="덕이 로봇 등록"
       back
-      bell
       actions={
         <ButtonPair>
           <Button variant={canScan ? "secondary" : "primary"} onClick={() => setTyping(true)}>
@@ -139,7 +137,6 @@ function Reconnect() {
     <Page
       title="덕이 로봇"
       back
-      bell
       actions={
         <Button disabled={busy} onClick={retry}>
           {busy ? "연결하는 중" : "다시 연결"}

@@ -50,7 +50,7 @@ export default function CaregiverHome() {
   };
 
   return (
-    <Page title={<span className="sr-only">홈</span>} bell tab="guardian" className="px-0!">
+    <Page title={<span className="sr-only">홈</span>} tab="guardian" className="px-0!">
       {urgent && (
         <EmergencyBanner alert={urgent} seniors={care.seniors} onCall={setCalling} onConfirmed={reloadAlerts} />
       )}

@@ -15,7 +15,7 @@ export default function SensorUsagePage() {
   const { linkId, canEdit } = useSubject();
   const state = useLoad(useCallback(() => fetchSensor(linkId), [linkId]));
   return (
-    <Page title="혈당측정기 사용량" back bell>
+    <Page title="혈당측정기 사용량" back>
       <LoadState state={state}>
         {(sensor) =>
           sensor ? (

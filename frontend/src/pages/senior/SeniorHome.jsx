@@ -44,7 +44,7 @@ export default function SeniorHome() {
   const next = list.find((t) => t.state === "now" || t.state === "later")?.title;
 
   return (
-    <Page title={`안녕하세요, ${user.name || user.username}님`} bell tab="senior" gap="gap-md">
+    <Page title={`안녕하세요, ${user.name || user.username}님`} tab="senior" gap="gap-md">
       <LoadState state={readings}>
         {(data) => <Glucose readings={data.readings} now={now} next={next} />}
       </LoadState>

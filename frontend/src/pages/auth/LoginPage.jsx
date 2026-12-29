@@ -7,6 +7,16 @@ import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
 import { homePath, isGuardian, isSenior, useAuth } from "../../hooks/useAuth.js";
+import { ID_EMPTY, PW_EMPTY, requiredHint } from "./validate.js";
+
+/** 로그인 실패 → 화면 문구 */
+function failText({ status, message }) {
+  if (status === 400 || status === 401) {
+    return "등록되지 않은 아이디이거나 아이디 또는 비밀번호를 잘못 입력했습니다.";
+  }
+  if (status === 429) return message; // 여러 번 틀려 잠긴 경우는 서버 안내를 그대로 보여줘요
+  return "일시적인 오류로 로그인을 할 수 없습니다. 잠시 후 다시 이용해 주세요.";
+}
 
 /* Figma: COM_로그인 (사용자 647:62 / 보호자) */
 export default function LoginPage() {
@@ -17,14 +27,17 @@ export default function LoginPage() {
   // TODO(서버): 자동 로그인을 끄면 브라우저를 닫을 때 로그아웃되게 (로그인 API에 remember 값 전달)
   const [autoLogin, setAutoLogin] = useState(true);
   const [error, setError] = useState("");
+  const [checked, setChecked] = useState(false); // [로그인]을 눌러 봤는지
   const [busy, setBusy] = useState(false);
   const { login, logout } = useAuth();
   const navigate = useNavigate();
 
   const submit = async (event) => {
     event.preventDefault();
-    setBusy(true);
+    setChecked(true);
     setError("");
+    if (!username.trim() || !password) return;
+    setBusy(true);
     try {
       const user = await login(username.trim(), password);
       // 관리자 계정(역할 없음)은 앱에서 쓰지 않아요. 관리자 화면(/admin)에서 로그인해요
@@ -45,7 +58,7 @@ export default function LoginPage() {
       }
       navigate(homePath(user), { replace: true });
     } catch (failure) {
-      setError(failure.message);
+      setError(failText(failure));
     } finally {
       setBusy(false);
     }
@@ -54,7 +67,7 @@ export default function LoginPage() {
   return (
     <Screen>
       <TopBar title="로그인" back onBack={() => navigate("/start")} />
-      <form onSubmit={submit} className="flex flex-1 flex-col">
+      <form noValidate onSubmit={submit} className="flex flex-1 flex-col">
         <Content className="pt-2xl!">
           <Segmented
             value={tab}
@@ -77,6 +90,7 @@ export default function LoginPage() {
             onChange={(event) => setUsername(event.target.value)}
             clearable
             onClear={() => setUsername("")}
+            hint={requiredHint(username, `${ID_EMPTY}.`, checked)}
           />
           <TextField
             label="비밀번호"
@@ -85,14 +99,14 @@ export default function LoginPage() {
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            hint={error ? { tone: "error", text: error } : null}
+            hint={error ? { tone: "error", text: error } : checked && !password ? { tone: "error", text: `${PW_EMPTY}.` } : null}
           />
           <Checkbox checked={autoLogin} onChange={setAutoLogin}>
             자동 로그인
           </Checkbox>
         </Content>
         <BottomActions>
-          <Button type="submit" disabled={!username || !password || busy}>
+          <Button type="submit" disabled={busy}>
             {busy ? "로그인 중" : "로그인"}
           </Button>
           <div className="flex items-center gap-md text-caption">

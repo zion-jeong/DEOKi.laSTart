@@ -238,7 +238,7 @@ const ROUTES = [
     "/api/auth/login/",
     ({ body }) => {
       const role = { user: "senior", guardian: "guardian" }[body.username.toLowerCase()];
-      if (!role) throw new ApiError("확인용 앱이에요. 아이디에 user(사용자) 또는 guardian(보호자)을 적어 주세요.", 400);
+      if (!role) throw new ApiError("확인용 앱이에요. 아이디에 user(사용자) 또는 guardian(보호자)을 적어 주세요.", 401);
       resetPreview({ role });
       return me();
     },
@@ -250,6 +250,7 @@ const ROUTES = [
     ({ body }) => {
       resetPreview({ role: body.role, sensor: false, links: false, alert: null });
       memory.name = body.name;
+      memory.profile = { phone: body.phone, email: body.email };
       memory.health = null;
       return me();
     },

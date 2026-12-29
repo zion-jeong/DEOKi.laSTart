@@ -48,7 +48,6 @@ export default function SensorConnectPage() {
     return (
       <Page
         title="혈당측정기 연결"
-        bell
         actions={<Button onClick={() => navigate("/settings/devices", { replace: true })}>확인</Button>}
       >
         <section className="flex flex-1 flex-col items-center justify-center gap-lg text-center">
@@ -68,7 +67,6 @@ export default function SensorConnectPage() {
         title="혈당측정기 연결"
         back
         onBack={() => setDevice(null)}
-        bell
         actions={
           <ButtonPair>
             <Button variant="secondary" onClick={() => setDevice(null)}>
@@ -100,7 +98,7 @@ export default function SensorConnectPage() {
   }
 
   return (
-    <Page title="혈당측정기 연결" back bell>
+    <Page title="혈당측정기 연결" back>
       <Title desc="고르면 그 회사 계정으로 연결해요">쓰시는 측정기를 골라 주세요</Title>
       {DEVICES.map((d) => (
         <CardRow key={d.name} icon={Nfc} title={d.name} desc={d.desc} onClick={() => setDevice(d.name)} />

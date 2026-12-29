@@ -58,22 +58,20 @@ export default function CalendarPage() {
       title={guardian ? `${senior.name}님 일정` : "달력 · 일정 관리"}
       back
       onBack={() => navigate(guardian ? "/g/care" : "/my")}
-      right={
-        <IconButton label={filtered ? "표시 항목 고르기, 일부만 보는 중" : "표시 항목 고르기"} onClick={() => setFiltering(true)}>
-          <Filter size={24} />
-          {filtered && <span className="absolute top-[6px] right-[4px] size-[8px] rounded-full bg-sos" />}
-        </IconButton>
-      }
       actions={
         canEdit && !state.error && <Button onClick={() => navigate(`${base}/new${picked ? `?date=${picked}` : ""}`)}>일정 추가</Button>
       }
     >
-      <div className="flex items-center justify-between py-md">
+      <div className="flex items-center gap-sm py-md">
         <RoundArrow label="지난달" icon={ChevronLeft} onClick={() => move(-1)} />
-        <h2 className="text-title1 font-bold text-ink" aria-live="polite">
+        <h2 className="flex-1 text-center text-title1 font-bold text-ink" aria-live="polite">
           {+month.slice(0, 4)}년 {+month.slice(5)}월
         </h2>
         <RoundArrow label="다음 달" icon={ChevronRight} onClick={() => move(1)} />
+        <IconButton label={filtered ? "표시 항목 고르기, 일부만 보는 중" : "표시 항목 고르기"} onClick={() => setFiltering(true)}>
+          <Filter size={24} />
+          {filtered && <span className="absolute top-[6px] right-[4px] size-[8px] rounded-full bg-sos" />}
+        </IconButton>
       </div>
       <LoadState state={state}>
         {() => (

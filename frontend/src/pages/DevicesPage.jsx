@@ -22,7 +22,7 @@ export default function DevicesPage() {
   const base = guardian ? `/g/care/${linkId}/devices` : "/settings/devices";
 
   return (
-    <Page title={guardian ? "기기 연결" : "기기 연결 관리"} back bell={!guardian} gap="gap-3xl">
+    <Page title={guardian ? "기기 연결" : "기기 연결 관리"} back gap="gap-3xl">
       <Section title="덕이 로봇" icon={<DeokiFace size={18} />}>
         <LoadState state={robot} notReady={<NotReady title="덕이 로봇 준비 중" desc="로봇이 서버와 연결되면 여기에서 볼 수 있어요" />}>
           {(data) => <Robot robot={data} linkId={linkId} guardian={guardian} canEdit={canEdit} />}

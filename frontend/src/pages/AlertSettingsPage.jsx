@@ -16,7 +16,7 @@ export default function AlertSettingsPage({ guardian = false }) {
   const { error, save } = useSave(state, saveAlertSettings);
 
   return (
-    <Page title={guardian ? "소리 설정" : "알림 설정"} back bell={!guardian} gap="gap-0">
+    <Page title={guardian ? "소리 설정" : "알림 설정"} back gap="gap-0">
       {error && <Notice>{error}</Notice>}
       <LoadState state={state}>
         {(settings) => (

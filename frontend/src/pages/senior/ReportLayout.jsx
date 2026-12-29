@@ -23,7 +23,6 @@ export function ReportPage({ current, sub, children }) {
     <Page
       title={<ReportPicker current={current} base={guardian ? "/g/report" : "/report"} />}
       left={guardian && <PersonButton />}
-      bell
       tab={guardian ? "guardian" : "senior"}
       sub={sub}
       className="pt-md!"

@@ -12,7 +12,7 @@ import { LoadState } from "../components/ui/States.jsx";
 import TextField from "../components/ui/TextField.jsx";
 import { isGuardian, useAuth } from "../hooks/useAuth.js";
 import { useLoad } from "../hooks/useLoad.js";
-import { formatPhone, PHONE_RULE, PW_RULE } from "./auth/validate.js";
+import { emailHint, formatPhone, PHONE_RULE, pw2Hint, pwOk } from "./auth/validate.js";
 
 /*
  * 내 계정 화면들 (사용자: 내 정보 > 개인정보 관리 / 보호자: 설정 > 개인 설정)
@@ -51,7 +51,7 @@ function ProfileForm({ profile, onSaved }) {
   const [form, setForm] = useState(profile);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const valid = form.name.trim() && PHONE_RULE.test(form.phone);
+  const valid = form.name.trim() && PHONE_RULE.test(form.phone) && !emailHint(form.email);
 
   const save = async () => {
     setBusy(true);
@@ -100,7 +100,14 @@ function ProfileForm({ profile, onSaved }) {
       <p className="mt-2xl text-caption font-medium text-muted">프로필</p>
       <TextField label="이름" maxLength={20} {...field("name")} />
       <TextField label="휴대폰 번호" inputMode="numeric" {...field("phone", formatPhone)} />
-      <TextField label="이메일" optional type="email" placeholder="example@email.com" {...field("email")} />
+      <TextField
+        label="이메일"
+        optional
+        type="email"
+        placeholder="example@email.com"
+        {...field("email")}
+        hint={editing ? emailHint(form.email) : null}
+      />
     </Page>
   );
 }
@@ -135,7 +142,7 @@ export function PasswordPage() {
     );
   }
 
-  const ruleHint = { tone: password && !PW_RULE.test(password) ? "error" : "info", text: "영문과 숫자를 섞어 8글자 이상" };
+  const ruleHint = { tone: password && !pwOk(password) ? "error" : "info", text: "4글자 이상" };
   return (
     <Page
       title="비밀번호 변경"
@@ -145,7 +152,7 @@ export function PasswordPage() {
           <Button variant="secondary" onClick={() => navigate(-1)}>
             취소
           </Button>
-          <Button disabled={!current || !PW_RULE.test(password) || password !== again || busy} onClick={save}>
+          <Button disabled={!current || !pwOk(password) || password !== again || busy} onClick={save}>
             변경하기
           </Button>
         </ButtonPair>
@@ -176,7 +183,7 @@ export function PasswordPage() {
         placeholder="한 번 더 입력해 주세요"
         value={again}
         onChange={(e) => setAgain(e.target.value)}
-        hint={again && again !== password ? { tone: "error", text: "새 비밀번호와 똑같이 입력해 주세요" } : null}
+        hint={pw2Hint(password, again)}
       />
     </Page>
   );

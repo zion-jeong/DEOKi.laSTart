@@ -67,7 +67,7 @@ export default function AlertsPage({ guardian = false }) {
   };
 
   return (
-    <Page title="알림" back className="px-0! pt-0!">
+    <Page title="알림" back bell={false} className="px-0! pt-0!">
       {error && (
         <div className="p-lg">
           <Notice>{error}</Notice>

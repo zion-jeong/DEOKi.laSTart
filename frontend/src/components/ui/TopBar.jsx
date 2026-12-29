@@ -1,13 +1,13 @@
-import { Bell, ChevronLeft, Menu } from "lucide-react";
+import { Bell, ChevronLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { isSenior, useAuth } from "../../hooks/useAuth.js";
 
 /*
  * Figma: TopBar (3:44)
- * 왼쪽: 뒤로가기 · ☰ 메뉴 · 사람 바꾸기(left) / 가운데: 제목 / 오른쪽: 벨 또는 화면별 버튼(right)
+ * 왼쪽: 뒤로가기 · 사람 바꾸기(left) / 가운데: 제목 / 오른쪽: 늘 알림 벨
  */
-export default function TopBar({ title, back = false, onBack, onMenu, left, right, bell = false }) {
+export default function TopBar({ title, back = false, onBack, left, bell = false }) {
   const navigate = useNavigate();
   const slot = "flex size-[40px] shrink-0 items-center justify-center";
   return (
@@ -19,16 +19,11 @@ export default function TopBar({ title, back = false, onBack, onMenu, left, righ
             <ChevronLeft size={24} />
           </IconButton>
         )}
-        {onMenu && (
-          <IconButton label="전체 메뉴 열기" onClick={onMenu}>
-            <Menu size={24} />
-          </IconButton>
-        )}
       </div>
       <h1 className="flex min-w-0 flex-1 justify-center text-center text-title2 font-bold text-ink">
         {typeof title === "string" ? <span className="truncate">{title}</span> : title}
       </h1>
-      <div className={slot}>{right ?? (bell && <AlertBell />)}</div>
+      <div className={slot}>{bell && <AlertBell />}</div>
     </header>
   );
 }

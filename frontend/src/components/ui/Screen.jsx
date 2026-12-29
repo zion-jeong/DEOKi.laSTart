@@ -28,13 +28,14 @@ export function ButtonPair({ children }) {
 /**
  * 로그인한 뒤 화면 틀: 상단바 + 내용 + 아래 버튼.
  * tab: 하단 탭이 보이는 첫 화면이면 "senior" | "guardian" (탭에 내용이 가리지 않게 아래를 비워요)
+ * bell: 알림 벨은 늘 상단바 오른쪽에 있어요. 알림 목록 화면만 꺼요
  * sub: 상단바 바로 아래 붙는 줄 (날짜 이동 줄)
  */
-export function Page({ children, sub, actions, tab, gap = "gap-lg", className = "", ...bar }) {
+export function Page({ children, sub, actions, tab, gap = "gap-lg", className = "", bell = true, ...bar }) {
   const room = { senior: "pb-[140px]", guardian: "pb-[96px]" }[tab] ?? "";
   return (
     <div className={`flex min-h-dvh flex-col bg-page ${room}`}>
-      <TopBar {...bar} />
+      <TopBar bell={bell} {...bar} />
       {sub}
       <main className={`flex flex-1 flex-col ${gap} px-lg pt-lg pb-xl ${className}`}>{children}</main>
       {actions && <BottomActions>{actions}</BottomActions>}

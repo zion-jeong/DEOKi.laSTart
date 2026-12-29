@@ -68,12 +68,7 @@ export default function SosPage() {
         <Button variant="danger" className="min-h-[80px] text-large!" onClick={send}>
           다시 보내기
         </Button>
-        <a
-          href="tel:119"
-          className="flex min-h-[80px] w-full items-center justify-center rounded-xl border-2 border-sos text-large font-bold text-sos"
-        >
-          119에 전화하기
-        </a>
+        <p className="text-title1 font-bold text-ink">계속 안 되면 전화로 119에 알려 주세요</p>
         <BackButton onClick={goHome} />
       </Message>
     );
@@ -207,14 +202,6 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
               </p>
             ))}
           </section>
-        )}
-        {!progress?.reported_119 && (
-          <a
-            href="tel:119"
-            className="flex min-h-[80px] items-center justify-center rounded-2xl border-2 border-sos bg-page text-[2rem] font-bold text-sos"
-          >
-            119에 전화하기
-          </a>
         )}
         <button
           type="button"

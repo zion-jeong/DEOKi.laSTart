@@ -60,7 +60,6 @@ export default function GuardianManagePage() {
     <Page
       title="보호자 연결 관리"
       back
-      bell
       actions={
         <>
           {full && <p className="text-sub text-muted">보호자는 최대 {MAX_GUARDIANS}명</p>}

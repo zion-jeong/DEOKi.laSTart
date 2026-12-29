@@ -126,7 +126,7 @@ function ScheduleForm({ title, saved, date, linkId, calendar }) {
         <Chips label="항목" options={KINDS} value={form.kind} onChange={(kind) => set({ kind })} />
       </Field>
       <TextField as="button" type="button" label="날짜" icon={Calendar} onClick={() => setSheet("date")}>
-        {formatDateKey(form.date)}
+        {`${form.date.startsWith(todayKey().slice(0, 4)) ? "" : `${form.date.slice(0, 4)}년 `}${formatDateKey(form.date)}`}
       </TextField>
       <TextField as="button" type="button" label="시간" icon={Clock} onClick={() => setSheet("time")}>
         {form.time}

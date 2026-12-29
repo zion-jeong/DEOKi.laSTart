@@ -7,7 +7,7 @@ import { Heading, UnderlineTabs } from "../../components/ui/controls.jsx";
 import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
-import { ID_RULE, PW_RULE, formatPhone, pw2Hint, pwHint } from "./validate.js";
+import { formatPhone, pw2Hint, pwHint, pwOk } from "./validate.js";
 
 /*
  * Figma: 아이디 · 비밀번호 찾기
@@ -149,7 +149,7 @@ function FindPw() {
           />
         </Content>
         <BottomActions>
-          <Button disabled={!ID_RULE.test(username) || busy} onClick={next}>
+          <Button disabled={!username || busy} onClick={next}>
             다음
           </Button>
         </BottomActions>
@@ -203,7 +203,7 @@ function FindPw() {
   return (
     <>
       <Content className="pt-2xl!">
-        <Heading title="새 비밀번호" desc="영문과 숫자를 섞어 8글자 이상" />
+        <Heading title="새 비밀번호" desc="4글자 이상" />
         <TextField
           label="새 비밀번호"
           required
@@ -224,7 +224,7 @@ function FindPw() {
         />
       </Content>
       <BottomActions>
-        <Button disabled={!PW_RULE.test(password) || password !== password2 || busy} onClick={save}>
+        <Button disabled={!pwOk(password) || password !== password2 || busy} onClick={save}>
           비밀번호 바꾸기
         </Button>
       </BottomActions>

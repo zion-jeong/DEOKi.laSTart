@@ -113,7 +113,7 @@ const TOPICS = {
 export function HelpPage({ guardian = false }) {
   const base = guardian ? "/g/settings/help" : "/settings/help";
   return (
-    <Page title="도움말" back bell gap="gap-[10px]">
+    <Page title="도움말" back gap="gap-[10px]">
       <h2 className="text-body font-medium text-muted">사용법</h2>
       {TOPICS[guardian ? "guardian" : "senior"].map((t) => (
         <CardRow key={t.key} icon={t.icon} title={t.title} to={`${base}/${t.key}`} />
@@ -138,7 +138,7 @@ export function HelpTopicPage({ guardian = false }) {
   if (topic === "guide") return <GuidePage />;
   if (terms) {
     return (
-      <Page title={terms.title} back bell>
+      <Page title={terms.title} back>
         <p className="rounded-2xl bg-subtle p-xl text-body text-muted">{terms.body}</p>
       </Page>
     );
@@ -152,7 +152,6 @@ export function HelpTopicPage({ guardian = false }) {
     <Page
       title={title}
       back
-      bell
       actions={
         steps.length === 1 ? (
           <Button onClick={() => navigate(-1)}>다 봤어요</Button>
@@ -202,7 +201,7 @@ const ICONS = [
 /** 화면 안내서 (아이콘 · 색 뜻) */
 function GuidePage() {
   return (
-    <Page title="화면 안내서" back bell gap="gap-xl">
+    <Page title="화면 안내서" back gap="gap-xl">
       <section className="flex flex-col gap-md rounded-2xl border border-line p-lg">
         <h2 className="text-title2 font-bold text-ink">색 뜻</h2>
         {COLORS.map(([status, name, text]) => (

@@ -2,9 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
-import Drawer from "../components/ui/Drawer.jsx";
 import { Row, Section } from "../components/ui/list.jsx";
-import { SENIOR_DRAWER } from "../components/ui/menus.js";
 import { Page } from "../components/ui/Screen.jsx";
 import { useAuth } from "../hooks/useAuth.js";
 
@@ -12,9 +10,8 @@ const APP_VERSION = "1.0.0";
 
 /* 설정 첫 화면 (Figma: 사용자 설정 / 보호자 설정). 두 역할이 같이 쓰고 메뉴만 달라요 */
 export default function SettingsPage({ guardian = false }) {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [asking, setAsking] = useState(false);
 
   const leave = async () => {
@@ -23,13 +20,7 @@ export default function SettingsPage({ guardian = false }) {
   };
 
   return (
-    <Page
-      title="설정"
-      bell
-      tab={guardian ? "guardian" : "senior"}
-      gap="gap-3xl"
-      onMenu={guardian ? undefined : () => setMenuOpen(true)}
-    >
+    <Page title="설정" tab={guardian ? "guardian" : "senior"} gap="gap-3xl">
       {guardian ? (
         <Section title="앱 설정">
           <Row to="/g/settings/account" label="개인 설정" />
@@ -63,21 +54,6 @@ export default function SettingsPage({ guardian = false }) {
           variant={guardian ? "danger" : "primary"}
           onConfirm={leave}
           onClose={() => setAsking(false)}
-        />
-      )}
-      {!guardian && (
-        <Drawer
-          open={menuOpen}
-          onClose={() => setMenuOpen(false)}
-          items={SENIOR_DRAWER}
-          profile={{
-            name: user.name || user.username,
-            sub: user.guardian_count === undefined ? "사용자" : `사용자 · 보호자 ${user.guardian_count}명 연결`,
-          }}
-          onLogout={() => {
-            setMenuOpen(false);
-            setAsking(true);
-          }}
         />
       )}
     </Page>

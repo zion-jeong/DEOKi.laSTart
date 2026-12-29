@@ -58,7 +58,6 @@ export default function HospitalPage() {
       title={preview ? "미리보기" : `${senior.name}님 병원 제출용 리포트`}
       back
       onBack={preview ? () => setPreview(false) : undefined}
-      bell={!preview}
       actions={
         report && (
           <ButtonPair>

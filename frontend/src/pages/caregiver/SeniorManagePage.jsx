@@ -49,7 +49,6 @@ export default function SeniorManagePage() {
     <Page
       title="돌보는 분 관리"
       back
-      bell
       actions={
         <>
           {full && <p className="text-sub text-muted">돌보는 분은 최대 {MAX_SENIORS}명</p>}

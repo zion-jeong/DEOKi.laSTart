@@ -1,22 +1,24 @@
-import { Calendar } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import { checkUsername } from "../../api/auth.js";
-import BirthPicker from "../../components/ui/BirthPicker.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { Segmented, Steps } from "../../components/ui/controls.jsx";
-import ConsentSheet from "./ConsentSheet.jsx";
 import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
-import { ID_RULE, PHONE_RULE, PW_RULE, formatPhone, idHint, pw2Hint, pwHint } from "./validate.js";
+import ConsentSheet from "./ConsentSheet.jsx";
+import { emailHint, formatPhone, idHint, PHONE_RULE, pw2Hint, pwHint, requiredHint } from "./validate.js";
 
-/** 아이디를 쓸 수 있는지 서버에 물어봐요 (입력을 멈추고 0.4초 뒤). 결과: null(모름) | true | false */
+// 서버가 받는 아이디 모양. 이 모양이 아니면 서버의 중복 확인이 늘 "못 씀"이라서, 겹친 아이디로 잘못 알리지 않게 묻지 않아요
+const SERVER_ID = /^[a-z0-9]{4,20}$/;
+
+/** 아이디가 이미 있는지 서버에 물어봐요 (입력을 멈추고 0.4초 뒤). 결과: null(모름) | true(쓸 수 있음) | false(이미 있음) */
 function useUsernameAvailable(username) {
   const [result, setResult] = useState({ username: "", available: null });
   useEffect(() => {
-    if (!ID_RULE.test(username)) return;
+    if (!SERVER_ID.test(username)) return undefined;
     const timer = setTimeout(() => {
       checkUsername(username).then(
         ({ available }) => setResult({ username, available }),
@@ -28,63 +30,63 @@ function useUsernameAvailable(username) {
   return result.username === username ? result.available : null;
 }
 
-const THIS_YEAR = new Date().getFullYear();
-const YEAR_RULE = /^\d{4}$/;
-const validYear = (y) => YEAR_RULE.test(y) && Number(y) >= 1900 && Number(y) <= THIS_YEAR;
-
 /*
  * Figma: COM_회원가입 2 사용자 정보 입력 (사용자 · 보호자)
- * 이름 → 아이디 → 비밀번호 → 휴대폰 → 성별 → 생년월일(사용자) / 출생연도(보호자, 나이로 보여줘요)
- * 성별과 생년월일은 서버가 가입할 때 꼭 받아서 같은 화면에 이어 둬요.
- * [가입하기]를 누르면 약관 동의 창이 뜨고, 모두 동의해야 서버로 보내요.
+ * 이름 → 아이디 → 비밀번호 → 휴대폰 → 이메일(선택) → 성별. 나이는 사용자만 건강 정보에서 골라요.
+ * [가입하기]를 누르면 빠진 칸을 알려 주고, 다 맞으면 약관 동의 창이 떠요. 모두 동의해야 서버로 보내요.
  */
 export default function SignupFormPage({ role }) {
   const senior = role === "senior";
   const { signup } = useAuth();
   const navigate = useNavigate();
-  const [f, setF] = useState({ id: "", pw: "", pw2: "", name: "", gender: "", birth: "", year: "", phone: "" });
-  const [sheet, setSheet] = useState(null); // "birth" | "consent"
+  const form = useRef(null);
+  const [f, setF] = useState({ id: "", pw: "", pw2: "", name: "", gender: "", phone: "", email: "" });
+  const [checked, setChecked] = useState(false); // [가입하기]를 눌러 봤는지
+  const [consent, setConsent] = useState(false);
   const set = (key, format = (v) => v) => (e) => setF({ ...f, [key]: format(e.target.value) });
 
   const available = useUsernameAvailable(f.id);
-  const valid =
-    ID_RULE.test(f.id) &&
-    available === true &&
-    PW_RULE.test(f.pw) &&
-    f.pw === f.pw2 &&
-    f.name.trim() &&
-    f.gender &&
-    PHONE_RULE.test(f.phone) &&
-    (senior ? f.birth : validYear(f.year));
+  const hintsOf = (on) => ({
+    name: requiredHint(f.name, "이름을 정확하게 입력하세요", on),
+    id: idHint(f.id, available, on),
+    pw: pwHint(f.pw, on),
+    pw2: pw2Hint(f.pw, f.pw2, on),
+    phone: on && !PHONE_RULE.test(f.phone) ? { tone: "error", text: "휴대폰 번호를 입력해 주세요" } : null,
+    email: emailHint(f.email),
+    gender: on && !f.gender ? { tone: "error", text: "성별을 골라 주세요" } : null,
+  });
+  const hints = hintsOf(checked);
+
+  const next = (e) => {
+    e.preventDefault();
+    setChecked(true);
+    if (Object.values(hintsOf(true)).some((hint) => hint?.tone === "error")) {
+      // 안내가 그려진 뒤 첫 번째로 틀린 칸으로 옮겨요
+      requestAnimationFrame(() => form.current?.querySelector("[aria-invalid=true]")?.focus());
+      return;
+    }
+    setConsent(true);
+  };
 
   const submit = async () => {
-    const common = {
+    const data = {
       role,
       username: f.id,
       password: f.pw,
       name: f.name.trim(),
       gender: f.gender,
       phone: f.phone,
+      email: f.email.trim(),
       agreed: true,
     };
-    await signup(
-      senior
-        ? { ...common, birth_date: f.birth.replaceAll(".", "-"), health_agreed: true }
-        : { ...common, birth_year: Number(f.year) },
-    );
+    await signup(senior ? { ...data, health_agreed: true } : data);
     navigate("/signup/done", { replace: true });
   };
 
   return (
     <Screen>
       <TopBar title={senior ? "사용자 회원가입" : "보호자 회원가입"} back />
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid) setSheet("consent");
-        }}
-        className="flex flex-1 flex-col"
-      >
+      <form ref={form} noValidate onSubmit={next} className="flex flex-1 flex-col">
         <Content gap="gap-lg">
           <Steps current={2} total={2} label="내 정보 입력" />
           <TextField
@@ -95,26 +97,27 @@ export default function SignupFormPage({ role }) {
             maxLength={20}
             value={f.name}
             onChange={set("name")}
+            hint={hints.name}
           />
           <TextField
             label="아이디"
             required
-            placeholder="영문 소문자 · 숫자 4~20자"
+            placeholder="아이디를 입력하세요"
             autoCapitalize="none"
             autoComplete="username"
             value={f.id}
-            onChange={set("id", (v) => v.toLowerCase())}
-            hint={idHint(f.id, available)}
+            onChange={set("id", (v) => v.trim())}
+            hint={hints.id}
           />
           <TextField
             label="비밀번호"
             required
             type="password"
-            placeholder="영문과 숫자를 섞어 8글자 이상"
+            placeholder="4글자 이상"
             autoComplete="new-password"
             value={f.pw}
             onChange={set("pw")}
-            hint={pwHint(f.pw)}
+            hint={hints.pw}
           />
           <TextField
             label="비밀번호 확인"
@@ -124,7 +127,7 @@ export default function SignupFormPage({ role }) {
             autoComplete="new-password"
             value={f.pw2}
             onChange={set("pw2")}
-            hint={pw2Hint(f.pw, f.pw2)}
+            hint={hints.pw2}
           />
           <TextField
             label="휴대폰 번호"
@@ -134,6 +137,17 @@ export default function SignupFormPage({ role }) {
             placeholder="010-0000-0000"
             value={f.phone}
             onChange={set("phone", formatPhone)}
+            hint={hints.phone}
+          />
+          <TextField
+            label="이메일"
+            optional
+            type="email"
+            autoComplete="email"
+            placeholder="example@email.com"
+            value={f.email}
+            onChange={set("email")}
+            hint={hints.email}
           />
           <div className="flex flex-col gap-sm">
             <p className="text-body font-medium text-ink">
@@ -147,56 +161,14 @@ export default function SignupFormPage({ role }) {
                 { value: "male", label: "남성" },
               ]}
             />
+            {hints.gender && <p className="text-caption text-sos">{hints.gender.text}</p>}
           </div>
-          {senior ? (
-            <TextField
-              as="button"
-              type="button"
-              label="생년월일"
-              required
-              icon={Calendar}
-              onClick={() => setSheet("birth")}
-              inputClassName={f.birth ? "" : "text-ink-disabled"}
-            >
-              {f.birth || "고르기"}
-            </TextField>
-          ) : (
-            <TextField
-              label="출생연도"
-              required
-              inputMode="numeric"
-              placeholder="예) 1975"
-              maxLength={4}
-              value={f.year}
-              onChange={set("year", (v) => v.replace(/\D/g, ""))}
-              hint={yearHint(f.year)}
-            />
-          )}
         </Content>
         <BottomActions>
-          <Button type="submit" disabled={!valid}>
-            가입하기
-          </Button>
+          <Button type="submit">가입하기</Button>
         </BottomActions>
       </form>
-      {sheet === "birth" && (
-        <BirthPicker
-          initial={f.birth || undefined}
-          onClose={() => setSheet(null)}
-          onDone={(birth) => {
-            setF({ ...f, birth });
-            setSheet(null);
-          }}
-        />
-      )}
-      {sheet === "consent" && <ConsentSheet health={senior} onClose={() => setSheet(null)} onAgree={submit} />}
+      {consent && <ConsentSheet health={senior} onClose={() => setConsent(false)} onAgree={submit} />}
     </Screen>
   );
-}
-
-function yearHint(year) {
-  if (year.length < 4) return null;
-  return validYear(year)
-    ? { tone: "info", text: `${THIS_YEAR - Number(year)}세` }
-    : { tone: "error", text: "출생연도를 다시 확인해 주세요" };
 }

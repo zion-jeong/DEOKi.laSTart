@@ -9,7 +9,7 @@ import { BRIGHTNESS, FONT_SIZES, useDisplay } from "../hooks/useDisplay.js";
 export default function DisplayPage({ guardian = false }) {
   const { brightness, font, change } = useDisplay();
   return (
-    <Page title="화면 설정" back bell={!guardian} gap="gap-0">
+    <Page title="화면 설정" back gap="gap-0">
       <Setting title="화면 밝기">
         <Slider
           label="화면 밝기"
