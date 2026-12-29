@@ -2,7 +2,7 @@ import { Check, Cross, Phone, Siren, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 
-import { confirmAlert, fetchAlerts, recordCall119 } from "../../api/alerts.js";
+import { confirmAlert, fetchAlerts } from "../../api/alerts.js";
 import { formatTime } from "../../components/charts/format.js";
 import Button from "../../components/ui/Button.jsx";
 import { Fact } from "../../components/ui/list.jsx";
@@ -12,6 +12,7 @@ import { LoadState } from "../../components/ui/States.jsx";
 import { useCare } from "../../hooks/useCare.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { levelOf, levelText } from "../senior/glucoseText.js";
+import { call119 } from "./call119.js";
 import { emergencyName } from "./care.js";
 
 // 진행 기록 한 줄의 색과 아이콘. 서버 logs[].kind 값
@@ -84,10 +85,6 @@ function Detail({ alert, alerts, reload }) {
       setBusy(false);
     }
   };
-  const call119 = () => {
-    if (alert.event_id) recordCall119(alert.event_id).then(reload, () => {}); // 기록이 안 돼도 전화는 걸려요
-    window.location.assign("tel:119");
-  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-page">
@@ -135,7 +132,7 @@ function Detail({ alert, alerts, reload }) {
             variant="danger"
             disabled={over || reported}
             className="disabled:bg-fill! disabled:text-ink-disabled! disabled:opacity-100!"
-            onClick={call119}
+            onClick={() => setError(call119(alert.event_id, reload))}
           >
             <Cross size={22} aria-hidden /> {reported ? "119 신고됨" : "119 신고"}
           </Button>

@@ -2,7 +2,7 @@ import { ArrowDown, ArrowRight, ArrowUp, ChevronRight, MessageSquare, Phone, Sir
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 
-import { confirmAlert, recordCall119 } from "../../api/alerts.js";
+import { confirmAlert } from "../../api/alerts.js";
 import { KINDS, kindOf } from "../../api/schedules.js";
 import { TARGET } from "../../components/charts/bands.js";
 import { formatTime } from "../../components/charts/format.js";
@@ -17,6 +17,7 @@ import { useAuth } from "../../hooks/useAuth.js";
 import { useCare } from "../../hooks/useCare.js";
 import { dailyPoints, dayRange, minuteOfDay, readingsOfDay, shiftDay, todayKey } from "../senior/dailyReport.js";
 import { TEXT, trendOf } from "../senior/glucoseText.js";
+import { call119 } from "./call119.js";
 import { alertOf, careLine, careStatus, emergencyName } from "./care.js";
 
 const RELOAD_MS = 60 * 1000;
@@ -126,13 +127,13 @@ function EmergencyBanner({ alert, seniors, onCall, onConfirmed }) {
             전화하기
           </button>
         )}
-        <a
-          href="tel:119"
-          onClick={() => alert.event_id && recordCall119(alert.event_id).catch(() => {})}
-          className="flex min-h-[48px] flex-1 items-center justify-center rounded-xl border-2 border-white bg-sos text-title2 font-bold active:bg-sos-pressed"
+        <button
+          type="button"
+          onClick={() => setError(call119(alert.event_id))}
+          className="min-h-[48px] flex-1 cursor-pointer rounded-xl border-2 border-white bg-sos text-title2 font-bold active:bg-sos-pressed"
         >
           119 신고
-        </a>
+        </button>
       </div>
       <button type="button" onClick={confirm} className="min-h-[32px] cursor-pointer self-start text-body font-medium underline underline-offset-4">
         확인했어요 · 알림 끄기

@@ -34,6 +34,14 @@ npx vite preview --outDir dist/preview
 - 예시 데이터는 `src/api/preview.js`, 단추와 목록은 `src/PreviewApp.jsx`에만 있어요. `npm run build`에는 들어가지 않아요
 - 값은 모두 지어낸 것이라 실제 서버가 되는지는 `npm run dev`로 따로 확인해요
 
+### 시연용 신고 번호
+보호자 화면의 `119 신고`는 진짜 119가 아니라 정해 둔 팀원 번호로 전화해요. 번호는 개인정보라 저장소에 올리지 않고 `frontend/.env.local` 파일을 만들어 적어요 (깃에 안 올라가요).
+```
+VITE_EMERGENCY_TEL=팀원번호
+```
+- 적은 뒤에는 `npm run dev`나 빌드를 다시 해야 바뀌어요. 번호가 없으면 전화하지 않고 "시연용 신고 번호가 아직 없어요"가 나와요
+- 배포 서버는 `infra/compose.yaml`의 `web` 빌드에 `args: VITE_EMERGENCY_TEL`을 넣어야 해요 (아직 안 넣었어요). 번호는 앱 파일에 들어가서 앱을 연 사람은 찾아볼 수 있어요
+
 ## 지금 있는 것
 
 | 위치 | 역할 |
