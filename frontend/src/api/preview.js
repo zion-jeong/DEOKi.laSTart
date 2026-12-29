@@ -19,12 +19,24 @@ const PEOPLE = {
   3: { link_id: 3, name: "이말순", relation: "이모", level: "primary", phone: "010-5555-6666", age: 71, now: 245, base: 125 },
 };
 
-/** 확인용 상황. PreviewPanel에서 바꿔요 */
+/**
+ * 확인용 상황. PreviewPanel에서 바꿔요
+ * sensor: 측정기 연결됨 / waiting: 연결했지만 첫 혈당이 아직 안 옴 / manual: 측정기가 없을 때 직접 입력한 기록이 있음
+ */
 export const scene = { role: null, sensor: true, links: true, alert: null };
+
+const sensorSample = (waiting = false) => ({
+  sensor_name: "케어센스 에어",
+  serial_no: "PREVIEW",
+  connected_on: shiftDay(todayKey(), waiting ? 0 : -10),
+  wear_days: 15,
+  connected: true,
+  last_received_at: waiting ? null : iso(OPENED - 2 * MIN),
+});
 
 let memory;
 export function resetPreview(change) {
-  Object.assign(scene, change);
+  Object.assign(scene, { waiting: false, manual: true }, change);
   memory = {
     name: scene.role === "guardian" ? "김민수" : "김영희",
     code: "482019",
@@ -51,16 +63,7 @@ export function resetPreview(change) {
     alertSettings: { mute: false, volume: 1, night_off: false },
     careAlerts: { mine: { glucose: true, hospital: true, missed: true }, senior: { schedule: true, measure: false } },
     robot: scene.sensor ? { connected: true, battery: 82, volume: 60 } : null,
-    sensor: scene.sensor
-      ? {
-          sensor_name: "케어센스 에어",
-          serial_no: "PREVIEW",
-          connected_on: shiftDay(todayKey(), -10),
-          wear_days: 15,
-          connected: true,
-          last_received_at: iso(OPENED - 2 * MIN),
-        }
-      : null,
+    sensor: scene.sensor ? sensorSample(scene.waiting) : null,
     health: {
       gender: "female",
       height_cm: 158,
@@ -175,12 +178,12 @@ function readings(person, query) {
   const limit = Number(query.get("limit") ?? 288);
   const own = person.link_id === 1;
   const list = [];
-  if (scene.sensor || !own) {
+  if ((scene.sensor && !scene.waiting) || !own) {
     const step = 5 * MIN;
     for (let t = OPENED - Math.ceil(Math.max(0, OPENED - end + 1) / step) * step; t >= start && list.length <= limit; t -= step) {
       if (t < end) list.push({ value_mg_dl: valueAt(person, t), measured_at: iso(t), reading_source: "cgm", glucose_level: "ok" });
     }
-  } else if (scene.links) {
+  } else if (!scene.sensor && scene.links && scene.manual) {
     for (let day = todayKey(); Date.parse(day) > start - DAY; day = shiftDay(day, -1)) {
       for (const hour of [21, 18.5, 14, 11.5, 7.5]) {
         const t = Date.parse(day) - KST + hour * HOUR;
@@ -327,8 +330,8 @@ const ROUTES = [
           ...s,
           readings: readings(PEOPLE[s.link_id], new URLSearchParams()).readings.filter((r) => dateKeyOf(r.measured_at) === todayKey()),
           schedules: schedules(todayKey(), shiftDay(todayKey(), 6)).schedules,
-          robot_connected: s.link_id !== 3,
-          sensor_connected: true,
+          robot_connected: s.link_id === 1 ? Boolean(memory.robot) : s.link_id !== 3,
+          sensor_connected: s.link_id !== 1 || scene.sensor,
         })),
     }),
   ],
@@ -384,7 +387,7 @@ const ROUTES = [
       return {};
     },
   ],
-  ["GET", "/api(?:/care/(\\d+))?/cgm/sensor/", () => memory.sensor],
+  ["GET", "/api(?:/care/(\\d+))?/cgm/sensor/", ({ args: [id = 1] }) => (id === 1 ? memory.sensor : sensorSample())],
   ["POST", "/api/cgm/sensor/", () => (resetPreview({ sensor: true }), memory.sensor)],
   ["PATCH", "/api(?:/care/(\\d+))?/cgm/sensor/", ({ body }) => (memory.sensor = { ...memory.sensor, ...body })],
   ["GET", "/api(?:/care/(\\d+))?/robot/", () => memory.robot],

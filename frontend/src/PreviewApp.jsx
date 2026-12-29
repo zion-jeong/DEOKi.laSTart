@@ -15,6 +15,8 @@ const SCENES = [
     items: [
       ["처음 화면", { role: "senior", sensor: true, links: true, alert: null }, "/home"],
       ["측정기 없이 직접 입력", { role: "senior", sensor: false, links: true, alert: null }, "/home"],
+      ["측정기 연결 전 보고서", { role: "senior", sensor: false, links: true, alert: null, manual: false }, "/report/target"],
+      ["측정기 연결 직후 (대기 중)", { role: "senior", sensor: true, links: true, alert: null, waiting: true }, "/report/target"],
       ["처음 쓰는 사용자", { role: "senior", sensor: false, links: false, alert: null }, "/home"],
       ["넘어짐 감지 창", { role: "senior", sensor: true, links: true, alert: "fall" }, "/home"],
       ["저혈당 창", { role: "senior", sensor: true, links: true, alert: "low" }, "/home"],
@@ -24,6 +26,8 @@ const SCENES = [
     title: "보호자",
     items: [
       ["홈", { role: "guardian", sensor: true, links: true, alert: null }, "/g/home"],
+      ["측정기 연결 안 됨", { role: "guardian", sensor: false, links: true, alert: null, manual: false }, "/g/home"],
+      ["측정기 연결 안 됨 (보고서)", { role: "guardian", sensor: false, links: true, alert: null, manual: false }, "/g/report/target"],
       ["넘어짐 알림 받음", { role: "guardian", sensor: true, links: true, alert: "fall" }, "/g/home"],
       ["SOS 알림 받음", { role: "guardian", sensor: true, links: true, alert: "sos" }, "/g/emergency/102"],
       ["다른 보호자가 119 신고함", { role: "guardian", sensor: true, links: true, alert: "sos119" }, "/g/emergency/102"],

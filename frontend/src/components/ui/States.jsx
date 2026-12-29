@@ -15,7 +15,7 @@ export function LoadingScreen() {
   );
 }
 
-function Dots() {
+export function Dots() {
   return (
     <span className="flex gap-sm" aria-hidden>
       {[0, 1, 2].map((i) => (

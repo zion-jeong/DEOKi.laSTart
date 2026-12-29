@@ -1,13 +1,15 @@
-import { Check, ChevronDown, ChevronUp, Nfc, Volume2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { fetchReadings } from "../../api/glucose.js";
 import { fetchSchedules, markDone } from "../../api/schedules.js";
+import { fetchSensor } from "../../api/sensor.js";
 import { formatDateTime } from "../../components/charts/format.js";
 import { DeokiFace } from "../../components/ui/Art.jsx";
 import Notice from "../../components/ui/Notice.jsx";
 import { Page } from "../../components/ui/Screen.jsx";
+import { SensorButton, SensorConnectCard, SensorWaiting } from "../../components/ui/SensorConnect.jsx";
 import { Loading, LoadState } from "../../components/ui/States.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useLoad } from "../../hooks/useLoad.js";
@@ -18,6 +20,7 @@ import { pickTasks, sortTasks } from "./tasks.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE_MS = 15 * 60 * 1000; // 이보다 오래된 값이면 언제 잰 건지 함께 보여줘요
 const loadReadings = () => fetchReadings();
+const loadSensor = () => fetchSensor();
 const loadTasks = () => fetchSchedules(todayKey(), todayKey());
 
 /*
@@ -27,6 +30,7 @@ const loadTasks = () => fetchSchedules(todayKey(), todayKey());
 export default function SeniorHome() {
   const { user } = useAuth();
   const readings = useLoad(loadReadings);
+  const sensor = useLoad(loadSensor);
   const tasks = useLoad(loadTasks);
   const [now, setNow] = useState(() => new Date());
 
@@ -44,13 +48,13 @@ export default function SeniorHome() {
   const next = list.find((t) => t.state === "now" || t.state === "later")?.title;
 
   return (
-    <Page title={`안녕하세요, ${user.name || user.username}님`} tab="senior" gap="gap-md">
-      {readings.loading || tasks.loading ? (
+    <Page title={`안녕하세요, ${user.name || user.username}님`} left={<SensorButton />} tab="senior" gap="gap-md">
+      {readings.loading || sensor.loading || tasks.loading ? (
         <Loading />
       ) : (
         <>
           <LoadState state={readings}>
-            {(data) => <Glucose readings={data.readings} now={now} next={next} />}
+            {(data) => <Glucose readings={data.readings} now={now} next={next} connected={Boolean(sensor.data)} />}
           </LoadState>
           <section className="mt-lg flex flex-col gap-md">
             <div className="flex items-center justify-between px-xs">
@@ -69,7 +73,7 @@ export default function SeniorHome() {
   );
 }
 
-function Glucose({ readings, now, next }) {
+function Glucose({ readings, now, next, connected }) {
   const latest = readings.find((r) => r.value_mg_dl !== null);
   const age = latest ? now - new Date(latest.measured_at) : Infinity;
 
@@ -77,16 +81,10 @@ function Glucose({ readings, now, next }) {
     return (
       <>
         <h2 className="px-xs text-title1 font-bold text-ink-disabled">혈당 상태</h2>
-        <Link
-          to="/settings/devices/connect"
-          className="flex min-h-[130px] flex-col items-center justify-center gap-sm rounded-2xl border-2 border-dashed border-line-strong bg-subtle p-lg text-center active:bg-fill"
-        >
-          <span className="flex size-[52px] items-center justify-center rounded-full bg-brand text-white">
-            <Nfc size={28} aria-hidden />
-          </span>
-          <span className="text-title1 font-bold text-brand-dark">눌러서 혈당측정기 연결하기</span>
-        </Link>
-        <DeokiSays text={"측정기를 연결하면\n혈당을 바로 알려 드릴게요."} />
+        {connected ? <SensorWaiting /> : <SensorConnectCard />}
+        <DeokiSays
+          text={connected ? "측정기에서 혈당이 오면\n바로 알려 드릴게요." : "측정기를 연결하면\n혈당을 바로 알려 드릴게요."}
+        />
       </>
     );
   }

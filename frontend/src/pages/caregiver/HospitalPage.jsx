@@ -79,7 +79,7 @@ export default function HospitalPage() {
           <p className="text-body font-bold text-ink">
             {shortDay(range.start)} ~ {shortDay(range.end)}
           </p>
-          <LoadState state={state}>{() => (report ? <Summary report={report} /> : <NoReadings guardian />)}</LoadState>
+          <LoadState state={state}>{() => (report ? <Summary report={report} /> : <NoReadings />)}</LoadState>
         </>
       )}
       {/* 인쇄할 때는 이 종이만 나와요 (index.css의 @media print) */}

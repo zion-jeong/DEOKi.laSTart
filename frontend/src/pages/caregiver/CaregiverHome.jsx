@@ -11,6 +11,7 @@ import Button from "../../components/ui/Button.jsx";
 import { statusDot } from "../../components/ui/list.jsx";
 import { Page } from "../../components/ui/Screen.jsx";
 import { DeokiFace } from "../../components/ui/Art.jsx";
+import { SensorOff } from "../../components/ui/SensorConnect.jsx";
 import { LoadState } from "../../components/ui/States.jsx";
 import { isEmergency } from "../../hooks/useAlertWatch.js";
 import { useAuth } from "../../hooks/useAuth.js";
@@ -180,6 +181,7 @@ function SeniorCard({ senior, alert, now, onCall }) {
           </button>
         )}
       </div>
+      {!last && senior.sensor_connected === false && <SensorOff name={senior.name} />}
       {last && (
         <>
           <p className="flex items-baseline gap-xs">

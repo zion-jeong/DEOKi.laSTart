@@ -56,7 +56,7 @@ function Day({ readings, date, isToday, guardian }) {
   const [hours, setHours] = useState(6);
   const [away, setAway] = useState(false);
   const [backKey, setBackKey] = useState(0);
-  if (points.length === 0) return <NoReadings guardian={guardian} />;
+  if (points.length === 0) return <NoReadings />;
 
   const manual = readings.every((r) => r.reading_source === "manual");
   const values = points.map((p) => p.value);

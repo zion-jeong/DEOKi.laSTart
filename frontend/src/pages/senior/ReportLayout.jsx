@@ -1,13 +1,16 @@
-import { Check, ChevronDown, Droplet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { fetchSensor } from "../../api/sensor.js";
 import { useEscape } from "../../components/ui/BottomSheet.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { REPORT_TYPES } from "../../components/ui/menus.js";
 import { Page } from "../../components/ui/Screen.jsx";
-import { InfoLine, LoadState } from "../../components/ui/States.jsx";
+import { GlucoseEmpty, SensorButton, SensorConnectCard, SensorOff, SensorWaiting } from "../../components/ui/SensorConnect.jsx";
+import { InfoLine, Loading, LoadState } from "../../components/ui/States.jsx";
 import { useSubject } from "../../hooks/useCare.js";
+import { useLoad } from "../../hooks/useLoad.js";
 import { useReportReadings } from "../../hooks/useReportReadings.js";
 import { PersonButton } from "../caregiver/PersonSheet.jsx";
 import DateBar from "./DateBar.jsx";
@@ -15,14 +18,14 @@ import { formatPeriod, PERIODS } from "./reportPeriod.js";
 
 /*
  * 보고서 화면 틀. 사용자(/report/…)와 보호자(/g/report/…)가 같이 써요.
- * 상단바 제목을 누르면 보고서 종류가 펼쳐지고, 보호자는 왼쪽 동그라미로 볼 사람을 바꿔요.
+ * 상단바 제목을 누르면 보고서 종류가 펼쳐지고, 왼쪽은 사용자면 측정기 연결, 보호자면 볼 사람 바꾸기예요.
  */
 export function ReportPage({ current, sub, children }) {
   const { guardian } = useSubject();
   return (
     <Page
       title={<ReportPicker current={current} base={guardian ? "/g/report" : "/report"} />}
-      left={guardian && <PersonButton />}
+      left={guardian ? <PersonButton /> : <SensorButton />}
       tab={guardian ? "guardian" : "senior"}
       sub={sub}
       className="pt-md!"
@@ -49,7 +52,7 @@ export default function ReportLayout({ current, compute, render }) {
       <LoadState state={state}>
         {() =>
           stats === null ? (
-            <NoReadings guardian={guardian} />
+            <NoReadings />
           ) : (
             <>
               {render(stats, { days, guardian })}
@@ -138,22 +141,24 @@ function ReportPicker({ current, base }) {
   );
 }
 
-/** 기록이 하나도 없을 때 */
-export function NoReadings({ guardian = false }) {
+/**
+ * 보여줄 기록이 없을 때. 측정기 상태에 따라 달라요.
+ * 연결 안 됨: 사용자는 연결하기 · 직접 입력, 보호자는 안내만 / 연결 직후: 대기 중 / 그 밖: 기록 없음
+ */
+export function NoReadings() {
+  const { guardian, linkId, senior } = useSubject();
   const navigate = useNavigate();
+  const sensor = useLoad(useCallback(() => fetchSensor(linkId), [linkId]));
+
+  if (sensor.loading) return <Loading />;
+  // 측정기 정보를 못 받았으면 연결됐는지 알 수 없으니 기록이 없다고만 해요
+  if (sensor.error || sensor.data?.last_received_at) return <GlucoseEmpty title="혈당 기록이 없어요" />;
+  if (sensor.data) return <SensorWaiting />;
+  if (guardian) return <SensorOff name={senior.name} />;
   return (
-    <section className="flex flex-col items-center gap-md pt-3xl text-center">
-      <span className="flex size-[64px] items-center justify-center rounded-full bg-brand-subtle text-brand-dark">
-        <Droplet size={30} aria-hidden />
-      </span>
-      <p className="text-title2 font-bold text-brand-dark">혈당 기록이 없어요</p>
-      {guardian ? (
-        <p className="text-body text-muted">측정기를 연결하거나 직접 입력하면 여기에 보여요</p>
-      ) : (
-        <Button className="mt-md max-w-[260px]" onClick={() => navigate("/settings/devices/connect")}>
-          혈당측정기 연결하기
-        </Button>
-      )}
+    <section className="flex flex-1 flex-col justify-center gap-md">
+      <SensorConnectCard />
+      <Button onClick={() => navigate("/my/glucose/new")}>혈당 직접 입력</Button>
     </section>
   );
 }
