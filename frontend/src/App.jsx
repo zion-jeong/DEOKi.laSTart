@@ -1,4 +1,5 @@
-import { Navigate, Outlet, Route, Routes, useOutletContext } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useOutletContext } from "react-router-dom";
 
 import AppLayout from "./components/ui/AppLayout.jsx";
 import Button from "./components/ui/Button.jsx";
@@ -117,6 +118,12 @@ const ACCOUNT = (
 export default function App() {
   const { status, error, check } = useAuth();
   const dim = useApplyDisplay();
+  const { pathname } = useLocation();
+
+  // 새 화면이 그려지기 전에 맨 위로 올려요. 그린 뒤에 올리면 화면이 한 번 튀어요
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   if (status === "loading") return <LoadingScreen />;
   if (status === "error") {

@@ -11,7 +11,7 @@ export default function TextField({
   required = false,
   optional = false, // 이름표 옆에 (선택)
   icon: Icon, // 오른쪽 아이콘 (달력 · 시계)
-  hint = null, // { tone: 'ok' | 'error' | 'info', text }
+  hint = null, // { tone: 'ok' | 'error' | 'info', text(없으면 테두리만) }
   clearable = false,
   onClear,
   className = "",
@@ -54,7 +54,7 @@ export default function TextField({
         )}
         {Icon && <Icon size={24} className="ml-sm shrink-0 text-muted" aria-hidden />}
       </div>
-      {hint && <p className={`text-caption ${hintColor}`}>{hint.text}</p>}
+      {hint?.text && <p className={`text-caption ${hintColor}`}>{hint.text}</p>}
     </div>
   );
 }

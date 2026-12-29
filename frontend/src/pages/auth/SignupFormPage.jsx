@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { checkUsername } from "../../api/auth.js";
 import Button from "../../components/ui/Button.jsx";
-import { Segmented, Steps } from "../../components/ui/controls.jsx";
+import { Steps } from "../../components/ui/controls.jsx";
 import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
@@ -32,7 +32,7 @@ function useUsernameAvailable(username) {
 
 /*
  * Figma: COM_회원가입 2 사용자 정보 입력 (사용자 · 보호자)
- * 이름 → 아이디 → 비밀번호 → 휴대폰 → 이메일(선택) → 성별. 나이는 사용자만 건강 정보에서 골라요.
+ * 이름 → 아이디 → 비밀번호 → 휴대폰 → 이메일(선택). 성별과 나이는 사용자만 건강 정보에서 골라요.
  * [가입하기]를 누르면 빠진 칸을 알려 주고, 다 맞으면 약관 동의 창이 떠요. 모두 동의해야 서버로 보내요.
  */
 export default function SignupFormPage({ role }) {
@@ -40,7 +40,7 @@ export default function SignupFormPage({ role }) {
   const { signup } = useAuth();
   const navigate = useNavigate();
   const form = useRef(null);
-  const [f, setF] = useState({ id: "", pw: "", pw2: "", name: "", gender: "", phone: "", email: "" });
+  const [f, setF] = useState({ id: "", pw: "", pw2: "", name: "", phone: "", email: "" });
   const [checked, setChecked] = useState(false); // [가입하기]를 눌러 봤는지
   const [consent, setConsent] = useState(false);
   const set = (key, format = (v) => v) => (e) => setF({ ...f, [key]: format(e.target.value) });
@@ -53,7 +53,6 @@ export default function SignupFormPage({ role }) {
     pw2: pw2Hint(f.pw, f.pw2, on),
     phone: on && !PHONE_RULE.test(f.phone) ? { tone: "error", text: "휴대폰 번호를 입력해 주세요" } : null,
     email: emailHint(f.email),
-    gender: on && !f.gender ? { tone: "error", text: "성별을 골라 주세요" } : null,
   });
   const hints = hintsOf(checked);
 
@@ -74,7 +73,6 @@ export default function SignupFormPage({ role }) {
       username: f.id,
       password: f.pw,
       name: f.name.trim(),
-      gender: f.gender,
       phone: f.phone,
       email: f.email.trim(),
       agreed: true,
@@ -149,20 +147,6 @@ export default function SignupFormPage({ role }) {
             onChange={set("email")}
             hint={hints.email}
           />
-          <div className="flex flex-col gap-sm">
-            <p className="text-body font-medium text-ink">
-              성별<span className="text-sos"> *</span>
-            </p>
-            <Segmented
-              value={f.gender}
-              onChange={(gender) => setF({ ...f, gender })}
-              options={[
-                { value: "female", label: "여성" },
-                { value: "male", label: "남성" },
-              ]}
-            />
-            {hints.gender && <p className="text-caption text-sos">{hints.gender.text}</p>}
-          </div>
         </Content>
         <BottomActions>
           <Button type="submit">가입하기</Button>

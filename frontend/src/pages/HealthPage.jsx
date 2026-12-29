@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { fetchHealth, saveHealth } from "../api/profile.js";
+import { DeokiFace } from "../components/ui/Art.jsx";
 import BottomSheet from "../components/ui/BottomSheet.jsx";
 import Button from "../components/ui/Button.jsx";
 import { RadioMark } from "../components/ui/controls.jsx";
@@ -14,12 +15,38 @@ import { range, ValueSheet } from "../components/ui/WheelSheet.jsx";
 import { useSubject } from "../hooks/useCare.js";
 import { useLoad } from "../hooks/useLoad.js";
 
+// tips: 저장한 뒤 화면에 나오는 생활 안내. 진단 · 처방처럼 읽히는 말은 쓰지 않아요
 export const DIABETES_TYPES = [
-  { value: "type1", label: "1형 당뇨", desc: "몸에서 인슐린이 거의 만들어지지 않는 유형이에요." },
-  { value: "type2", label: "2형 당뇨", desc: "인슐린이 부족하거나 잘 듣지 않아 혈당이 오르는 유형. 가장 흔한 당뇨예요." },
-  { value: "pre", label: "당뇨병 전단계", desc: "혈당이 정상보다 높고 당뇨병 기준보다는 낮은 단계예요." },
-  { value: "other", label: "기타 (임신성 · 약물 등)", desc: "임신이나 약물 등으로 혈당이 높아진 경우예요." },
-  { value: "none", label: "해당 없음", desc: "당뇨 진단 없이 혈당을 함께 살펴봐요." },
+  {
+    value: "type1",
+    label: "1형 당뇨",
+    desc: "몸에서 인슐린이 거의 만들어지지 않는 유형이에요.",
+    tips: ["식사와 인슐린 시간을 거르지 마세요", "저혈당에 대비해 사탕이나 주스를 챙겨 두세요", "아픈 날에는 혈당을 더 자주 확인하세요"],
+  },
+  {
+    value: "type2",
+    label: "2형 당뇨",
+    desc: "인슐린이 부족하거나 잘 듣지 않아 혈당이 오르는 유형. 가장 흔한 당뇨예요.",
+    tips: ["단 음료 대신 물을 드세요", "식사 뒤에 가볍게 걸어 보세요", "약 드시는 시간을 거르지 마세요", "발에 상처가 없는지 매일 살펴보세요"],
+  },
+  {
+    value: "pre",
+    label: "당뇨병 전단계",
+    desc: "혈당이 정상보다 높고 당뇨병 기준보다는 낮은 단계예요.",
+    tips: ["흰쌀밥 대신 잡곡밥과 채소를 골라 보세요", "단 간식과 음료를 줄여 보세요", "매일 조금씩 걸어 보세요", "정기 검진으로 혈당을 확인하세요"],
+  },
+  {
+    value: "other",
+    label: "기타 (임신성 · 약물 등)",
+    desc: "임신이나 약물 등으로 혈당이 높아진 경우예요.",
+    tips: ["새로 먹는 약이 있으면 의사에게 알려 주세요", "식사를 거르지 말고 제때 드세요", "혈당을 자주 확인하고 기록해 두세요"],
+  },
+  {
+    value: "none",
+    label: "해당 없음",
+    desc: "당뇨 진단 없이 혈당을 함께 살펴봐요.",
+    tips: ["단 음식과 음료는 적당히 드세요", "매일 조금씩 걸어 보세요", "정기 검진으로 혈당을 확인하세요"],
+  },
 ];
 
 const EMPTY = {
@@ -49,7 +76,7 @@ const LIMITS = [
 ];
 
 /*
- * 건강 정보 (Figma: 건강 정보 1/2 · 2/2 · 설문 결과)
+ * 건강 정보 (Figma: 건강 정보 1/2 · 2/2 · 저장한 뒤 안내)
  * 사용자 가입 직후와, 주보호자가 돌봄 탭에서 수정할 때 같이 써요.
  */
 export default function HealthPage() {
@@ -247,29 +274,30 @@ function LimitSheet({ form, onClose, onDone }) {
   );
 }
 
+/** 저장한 뒤: 덕이 얼굴 + 당뇨 종류 · 설명 → 종류별로 조심할 것 */
 function Result({ type, onDone }) {
   const picked = DIABETES_TYPES.find((t) => t.value === type);
   return (
     <Page title="건강 정보" actions={<Button onClick={onDone}>확인</Button>}>
-      <section className="flex flex-col gap-xs rounded-2xl bg-brand-soft p-lg">
-        <p className="text-caption font-medium text-brand-dark">설문 결과</p>
-        <h2 className="text-title1 font-bold text-ink">{picked.label}</h2>
-        <p className="text-body text-ink">{picked.desc}</p>
+      <section className="flex items-center gap-lg rounded-2xl bg-brand-soft p-lg">
+        <DeokiFace size={64} />
+        <div className="flex min-w-0 flex-1 flex-col gap-xs">
+          <h2 className="text-title1 font-bold text-ink">{picked.label}</h2>
+          <p className="text-body text-ink">{picked.desc}</p>
+        </div>
       </section>
       <section className="flex flex-col gap-md rounded-2xl border border-line p-lg">
-        <h2 className="text-title2 font-bold text-ink">덕이가 이렇게 도와드려요</h2>
-        {["약 · 혈당 측정 시간 알림", "혈당이 위험하면 바로 알림", "보호자와 혈당 함께 보기"].map((text) => (
-          <p key={text} className="flex items-center gap-sm text-body text-ink">
-            <Check size={18} className="text-brand-dark" aria-hidden />
-            {text}
-          </p>
-        ))}
+        <h2 className="text-title2 font-bold text-ink">이런 점을 조심하세요</h2>
+        <ul className="flex flex-col gap-md">
+          {picked.tips.map((text) => (
+            <li key={text} className="flex gap-sm text-body text-ink">
+              <Check size={18} className="mt-[4px] shrink-0 text-brand-dark" aria-hidden />
+              <span className="min-w-0">{text}</span>
+            </li>
+          ))}
+        </ul>
       </section>
-      <p className="text-caption text-muted">
-        진단이 아니에요.
-        <br />
-        정확한 내용은 담당 의사와 상의하세요.
-      </p>
+      <p className="text-center text-caption text-muted">정확한 내용은 담당 의사와 상의하세요</p>
     </Page>
   );
 }

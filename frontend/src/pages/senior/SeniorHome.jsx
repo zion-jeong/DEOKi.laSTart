@@ -8,7 +8,7 @@ import { formatDateTime } from "../../components/charts/format.js";
 import { DeokiFace } from "../../components/ui/Art.jsx";
 import Notice from "../../components/ui/Notice.jsx";
 import { Page } from "../../components/ui/Screen.jsx";
-import { LoadState } from "../../components/ui/States.jsx";
+import { Loading, LoadState } from "../../components/ui/States.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { todayKey } from "./dailyReport.js";
@@ -45,20 +45,26 @@ export default function SeniorHome() {
 
   return (
     <Page title={`안녕하세요, ${user.name || user.username}님`} tab="senior" gap="gap-md">
-      <LoadState state={readings}>
-        {(data) => <Glucose readings={data.readings} now={now} next={next} />}
-      </LoadState>
-      <section className="mt-lg flex flex-col gap-md">
-        <div className="flex items-center justify-between px-xs">
-          <h2 className="text-title1 font-bold text-ink">오늘 할 일</h2>
-          {list.length > 0 && (
-            <p className="text-body font-medium text-muted">
-              {list.length}개 중 {list.filter((t) => t.done).length}개 완료
-            </p>
-          )}
-        </div>
-        <LoadState state={tasks}>{() => <Tasks list={list} state={tasks} />}</LoadState>
-      </section>
+      {readings.loading || tasks.loading ? (
+        <Loading />
+      ) : (
+        <>
+          <LoadState state={readings}>
+            {(data) => <Glucose readings={data.readings} now={now} next={next} />}
+          </LoadState>
+          <section className="mt-lg flex flex-col gap-md">
+            <div className="flex items-center justify-between px-xs">
+              <h2 className="text-title1 font-bold text-ink">오늘 할 일</h2>
+              {list.length > 0 && (
+                <p className="text-body font-medium text-muted">
+                  {list.length}개 중 {list.filter((t) => t.done).length}개 완료
+                </p>
+              )}
+            </div>
+            <LoadState state={tasks}>{() => <Tasks list={list} state={tasks} />}</LoadState>
+          </section>
+        </>
+      )}
     </Page>
   );
 }

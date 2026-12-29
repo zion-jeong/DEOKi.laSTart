@@ -8,7 +8,7 @@ import { VolumeSlider } from "../components/ui/controls.jsx";
 import { Connected, Row, Section } from "../components/ui/list.jsx";
 import Notice from "../components/ui/Notice.jsx";
 import { Page } from "../components/ui/Screen.jsx";
-import { InfoLine, LoadState, NotReady } from "../components/ui/States.jsx";
+import { InfoLine, Loading, LoadState, NotReady } from "../components/ui/States.jsx";
 import { useSubject } from "../hooks/useCare.js";
 import { useLoad } from "../hooks/useLoad.js";
 import { Setting } from "./DisplayPage.jsx";
@@ -21,8 +21,17 @@ export default function DevicesPage() {
   const sensor = useLoad(useCallback(() => fetchSensor(linkId), [linkId]));
   const base = guardian ? `/g/care/${linkId}/devices` : "/settings/devices";
 
+  const title = guardian ? "기기 연결" : "기기 연결 관리";
+
+  if (robot.loading || sensor.loading) {
+    return (
+      <Page title={title} back>
+        <Loading />
+      </Page>
+    );
+  }
   return (
-    <Page title={guardian ? "기기 연결" : "기기 연결 관리"} back gap="gap-3xl">
+    <Page title={title} back gap="gap-3xl">
       <Section title="덕이 로봇" icon={<DeokiFace size={18} />}>
         <LoadState state={robot} notReady={<NotReady title="덕이 로봇 준비 중" desc="로봇이 서버와 연결되면 여기에서 볼 수 있어요" />}>
           {(data) => <Robot robot={data} linkId={linkId} guardian={guardian} canEdit={canEdit} />}

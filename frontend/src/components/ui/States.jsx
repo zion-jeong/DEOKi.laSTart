@@ -25,10 +25,10 @@ function Dots() {
   );
 }
 
-/** 화면 안에서 불러오는 중 */
+/** 화면 안에서 불러오는 중. 남은 자리 가운데에 나와요. 한 화면에 하나만 써요 (두 개면 화면이 위아래로 갈라져 보여요) */
 export function Loading({ label = "불러오는 중" }) {
   return (
-    <div className="flex flex-col items-center gap-lg py-[64px]" role="status">
+    <div className="flex flex-1 flex-col items-center justify-center gap-lg py-[64px]" role="status">
       <DeokiFace size={56} className="animate-coin" />
       <p className="text-body font-medium text-brand-dark">{label}</p>
       <Dots />

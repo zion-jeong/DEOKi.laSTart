@@ -22,9 +22,8 @@ export default function AppLayout({ role }) {
   const senior = role === "senior";
   const tabs = (senior ? SENIOR_ROOTS : GUARDIAN_ROOTS).test(pathname);
 
-  // 화면을 옮길 때마다 맨 위로 올리고, 안 읽은 알림 개수를 새로 받아요
+  // 화면을 옮길 때마다 안 읽은 알림 개수를 새로 받아요
   useEffect(() => {
-    window.scrollTo(0, 0);
     refresh();
   }, [pathname, refresh]);
 

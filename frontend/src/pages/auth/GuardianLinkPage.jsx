@@ -9,7 +9,7 @@ import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
 
-const CODE_LENGTH = 10; // 서버가 주는 연결 코드 길이
+const CODE_LENGTH = 6; // 연결 코드 길이. 서버의 LINK_CODE_LENGTH와 같아야 연결돼요
 const RELATIONS = ["딸", "아들", "며느리", "사위", "요양보호사", "기타"].map((v) => ({ value: v, label: v }));
 
 /*

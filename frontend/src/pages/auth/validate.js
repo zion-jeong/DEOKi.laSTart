@@ -36,8 +36,11 @@ export function pwHint(pw, checked) {
   return pwOk(pw) ? null : wrong(`${PW_MIN}글자 이상 입력해 주세요`);
 }
 
-/** 두 비밀번호가 같으면 안내가 없어요 */
-export const pw2Hint = (pw, pw2, checked) => (pw !== pw2 && (pw2 || checked) ? wrong("비밀번호가 일치하지 않습니다.") : null);
+/** 두 비밀번호가 같으면 글 없이 초록 테두리만 보여요 */
+export function pw2Hint(pw, pw2, checked) {
+  if (pw !== pw2) return pw2 || checked ? wrong("비밀번호가 일치하지 않습니다.") : null;
+  return pwOk(pw) ? { tone: "ok" } : null;
+}
 
 export const emailHint = (email) =>
   email?.trim() && !emailOk(email) ? wrong("형식에 맞지 않는 메일 주소입니다. 다시 입력해 주세요.") : null;

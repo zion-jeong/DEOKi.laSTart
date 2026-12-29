@@ -27,7 +27,7 @@ export const verifyIdentity = (username, name, phone) =>
 export const resetPassword = (token, password) =>
   request("/api/auth/password-reset/", { method: "POST", body: { token, password } });
 
-/** 사용자의 보호자연결코드 → { code } (숫자 10자리, 만료 없음) */
+/** 사용자의 보호자연결코드 → { code } (숫자 6자리. 지금 서버는 아직 10자리를 줘요, 만료 없음) */
 export const fetchLinkCode = () => request("/api/links/code/");
 
 /** 연결 코드 재발급 → { code } (이전 코드로는 새 요청 불가. 연결된 보호자 · 대기 요청은 그대로) */

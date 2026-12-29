@@ -27,7 +27,7 @@ export function resetPreview(change) {
   Object.assign(scene, change);
   memory = {
     name: scene.role === "guardian" ? "김민수" : "김영희",
-    code: "4820193756",
+    code: "482019",
     guardians: scene.links
       ? [
           { link_id: 11, name: "김민수", relation: "아들", level: "primary", approved: true },
@@ -275,7 +275,7 @@ const ROUTES = [
   ],
 
   ["GET", "/api/links/code/", () => ({ code: memory.code })],
-  ["POST", "/api/links/code/", () => ({ code: (memory.code = String(1e9 + Math.floor(Math.random() * 9e9))) })],
+  ["POST", "/api/links/code/", () => ({ code: (memory.code = String(1e5 + Math.floor(Math.random() * 9e5))) })],
   ["GET", "/api/links/", () => (scene.role === "senior" ? { guardians: memory.guardians } : { seniors: memory.seniors })],
   [
     "POST",

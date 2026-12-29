@@ -5,7 +5,7 @@ import { reissueLinkCode } from "../../api/auth.js";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import Notice from "./Notice.jsx";
 
-/** "1234567890" → "12345 67890" (읽기 쉽게 반씩) */
+/** "123456" → "123 456" (읽기 쉽게 반씩) */
 const halves = (code) => `${code.slice(0, code.length / 2)} ${code.slice(code.length / 2)}`;
 
 /**
