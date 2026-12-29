@@ -27,10 +27,13 @@ export const verifyIdentity = (username, name, phone) =>
 export const resetPassword = (token, password) =>
   request("/api/auth/password-reset/", { method: "POST", body: { token, password } });
 
-/** 사용자의 보호자연결코드 → { code } (숫자 10자리, 만료 없음) */
+/**
+ * 사용자의 보호자 연결 코드 → { code, expires_in }. 숫자 6자리, expires_in은 남은 초(처음 180)
+ * [서버 준비 필요] 지금 서버는 만료 없는 10자리 { code }만 줘요
+ */
 export const fetchLinkCode = () => request("/api/links/code/");
 
-/** 연결 코드 재발급 → { code } (이전 코드로는 새 요청 불가. 연결된 보호자 · 대기 요청은 그대로) */
+/** 연결 코드 재발급 → { code, expires_in } (이전 코드는 못 써요. 연결된 보호자는 그대로) */
 export const reissueLinkCode = () => request("/api/links/code/", { method: "POST" });
 
 /**
@@ -40,9 +43,9 @@ export const reissueLinkCode = () => request("/api/links/code/", { method: "POST
  */
 export const fetchLinks = () => request("/api/links/");
 
-/** 보호자가 사용자 이름 · 코드 · 관계로 연결을 요청 → { link } (사용자가 승인해야 연결돼요) */
-export const requestLink = (seniorName, code, relation) =>
-  request("/api/links/", { method: "POST", body: { senior_name: seniorName, code, relation } });
+/** 보호자가 코드 · 관계로 연결 → { link } (시간 안의 코드면 approved: true로 바로 연결. 지금 서버는 승인을 기다려요) */
+export const requestLink = (code, relation) =>
+  request("/api/links/", { method: "POST", body: { code, relation } });
 
 /** 사용자가 요청을 승인 → { link } (처음 승인한 보호자가 주보호자) */
 export const approveLink = (linkId) => request(`/api/links/${linkId}/approve/`, { method: "POST" });

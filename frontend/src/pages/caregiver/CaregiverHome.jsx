@@ -1,51 +1,371 @@
-// [백엔드 임시 화면] 12-22 백엔드가 생성한 임시 화면이에요. 기능 확인용이라 디자인은 프론트엔드에서 확인 · 수정해 주세요. (코드 10자리 문구, 승인 대기 상태 추가)
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronRight, MessageSquare, Phone, Siren } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
 
+import { confirmAlert } from "../../api/alerts.js";
+import { KINDS, kindOf } from "../../api/schedules.js";
+import { TARGET } from "../../components/charts/bands.js";
+import { formatTime } from "../../components/charts/format.js";
+import BottomSheet, { SheetClose } from "../../components/ui/BottomSheet.jsx";
 import Button from "../../components/ui/Button.jsx";
+import { statusDot } from "../../components/ui/list.jsx";
+import { Page } from "../../components/ui/Screen.jsx";
+import { DeokiFace } from "../../components/ui/Art.jsx";
+import { SensorOff } from "../../components/ui/SensorConnect.jsx";
+import { LoadState } from "../../components/ui/States.jsx";
+import { isEmergency } from "../../hooks/useAlertWatch.js";
 import { useAuth } from "../../hooks/useAuth.js";
+import { useCare } from "../../hooks/useCare.js";
+import { dailyPoints, dayRange, minuteOfDay, readingsOfDay, shiftDay, todayKey } from "../senior/dailyReport.js";
+import { TEXT, trendOf } from "../senior/glucoseText.js";
+import { call119 } from "./call119.js";
+import { alertOf, careLine, careStatus, emergencyName } from "./care.js";
+
+const RELOAD_MS = 60 * 1000;
 
 /*
- * 보호자 홈 (Figma: GRD_메인 71:410)
- * 연결 전이면 '연결 전 보호자 메인' (Figma에 아직 없는 화면이라 간단한 안내로 대신해요)
- * 연결된 어르신의 혈당 · 알림 · 일정은 서버 API가 생기면 채워요.
+ * 보호자 홈 (Figma: GRD_메인 · 넘어짐 알림 받음 · 연락하기)
+ * 돌보는 분마다 카드 한 장. 옆으로 넘겨 봐요.
  */
 export default function CaregiverHome() {
-  const { user, refresh } = useAuth();
-  const navigate = useNavigate();
-  const senior = user.linked_senior;
+  const care = useCare();
+  const { alerts, reload: reloadAlerts } = useOutletContext();
+  const { reload } = care;
+  const [calling, setCalling] = useState(null);
+  const [shown, setShown] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const urgent = alerts.find(isEmergency);
 
-  // 사용자가 그사이 승인했을 수 있어 들어올 때마다 연결 상태를 새로 받아요
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      reload();
+    }, RELOAD_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
+
+  // 가장 왼쪽에 보이는 카드가 몇 번째인지
+  const onScroll = (e) => {
+    const { scrollLeft, scrollWidth, clientWidth } = e.currentTarget;
+    const end = scrollWidth - clientWidth;
+    if (end > 0) setShown(Math.round((scrollLeft / end) * (care.seniors.length - 1)));
+  };
 
   return (
-    <main className="flex flex-col gap-lg p-lg">
-      {senior ? (
-        <section className="flex flex-col gap-sm rounded-2xl bg-subtle p-xl">
-          <h2 className="text-title2 font-bold">{senior.name}님과 연결됐어요</h2>
-          <p className="text-muted">혈당 · 알림 · 오늘 일정 화면을 준비하고 있어요.</p>
-        </section>
-      ) : user.waiting_count > 0 ? (
+    <Page title={<span className="sr-only">홈</span>} tab="guardian" className="px-0!">
+      {urgent && (
+        <EmergencyBanner alert={urgent} seniors={care.seniors} onCall={setCalling} onConfirmed={reloadAlerts} />
+      )}
+      <LoadState state={care}>
+        {() =>
+          care.seniors.length === 0 ? (
+            <NoSenior />
+          ) : (
+            <>
+              <div className="flex items-baseline justify-between px-lg">
+                <h2 className="text-title1 font-bold text-ink">오늘 한눈에</h2>
+                <p className="text-caption text-muted">돌보는 분 {care.seniors.length}명</p>
+              </div>
+              <div
+                onScroll={onScroll}
+                className="flex snap-x snap-mandatory scroll-px-lg [scrollbar-width:none] gap-md overflow-x-auto px-lg"
+              >
+                {care.seniors.map((s) => (
+                  <div
+                    key={s.link_id}
+                    className={`flex shrink-0 snap-start flex-col gap-md ${care.seniors.length > 1 ? "w-[316px] max-w-[88%]" : "w-full"}`}
+                  >
+                    <SeniorCard
+                      senior={s}
+                      alert={alertOf(alerts, s, care.seniors.length)}
+                      now={now}
+                      onCall={() => setCalling(s)}
+                    />
+                    {s.schedules && <Week senior={s} />}
+                  </div>
+                ))}
+              </div>
+              {care.seniors.length > 1 && (
+                <span className="flex items-center justify-center gap-sm" aria-hidden>
+                  {care.seniors.map((s, i) => (
+                    <span key={s.link_id} className={`rounded-full ${i === shown ? "size-[8px] bg-brand" : "size-[6px] bg-line"}`} />
+                  ))}
+                </span>
+              )}
+            </>
+          )
+        }
+      </LoadState>
+      {calling && <CallSheet person={calling} onClose={() => setCalling(null)} />}
+    </Page>
+  );
+}
+
+function EmergencyBanner({ alert, seniors, onCall, onConfirmed }) {
+  const [error, setError] = useState("");
+  const person = alert.senior ?? (seniors.length === 1 ? seniors[0] : null);
+  const place = [formatTime(alert.sent_at), alert.place, alert.state].filter(Boolean).join(" · ");
+  const confirm = () =>
+    confirmAlert(alert.alert_id).then(onConfirmed, (failure) => setError(failure.message));
+
+  return (
+    <section role="alert" className="-mt-lg flex flex-col gap-md bg-glucose-very-high px-lg py-lg text-white">
+      <Link to={`/g/emergency/${alert.alert_id}`} className="flex items-center gap-md">
+        <Siren size={28} className="shrink-0" aria-hidden />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-title1 font-bold">{alert.message}</span>
+          <span className="text-body">{place}</span>
+        </span>
+        <ChevronRight size={22} aria-hidden />
+      </Link>
+      <div className="flex gap-sm">
+        {person?.phone && (
+          <button
+            type="button"
+            onClick={() => onCall(person)}
+            className="min-h-[48px] flex-1 cursor-pointer rounded-xl bg-page text-title2 font-bold text-sos active:bg-sos-subtle"
+          >
+            전화하기
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setError(call119(alert.event_id))}
+          className="min-h-[48px] flex-1 cursor-pointer rounded-xl border-2 border-white bg-sos text-title2 font-bold active:bg-sos-pressed"
+        >
+          119 신고
+        </button>
+      </div>
+      <button type="button" onClick={confirm} className="min-h-[32px] cursor-pointer self-start text-body font-medium underline underline-offset-4">
+        확인했어요 · 알림 끄기
+      </button>
+      {error && <p className="text-body">{error}</p>}
+    </section>
+  );
+}
+
+const TREND = { up: [ArrowUp, "오르는 중"], down: [ArrowDown, "내려가는 중"], flat: [ArrowRight, "그대로"] };
+
+function SeniorCard({ senior, alert, now, onCall }) {
+  const { pick } = useCare();
+  const { status, last } = careStatus(senior, alert);
+  const glucose = careStatus(senior).status;
+  const [Trend, trendLabel] = TREND[trendOf(senior.readings ?? [])] ?? [];
+
+  return (
+    <section
+      aria-label={`${senior.name}님`}
+      className={`flex flex-1 flex-col gap-sm rounded-2xl p-lg ${alert ? "border-2 border-glucose-very-high" : "border border-line"}`}
+    >
+      <div className="flex min-h-[36px] items-center gap-sm">
+        {/* 글씨가 크거나 화면이 좁으면 상태 문구가 이름 아래로 내려가요 (이름이 잘리지 않게) */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-sm gap-y-xs">
+          <span className="flex max-w-full min-w-0 items-center gap-sm">
+            <span className={`size-[10px] shrink-0 rounded-full ${statusDot(status)}`} aria-hidden />
+            <h3 className="truncate text-title2 font-bold text-ink">{senior.name}님</h3>
+          </span>
+          {alert && (
+            <span className="shrink-0 rounded-full bg-sos-subtle px-sm py-xs text-status text-sos">
+              {emergencyName(alert)} · {formatTime(alert.sent_at)}
+            </span>
+          )}
+        </div>
+        {senior.phone && (
+          <button
+            type="button"
+            aria-label={`${senior.name}님께 연락하기`}
+            onClick={onCall}
+            className={`ml-auto flex size-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full ${alert ? "bg-sos-soft text-sos" : "bg-brand-subtle text-brand"}`}
+          >
+            <Phone size={20} aria-hidden />
+          </button>
+        )}
+      </div>
+      {!last && senior.sensor_connected === false && <SensorOff name={senior.name} />}
+      {last && (
         <>
-          <section className="flex flex-col gap-sm rounded-2xl bg-subtle p-xl">
-            <h2 className="text-title2 font-bold">사용자의 승인을 기다리고 있어요</h2>
-            <p className="text-muted">사용자가 앱에서 승인하면 혈당과 알림을 함께 볼 수 있어요.</p>
-          </section>
-          <Button variant="secondary" onClick={() => navigate("/g/settings/link")}>
-            요청 확인하기
-          </Button>
-        </>
-      ) : (
-        <>
-          <section className="flex flex-col gap-sm rounded-2xl bg-subtle p-xl">
-            <h2 className="text-title2 font-bold">아직 사용자와 연결되지 않았어요</h2>
-            <p className="text-muted">사용자 이름과 사용자 앱에 나온 숫자 10자리를 입력해 연결을 요청해요.</p>
-          </section>
-          <Button onClick={() => navigate("/link")}>사용자 연결하기</Button>
+          <p className="flex items-baseline gap-xs">
+            <span className={`text-value ${TEXT[glucose]}`}>{last.value}</span>
+            <span className="text-body text-muted">mg/dL</span>
+            {Trend && <Trend size={24} strokeWidth={2.5} className={`self-center ${TEXT[glucose]}`} aria-label={trendLabel} />}
+          </p>
+          <MiniChart readings={senior.readings} status={glucose} now={now} />
+          <Link
+            to="/g/report/daily"
+            onClick={() => pick(senior.link_id)}
+            className="flex min-h-[32px] items-center self-start text-sub font-medium text-brand-dark"
+          >
+            자세히 보기 <ChevronRight size={16} aria-hidden />
+          </Link>
         </>
       )}
-    </main>
+      <p className="mt-auto flex items-center gap-md px-xs text-body font-medium text-ink">
+        <DeokiFace size={26} />
+        <span className="min-w-0">{careLine(senior, alert)}</span>
+      </p>
+    </section>
+  );
+}
+
+const LINE = { ok: "var(--color-ok)", warn: "var(--color-glucose-high)", danger: "var(--color-glucose-very-high)" };
+const HOUR = 60 * 60 * 1000;
+const [TOP, BOTTOM] = [300, 40];
+const yOf = (value) => ((TOP - Math.min(TOP, Math.max(BOTTOM, value))) / (TOP - BOTTOM)) * 100;
+
+/** 오늘 아침부터 지금까지 작은 선 그래프 */
+function MiniChart({ readings, status, now }) {
+  const { points, from, to } = useMemo(() => {
+    const today = dailyPoints(readingsOfDay(readings, todayKey()));
+    const midnight = dayRange(todayKey()).start.getTime();
+    const start = now - midnight > 7 * HOUR ? midnight + 6 * HOUR : midnight;
+    return { points: today.filter((p) => new Date(p.at).getTime() >= start), from: start, to: now };
+  }, [readings, now]);
+  const xy = points.map((p) => [((new Date(p.at).getTime() - from) / (to - from)) * 100, yOf(p.value)]);
+  const end = xy.at(-1);
+
+  return (
+    <figure>
+      <div className="relative h-[80px]" aria-hidden>
+        <span
+          className="absolute inset-x-0 rounded-sm bg-ok-subtle"
+          style={{ top: `${yOf(TARGET[1])}%`, height: `${yOf(TARGET[0]) - yOf(TARGET[1])}%` }}
+        />
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+          <polyline
+            points={xy.map((p) => p.join(",")).join(" ")}
+            fill="none"
+            stroke={LINE[status]}
+            strokeWidth="2"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {end && (
+          <span
+            className="absolute size-[6px] -translate-1/2 rounded-full"
+            style={{ left: `${end[0]}%`, top: `${end[1]}%`, background: LINE[status] }}
+          />
+        )}
+      </div>
+      <figcaption className="mt-xs flex justify-between text-[12px] text-muted">
+        <span>{minuteOfDay(from) === 0 ? "밤 12시" : "오전 6시"}</span>
+        <span>연한 초록 = 목표 범위</span>
+        <span>지금</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 오늘부터 7일 일정과 다음 할 일 */
+function Week({ senior }) {
+  const today = todayKey();
+  const now = minuteOfDay(new Date());
+  const days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i));
+  const next = senior.schedules.filter((s) => {
+    const [h, m] = s.time.split(":").map(Number);
+    return s.date === today && !s.done && h * 60 + m >= now;
+  });
+
+  return (
+    <Link
+      to={`/g/care/${senior.link_id}/calendar`}
+      aria-label={`${senior.name}님 이번 주 일정`}
+      className="flex flex-col gap-sm rounded-2xl bg-fill p-md"
+    >
+      <span className="flex justify-between">
+        {days.map((key) => {
+          const kinds = KINDS.filter((k) => senior.schedules.some((s) => s.date === key && s.kind === k.value)).slice(0, 3);
+          return (
+            <span
+              key={key}
+              className={`flex min-h-[61px] w-[40px] flex-col items-center rounded-lg pt-xs ${key === today ? "bg-brand-subtle font-bold text-brand-dark" : "text-ink"}`}
+            >
+              <span className="text-[12px]">{WEEKDAYS[new Date(key).getUTCDay()]}</span>
+              <span className="text-body font-medium">{Number(key.slice(8))}</span>
+              <span className="mt-xs flex flex-col gap-[2px]">
+                {kinds.map((k) => (
+                  <span key={k.value} className={`h-[4px] w-[20px] rounded-full ${k.dot}`} />
+                ))}
+              </span>
+            </span>
+          );
+        })}
+      </span>
+      <span className="flex min-h-[34px] items-center gap-sm rounded-lg bg-subtle px-md py-xs text-body">
+        {next.length === 0 ? (
+          <span className="text-caption text-muted">오늘 남은 일정 없음</span>
+        ) : (
+          <>
+            <span className="shrink-0 text-caption font-bold text-brand-dark">다음</span>
+            <span className="min-w-0 truncate font-medium text-ink">
+              <b>{next[0].time}</b> {next[0].title || kindOf(next[0].kind).label}
+            </span>
+            {next[1] && (
+              <span className="ml-auto max-w-[40%] shrink-0 truncate text-caption text-muted">
+                {next[1].time} {next[1].title}
+              </span>
+            )}
+          </>
+        )}
+      </span>
+    </Link>
+  );
+}
+
+/** 전화 · 문자 고르기 */
+function CallSheet({ person, onClose }) {
+  const number = person.phone.replace(/\D/g, "");
+  const ways = [
+    { href: `tel:${number}`, icon: Phone, title: "전화하기", desc: "휴대폰으로 전화걸기", main: true },
+    { href: `sms:${number}`, icon: MessageSquare, title: "문자 보내기", desc: "짧은 안부나 확인 문자를 보내기" },
+  ];
+  return (
+    <BottomSheet onClose={onClose} label={`${person.name}님께 연락하기`}>
+      <h2 className="text-title1 font-bold text-ink">{person.name}님께 연락하기</h2>
+      <p className="mb-md text-body text-muted">{person.phone}</p>
+      <div className="flex flex-col gap-md">
+        {ways.map(({ href, icon: Icon, title, desc, main }) => (
+          <a
+            key={title}
+            href={href}
+            className={`flex min-h-[72px] items-center gap-lg rounded-xl px-lg ${main ? "bg-brand-subtle text-brand-dark" : "bg-subtle text-ink"}`}
+          >
+            <span className={`flex size-[44px] shrink-0 items-center justify-center rounded-full ${main ? "bg-brand text-white" : "bg-page"}`}>
+              <Icon size={22} aria-hidden />
+            </span>
+            <span className="flex flex-col">
+              <span className="text-title2 font-bold">{title}</span>
+              <span className="text-caption text-muted">{desc}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+      <SheetClose onClick={onClose} />
+    </BottomSheet>
+  );
+}
+
+/** 연결된 분이 없을 때 (연결 전 · 승인 기다리는 중) */
+export function NoSenior() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const waiting = user.waiting_count > 0;
+  return (
+    <section className="mx-lg flex flex-col items-center gap-md rounded-2xl bg-subtle px-xl py-3xl text-center">
+      <DeokiFace size={72} />
+      <h2 className="text-title1 font-bold text-ink">{waiting ? "승인을 기다리고 있어요" : "아직 연결된 분이 없어요"}</h2>
+      <p className="text-body text-muted">
+        {waiting ? "사용자가 앱에서 승인하면 여기에 보여요" : "사용자 앱에 나온 연결 코드로 연결해요"}
+      </p>
+      <Button
+        className="mt-md"
+        variant={waiting ? "secondary" : "primary"}
+        onClick={() => navigate(waiting ? "/g/care/people" : "/link")}
+      >
+        {waiting ? "요청 확인하기" : "돌보는 분 연결하기"}
+      </Button>
+    </section>
   );
 }

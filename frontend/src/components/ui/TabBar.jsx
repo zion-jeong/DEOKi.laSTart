@@ -1,18 +1,16 @@
-import { useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 
-/*
- * Figma: TabBar/사용자 (3:145)
- * 사용자 5칸: 홈 · 보고서 · SOS(가운데 빨간 버튼) · 마이 · 설정
- * 보호자 4칸: SOS 없음
- * SOS: 3초 길게 누르면 바로 전송 (테두리가 차올라요), 짧게 누르면 큰 SOS 버튼 화면으로
- */
-const HOLD_MS = 3000;
+import { useHold } from "../../hooks/useHold.js";
+import { CAREGIVER_TABS, SENIOR_TABS } from "./menus.js";
 
-export default function TabBar({ tabs }) {
+/*
+ * 사용자 탭 (Figma: TabBar/쉬운). 글자만 크게, 가운데 빨간 응급 신고 버튼
+ * 응급 신고: 3초 길게 누르면 바로 전송 (테두리가 차올라요), 짧게 누르면 큰 버튼 화면으로
+ */
+export function SeniorTabBar() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-[84px] w-full max-w-[448px] items-start border-t border-line bg-page pt-sm">
-      {tabs.map((t) =>
+    <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-[100px] w-full max-w-[448px] items-start gap-xs border-t border-line bg-page px-[2px] pt-md">
+      {SENIOR_TABS.map((t) =>
         t.sos ? (
           <SosTab key="sos" />
         ) : (
@@ -20,10 +18,11 @@ export default function TabBar({ tabs }) {
             key={t.to}
             to={t.to}
             className={({ isActive }) =>
-              `flex h-[64px] flex-1 flex-col items-center justify-center gap-xs text-tab font-medium ${isActive ? "text-brand" : "text-muted"}`
+              `flex h-[60px] min-w-0 flex-1 items-center justify-center rounded-xl text-[min(1rem,4.1vw,17px)] font-bold whitespace-nowrap ${
+                isActive ? "bg-brand-soft text-brand-dark" : "text-ink"
+              }`
             }
           >
-            <t.icon size={24} strokeWidth={2} aria-hidden />
             {t.label}
           </NavLink>
         ),
@@ -32,55 +31,50 @@ export default function TabBar({ tabs }) {
   );
 }
 
+/** 보호자 탭 4칸 */
+export function GuardianTabBar() {
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-[84px] w-full max-w-[448px] items-start border-t border-line bg-page pt-sm">
+      {CAREGIVER_TABS.map((t) => (
+        <NavLink
+          key={t.to}
+          to={t.to}
+          className={({ isActive }) =>
+            `flex h-[64px] flex-1 flex-col items-center justify-center gap-xs text-tab font-medium ${isActive ? "text-brand-dark" : "text-muted"}`
+          }
+        >
+          <t.icon size={24} aria-hidden />
+          {t.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 function SosTab() {
   const navigate = useNavigate();
-  const [progress, setProgress] = useState(0);
-  const timer = useRef(null);
-  const start = useRef(0);
-
-  const begin = (e) => {
-    e.preventDefault();
-    start.current = performance.now();
-    const tick = () => {
-      const p = Math.min((performance.now() - start.current) / HOLD_MS, 1);
-      setProgress(p);
-      if (p >= 1) {
-        timer.current = null;
-        navigator.vibrate?.(200);
-        setProgress(0);
-        navigate("/sos", { state: { send: true } }); // SOS 화면이 서버로 보내요
-        return;
-      }
-      timer.current = requestAnimationFrame(tick);
-    };
-    timer.current = requestAnimationFrame(tick);
-  };
-
-  const end = () => {
-    if (!timer.current) return;
-    cancelAnimationFrame(timer.current);
-    timer.current = null;
-    const held = performance.now() - start.current;
-    setProgress(0);
-    if (held < 500) navigate("/sos"); // 짧게 누름 → SOS 버튼 화면
-  };
-
+  const { progress, handlers } = useHold(
+    () => navigate("/sos", { state: { send: true } }), // 응급 신고 화면이 서버로 보내요
+    () => navigate("/sos"),
+  );
   const deg = Math.round(progress * 360);
+
   return (
-    <div className="relative h-[64px] flex-1">
+    <div className="relative h-[60px] w-[84px] shrink-0">
       <button
         type="button"
-        aria-label="SOS, 3초 길게 누르면 보호자에게 알려요"
-        onPointerDown={begin}
-        onPointerUp={end}
-        onPointerLeave={end}
-        onPointerCancel={end}
-        onContextMenu={(e) => e.preventDefault()}
-        className="absolute top-[-30px] left-1/2 flex size-[68px] -translate-x-1/2 touch-none items-center justify-center rounded-full shadow-[0_4px_12px_#db26264d] select-none"
-        style={{ background: progress > 0 ? `conic-gradient(#facc15 ${deg}deg, #ffffff ${deg}deg)` : "#ffffff" }}
+        aria-label="응급 신고, 3초 길게 누르세요"
+        className="absolute top-[-52px] left-0 flex size-[84px] cursor-pointer touch-none items-center justify-center rounded-full shadow-[0_2px_6px_#00000040] select-none"
+        style={{
+          background:
+            progress > 0 ? `conic-gradient(var(--color-sos-ring) ${deg}deg, var(--color-page) ${deg}deg)` : "var(--color-page)",
+        }}
+        {...handlers}
       >
-        <span className="flex size-[60px] items-center justify-center rounded-full bg-sos text-title2 font-bold text-white">
-          SOS
+        <span className="flex size-[76px] items-center justify-center rounded-full bg-sos text-[18px] leading-[24px] font-bold text-white">
+          응급
+          <br />
+          신고
         </span>
       </button>
     </div>

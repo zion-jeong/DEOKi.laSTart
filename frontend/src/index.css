@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 /*
- * 디자인 토큰. Figma "00_디자인 시스템" 변수 값을 따라요.
+ * 디자인 토큰. Figma "00_디자인 시스템_노랑" 변수 값을 따라요. 언제 무엇을 쓰는지는 DESIGN.md에 있어요.
  * 원래 있던 이름(canvas · ink · muted · line · brand · brand-dark)은 그대로 두고 값만 Figma에 맞췄어요.
- *   Figma color/brand/primary → text-brand · bg-brand
+ *   2026-12-28 "따뜻한 노랑"으로 색을 바꿨어요. 글씨에는 brand 대신 brand-dark를 써요 (흰 바탕에서 또렷하게).
+ *   Figma color/brand/primary → bg-brand, brand/text → text-brand-dark, brand/border → border-brand-border
  *   Figma text/secondary      → text-muted
  *   Figma bg/muted            → bg-fill
  *   Figma spacing xs~3xl      → p-lg, gap-md, px-2xl …
- *   Figma 기본/제목 1 · 제목 2 · 본문 · 캡션 · 탭 라벨 · 숫자 큰
- *                              → text-title1 · text-title2 · text-body · text-caption · text-tab · text-number
+ *   Figma 기본/표시 · 제목 1 · 제목 2 · 본문 · 캡션 · 탭 라벨 · 숫자 큰
+ *                              → text-display · text-title1 · text-title2 · text-body · text-caption · text-tab · text-number
  */
 @theme {
   --font-sans: "Noto Sans KR", "Pretendard", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -23,22 +24,52 @@
   --color-ink-disabled: #9ca3af;
   --color-line: #e5e7eb; /* border/default */
   --color-line-strong: #d1d5db; /* border/strong */
-  --color-brand: #2563eb;
-  --color-brand-dark: #1d4ed8;
-  --color-brand-soft: #dbeafe;
-  --color-brand-subtle: #eff6ff;
+  --color-brand: #e2a563; /* brand/primary · 막대, 점, 켜진 스위치 */
+  --color-brand-dark: #4a2c17; /* brand/text · 버튼 글씨, 고른 글씨 */
+  --color-brand-soft: #f8edcf;
+  --color-brand-subtle: #fdf9f0;
+  --color-brand-pressed: #f3d7a8; /* brand/soft-pressed */
+  --color-brand-border: #d48f2f; /* brand/border · 고른 칸, 보조 버튼 테두리 */
+  --color-data: #9a6b45; /* chart/data · 그래프 선과 막대 */
   --color-sos: #dc2626;
+  --color-sos-pressed: #b91c1c;
+  --color-sos-soft-pressed: #fecaca; /* 연한 빨강 버튼을 누르는 순간 */
+  --color-sos-ring: #ffcc1a; /* 3초 누르는 동안 차오르는 테두리 */
+  --color-sos-subtle: #fef2f2;
   --color-sos-soft: #fee2e2;
   --color-ok: #22c55e;
   --color-ok-text: #16a34a;
   --color-ok-subtle: #f0fdf4;
+  --color-ok-soft: #dcfce7;
+  --color-warn: #f97316;
   --color-warn-subtle: #fff7ed;
   --color-warn-text: #c2410c;
+  --color-warn-solid: #c2570c; /* 흰 글씨를 올리는 주의 카드 */
+  --color-avatar: #edf1f5; /* 사진 없는 사람 자리 */
   --color-dim: #00000066; /* overlay/dim */
   /* 혈당 그래프 (디자인 문서 glucose/low · high 값). 목표는 ok, 매우 낮음은 sos를 써요 */
   --color-glucose-very-high: #ef4444;
   --color-glucose-high: #f97316;
   --color-glucose-low: #f59e0b;
+  /* 그래프 바탕 띠: 매우 높음·매우 낮음 / 높음·낮음 / 목표 */
+  --color-band-danger: #ffd4d4;
+  --color-band-warn: #ffe5c2;
+  --color-band-ok: #caf1d5;
+  /* 일정 종류 */
+  --color-kind-glucose: #22c55e;
+  --color-kind-meal: #ca8a04;
+  --color-kind-medicine: #e2a563;
+  --color-kind-hospital: #f97316;
+  --color-kind-exercise: #a78bfa;
+  --color-kind-walk: #0ea5e9;
+  /* 일정 이름표: 옅은 바탕(soft)과 글씨(text). 혈당은 ok, 복약은 brand를 써요 */
+  --color-kind-meal-soft: #fef9c3;
+  --color-kind-meal-text: #854d0e;
+  --color-kind-hospital-soft: #ffedd5;
+  --color-kind-exercise-soft: #ede9fe;
+  --color-kind-exercise-text: #6d28d9;
+  --color-kind-walk-soft: #e0f2fe;
+  --color-kind-walk-text: #0369a1;
 
   /* 간격 */
   --spacing-xs: 4px;
@@ -50,19 +81,53 @@
   --spacing-3xl: 32px;
   --spacing-safe: max(34px, env(safe-area-inset-bottom)); /* layout/하단 안전영역 */
 
-  /* 글자 */
-  --text-number: 40px;
-  --text-number--line-height: 48px;
-  --text-title1: 22px;
-  --text-title1--line-height: 30px;
-  --text-title2: 18px;
-  --text-title2--line-height: 26px;
-  --text-body: 16px;
-  --text-body--line-height: 24px;
-  --text-caption: 13px;
-  --text-caption--line-height: 18px;
-  --text-tab: 11px;
-  --text-tab--line-height: 14px;
+  /* 글자. rem이라 설정 > 화면 설정의 글씨 크기를 따라 커져요 (1rem = 16px) */
+  --text-display: 3rem; /* 48/56 */
+  --text-display--line-height: 3.5rem;
+  --text-number: 2.5rem; /* 40/48 */
+  --text-number--line-height: 3rem;
+  --text-large: 1.75rem; /* 제목 큰 28/36 */
+  --text-large--line-height: 2.25rem;
+  --text-title1: 1.375rem; /* 22/30 */
+  --text-title1--line-height: 1.875rem;
+  --text-title2: 1.125rem; /* 18/26 */
+  --text-title2--line-height: 1.625rem;
+  --text-body: 1rem; /* 16/24 */
+  --text-body--line-height: 1.5rem;
+  --text-sub: 0.9375rem; /* 15/22 */
+  --text-sub--line-height: 1.375rem;
+  --text-caption: 0.8125rem; /* 13/18 */
+  --text-caption--line-height: 1.125rem;
+  --text-tab: 0.6875rem; /* 11/14 */
+  --text-tab--line-height: 0.875rem;
+  /* 역할이 정해진 글자. 굵기까지 들어 있어서 font-bold를 붙이지 않아요 (DESIGN.md 3번) */
+  --text-value-lg: 4rem; /* 사용자 혈당 수치 64/72 */
+  --text-value-lg--line-height: 4.5rem;
+  --text-value-lg--font-weight: 700;
+  --text-value: 2rem; /* 보호자 카드 혈당 수치 32/40 */
+  --text-value--line-height: 2.5rem;
+  --text-value--font-weight: 700;
+  --text-status-lg: 1.25rem; /* 사용자 상태 문구 20/28 */
+  --text-status-lg--line-height: 1.75rem;
+  --text-status-lg--font-weight: 700;
+  --text-status: 0.9375rem; /* 보호자 상태 문구 15/22 */
+  --text-status--line-height: 1.375rem;
+  --text-status--font-weight: 700;
+  --text-message: 1.1875rem; /* 사용자 덕이 한마디 19/27 */
+  --text-message--line-height: 1.6875rem;
+  --text-message--font-weight: 500;
+
+  --animate-coin: coin 1.5s ease-in-out infinite;
+  --animate-dot: dot 1.2s ease-in-out infinite;
+  @keyframes coin {
+    0% { transform: rotateY(0deg); }
+    45%, 55% { transform: rotateY(180deg); }
+    100% { transform: rotateY(360deg); }
+  }
+  @keyframes dot {
+    0%, 100% { opacity: 0.25; }
+    40% { opacity: 1; }
+  }
 }
 
 @layer base {
@@ -72,14 +137,38 @@
     -webkit-tap-highlight-color: transparent;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-brand;
+    @apply outline-3 outline-offset-2 outline-brand-border;
   }
 }
 
-/* 스크롤바 숨기기 (생년월일 고르기 시트) */
+/* 스크롤바 숨기기 (고르기 시트 · 옆으로 넘기는 줄) */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 병원 제출용 리포트 인쇄: 화면은 숨기고 종이만 나와요 */
+.print-sheet {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body:has(> .print-sheet) #root {
+    display: none;
+  }
+  .print-sheet {
+    display: block;
+  }
 }

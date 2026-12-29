@@ -1,92 +1,247 @@
-// [백엔드 임시 화면] 12-22 백엔드가 고친 화면이에요 (추세 문구 · 연습용 혈당 안내 삭제, 혈당 직접 입력 버튼 · 직접 입력 표시 추가). 프론트엔드에서 확인해 주세요.
-import { useLocation, useNavigate } from "react-router-dom";
+import { Check, ChevronDown, ChevronUp, Volume2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
-import GlucoseChart from "../../components/charts/GlucoseChart.jsx";
-import Button from "../../components/ui/Button.jsx";
+import { fetchReadings } from "../../api/glucose.js";
+import { fetchSchedules, markDone } from "../../api/schedules.js";
+import { fetchSensor } from "../../api/sensor.js";
+import { formatDateTime } from "../../components/charts/format.js";
+import { DeokiFace } from "../../components/ui/Art.jsx";
 import Notice from "../../components/ui/Notice.jsx";
-import { useReadings } from "../../hooks/useReadings.js";
-import { formatDateTime, readingText } from "../../components/charts/format.js";
+import { Page } from "../../components/ui/Screen.jsx";
+import { SensorButton, SensorConnectCard, SensorWaiting } from "../../components/ui/SensorConnect.jsx";
+import { Loading, LoadState } from "../../components/ui/States.jsx";
+import { useAuth } from "../../hooks/useAuth.js";
+import { useLoad } from "../../hooks/useLoad.js";
+import { todayKey } from "./dailyReport.js";
+import { homeLine, levelOf, SOLID, trendOf } from "./glucoseText.js";
+import { pickTasks, sortTasks } from "./tasks.js";
 
-const CARD = "rounded-2xl border border-line bg-white p-5 sm:p-6";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STALE_MS = 15 * 60 * 1000; // 이보다 오래된 값이면 언제 잰 건지 함께 보여줘요
+const loadReadings = () => fetchReadings();
+const loadSensor = () => fetchSensor();
+const loadTasks = () => fetchSchedules(todayKey(), todayKey());
 
-function Latest({ reading }) {
+/*
+ * 처음 화면 (Figma: USR_메인 647:83 / 혈당측정기 연결 전 647:110)
+ * 최근 혈당 → 덕이 한마디 → 오늘 할 일 (놓친 일 · 지금 · 다음, 3개까지)
+ */
+export default function SeniorHome() {
+  const { user } = useAuth();
+  const readings = useLoad(loadReadings);
+  const sensor = useLoad(loadSensor);
+  const tasks = useLoad(loadTasks);
+  const [now, setNow] = useState(() => new Date());
+
+  // 켜 둔 동안 1분마다 새 혈당과 할 일 상태로 바꿔요
+  const { reload } = readings;
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+      reload();
+    }, 60 * 1000);
+    return () => clearInterval(timer);
+  }, [reload]);
+
+  const list = tasks.data ? sortTasks(tasks.data, now) : [];
+  const next = list.find((t) => t.state === "now" || t.state === "later")?.title;
+
   return (
-    <section className={CARD}>
-      <h1 className="text-xl font-bold">가장 최근 혈당</h1>
-      {reading.value_mg_dl === null ? (
-        <p className="mt-3 text-4xl font-bold">{readingText(reading)}</p>
+    <Page title={`안녕하세요, ${user.name || user.username}님`} left={<SensorButton />} tab="senior" gap="gap-md">
+      {readings.loading || sensor.loading || tasks.loading ? (
+        <Loading />
       ) : (
-        <p className="mt-3 flex items-baseline gap-2">
-          <span className="text-7xl leading-none font-bold">{reading.value_mg_dl}</span>
-          <span className="text-xl text-muted">mg/dL</span>
-        </p>
+        <>
+          <LoadState state={readings}>
+            {(data) => <Glucose readings={data.readings} now={now} next={next} connected={Boolean(sensor.data)} />}
+          </LoadState>
+          <section className="mt-lg flex flex-col gap-md">
+            <div className="flex items-center justify-between px-xs">
+              <h2 className="text-title1 font-bold text-ink">오늘 할 일</h2>
+              {list.length > 0 && (
+                <p className="text-body text-muted">
+                  {list.length}개 중 {list.filter((t) => t.done).length}개 완료
+                </p>
+              )}
+            </div>
+            <LoadState state={tasks}>{() => <Tasks list={list} state={tasks} />}</LoadState>
+          </section>
+        </>
       )}
-      <p className="mt-1 text-muted">{formatDateTime(reading.measured_at)} 측정</p>
-    </section>
+    </Page>
   );
 }
 
-function History({ readings }) {
-  return (
-    <section className={CARD}>
-      <h2 className="text-xl font-bold">혈당 추이</h2>
-      <p className="mt-1 mb-4 text-muted">최근 기록 {readings.length}건, 단위 mg/dL</p>
-      <GlucoseChart readings={readings} />
-      <details className="mt-4 border-t border-line pt-4">
-        <summary className="cursor-pointer py-2 font-semibold">숫자로 보기</summary>
-        <div className="mt-2 max-h-80 overflow-y-auto">
-          <table className="w-full text-left tabular-nums">
-            <thead className="sticky top-0 bg-white">
-              <tr>
-                <th scope="col" className="py-2">측정 시각</th>
-                <th scope="col" className="py-2 text-right">혈당</th>
-              </tr>
-            </thead>
-            <tbody>
-              {readings.map((reading, index) => (
-                <tr key={`${reading.measured_at}-${index}`} className="border-t border-line">
-                  <td className="py-2">{formatDateTime(reading.measured_at)}</td>
-                  <td className="py-2 text-right">
-                    {readingText(reading)}
-                    {reading.reading_source === "manual" && <span className="ml-1 text-muted">(직접 입력)</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </section>
-  );
-}
+function Glucose({ readings, now, next, connected }) {
+  const latest = readings.find((r) => r.value_mg_dl !== null);
+  const age = latest ? now - new Date(latest.measured_at) : Infinity;
 
-export default function SeniorHome({ onSignedOut }) {
-  const { loading, readings, error, reload } = useReadings(onSignedOut);
-  const navigate = useNavigate();
-  // 직접 입력 화면에서 저장하고 돌아오면 알려 줘요
-  const saved = useLocation().state?.saved;
+  if (age > DAY_MS) {
+    return (
+      <>
+        <h2 className="px-xs text-title1 font-bold text-ink-disabled">혈당 상태</h2>
+        {connected ? <SensorWaiting /> : <SensorConnectCard />}
+        <DeokiSays
+          text={connected ? "측정기에서 혈당이 오면\n바로 알려 드릴게요." : "측정기를 연결하면\n혈당을 바로 알려 드릴게요."}
+        />
+      </>
+    );
+  }
 
+  const value = latest.value_mg_dl;
+  const { status, label } = levelOf(value);
   return (
     <>
-      {saved && <p className="rounded-xl bg-ok-subtle px-4 py-3 font-medium text-ok-text">혈당을 저장했어요</p>}
+      <h2 className="px-xs text-title1 font-bold text-ink">혈당 상태</h2>
+      <Link
+        to="/report/daily"
+        aria-label={`혈당 ${value} mg/dL, ${label}. 눌러서 하루 혈당 보기`}
+        className={`flex min-h-[140px] flex-col items-center justify-center rounded-2xl text-white ${SOLID[status]}`}
+      >
+        <span className="flex items-baseline gap-sm">
+          <span className="text-value-lg">{value}</span>
+          <span className="text-title1 font-medium">mg/dl</span>
+        </span>
+        {(status !== "ok" || age > STALE_MS) && (
+          <span className="text-status-lg">
+            {[status !== "ok" && label, age > STALE_MS && `${formatDateTime(latest.measured_at)} 측정`]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        )}
+      </Link>
+      <DeokiSays text={homeLine(value, trendOf(readings), next)} />
+    </>
+  );
+}
+
+/** 덕이 한마디. 스피커를 누르면 소리 내어 읽어 줘요 */
+function DeokiSays({ text }) {
+  const speak = () => {
+    window.speechSynthesis.cancel();
+    const line = new SpeechSynthesisUtterance(text);
+    line.lang = "ko-KR";
+    line.rate = 0.9;
+    window.speechSynthesis.speak(line);
+  };
+  return (
+    <section aria-label="덕이 한마디" className="flex items-center gap-md rounded-xl bg-brand-subtle px-md py-md">
+      <DeokiFace size={32} className="ml-sm" />
+      <p className="min-w-0 flex-1 text-message whitespace-pre-line text-ink">{text}</p>
+      {"speechSynthesis" in window && (
+        <button
+          type="button"
+          aria-label="소리로 듣기"
+          onClick={speak}
+          className="flex size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-page text-brand-border active:bg-brand-soft"
+        >
+          <Volume2 size={24} aria-hidden />
+        </button>
+      )}
+    </section>
+  );
+}
+
+const HOLD_MS = 4000; // 누른 일은 잠깐 그대로 둬요. 잘못 눌렀을 때 바로 되돌릴 수 있게요
+
+const LOOK = {
+  missed: { box: "border-2 border-warn bg-warn-subtle", ring: "border-warn", tag: "놓쳤어요", text: "text-warn-text" },
+  now: { box: "border-4 border-ok-text bg-ok-subtle", ring: "border-ok-text", tag: "지금 하세요", text: "text-ok-text" },
+  later: { box: "border-2 border-line bg-page", ring: "border-muted", text: "text-muted" },
+  done: { box: "border-2 border-line bg-fill", ring: "border-ok-text bg-ok-text", dim: true },
+};
+
+function Tasks({ list, state }) {
+  const [error, setError] = useState("");
+  const [all, setAll] = useState(false);
+  const [held, setHeld] = useState(null); // 방금 누른 뒤 잠깐 그대로 둘 일들의 번호
+  const { data, setData } = state;
+
+  useEffect(() => {
+    if (!held) return undefined;
+    const timer = setTimeout(() => setHeld(null), HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [held]);
+
+  const heldTasks = held?.map((id) => list.find((t) => t.schedule_id === id)).filter(Boolean);
+  const shown = all ? list : (heldTasks ?? pickTasks(list));
+  const nextId = list.find((t) => t.state === "later")?.schedule_id;
+  const hiddenMissed = list.filter((t) => t.state === "missed" && !shown.includes(t)).length;
+
+  const toggle = useCallback(
+    async (task) => {
+      const flip = (done) => setData(data.map((t) => (t.schedule_id === task.schedule_id ? { ...t, done } : t)));
+      setError("");
+      if (!all) setHeld(shown.map((t) => t.schedule_id));
+      flip(!task.done); // 먼저 표시하고, 저장이 안 되면 되돌려요
+      try {
+        await markDone(task.schedule_id, task.date, !task.done);
+      } catch (failure) {
+        flip(task.done);
+        setError(failure.message);
+      }
+    },
+    [all, data, setData, shown],
+  );
+
+  if (list.length === 0) {
+    return <p className="rounded-2xl bg-subtle px-lg py-2xl text-center text-body text-muted">오늘은 정해 둔 일이 없어요</p>;
+  }
+  return (
+    <>
       {error && <Notice>{error}</Notice>}
-      {readings.length > 0 && (
-        <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <Latest reading={readings[0]} />
-          <History readings={readings} />
-        </div>
+      {shown.length === 0 && (
+        <p className="flex min-h-[96px] items-center justify-center gap-sm rounded-xl bg-ok-subtle px-lg text-title1 font-bold text-ink">
+          <Check size={28} strokeWidth={3} className="text-ok-text" aria-hidden />
+          오늘 할 일을 모두 했어요
+        </p>
       )}
-      {readings.length === 0 && !error && (
-        <section className={CARD}>
-          <p>{loading ? "혈당 기록을 불러오는 중입니다." : "아직 저장된 혈당 기록이 없습니다."}</p>
-        </section>
+      <ul className="flex flex-col gap-sm">
+        {shown.map((task) => {
+          const look = LOOK[task.state];
+          const tag = look.tag ?? (task.schedule_id === nextId ? "다음 할 일" : "");
+          return (
+            <li key={task.schedule_id}>
+              <button
+                type="button"
+                aria-pressed={task.done}
+                onClick={() => toggle(task)}
+                className={`flex min-h-[96px] w-full cursor-pointer items-center gap-lg rounded-xl px-lg py-md text-left ${look.box}`}
+              >
+                <span
+                  className={`flex size-[52px] shrink-0 items-center justify-center rounded-full border-[3px] ${look.ring} ${task.done ? "text-white" : "bg-page"}`}
+                  aria-hidden
+                >
+                  {task.done && <Check size={30} strokeWidth={3} />}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  {tag && <span className={`text-status-lg ${look.text}`}>{tag}</span>}
+                  <span className={`text-large font-bold ${look.dim ? "text-muted" : "text-ink"}`}>
+                    {task.title}
+                    {task.done && <span className="sr-only"> 완료</span>}
+                  </span>
+                </span>
+                <span className={`shrink-0 text-title1 font-medium ${look.dim ? "text-muted" : "text-ink"}`}>{task.time}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {(all || shown.length < list.length) && list.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => {
+            setHeld(null);
+            setAll(!all);
+          }}
+          className="flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-xs rounded-xl text-title2 font-medium text-brand-dark active:bg-brand-subtle"
+        >
+          {all ? "줄여서 보기" : hiddenMissed > 0 ? `놓친 일 ${hiddenMissed}개 더 · 모두 보기` : `오늘 할 일 모두 보기`}
+          {all ? <ChevronUp size={22} aria-hidden /> : <ChevronDown size={22} aria-hidden />}
+        </button>
       )}
-      <Button className="w-full md:w-auto" onClick={() => navigate("/glucose/new")}>
-        혈당 직접 입력
-      </Button>
-      <Button variant="secondary" className="w-full md:w-auto" disabled={loading} onClick={reload}>
-        {loading ? "불러오는 중" : "새로고침"}
-      </Button>
     </>
   );
 }
