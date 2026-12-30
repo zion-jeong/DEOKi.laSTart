@@ -23,7 +23,8 @@ const LOG = {
   done: { icon: Check, look: "bg-ok-subtle text-ok-text" },
 };
 
-/* 위급 알림 상세 (Figma: SOS 요청 · 위급 알림 · 119 신고됨 · 사용자 취소) */
+/* 위급 알림 상세 (Figma A′: 119 신고 · 위급 알림 · 119 신고됨 · 사용자 취소 · 처리 완료).
+   "상황 확인했어요"를 누르면 이 화면에 처리 완료가 보여요 */
 export default function EmergencyPage() {
   const { alertId } = useParams();
   const watch = useOutletContext();
@@ -62,26 +63,27 @@ function Detail({ alert, alerts, reload }) {
   const canceled = alerts.find((a) => a.alert_type === "sos_canceled" && a.event_id && a.event_id === alert.event_id);
   const logs = alert.logs ?? [];
   const reported = logs.some((l) => l.kind === "reported_119");
-  const over = Boolean(canceled) || logs.some((l) => l.kind === "done");
+  const over = Boolean(canceled || alert.confirmed_at) || logs.some((l) => l.kind === "done");
   const value = alert.glucose;
-  const strip =
-    logs.length > 0 ? logs : canceled ? [{ kind: "canceled", text: canceled.message, at: canceled.sent_at }] : [];
+  const sos = alert.alert_type === "sos";
+  const strip = [...logs];
+  if (canceled && !logs.some((l) => l.kind === "canceled")) strip.push({ kind: "canceled", text: canceled.message, at: canceled.sent_at });
+  if (alert.confirmed_at && !logs.some((l) => l.kind === "done")) strip.push({ kind: "done", text: "내가 상황을 확인했어요", at: alert.confirmed_at });
 
   let status = alert.state ?? emergencyName(alert);
   if (reported) status = "119 신고됨";
   if (canceled) status = "사용자 취소 처리";
+  else if (over) status = "처리 완료";
 
   const confirm = async () => {
     setBusy(true);
     setError("");
     try {
-      if (!alert.confirmed_at) {
-        await confirmAlert(alert.alert_id);
-        await reload();
-      }
-      navigate("/g/home", { replace: true });
+      await confirmAlert(alert.alert_id);
+      await reload();
     } catch (failure) {
       setError(failure.message);
+    } finally {
       setBusy(false);
     }
   };
@@ -89,22 +91,23 @@ function Detail({ alert, alerts, reload }) {
   return (
     <div className="flex min-h-dvh flex-col bg-page">
       <header className="flex min-h-[290px] flex-col items-center justify-center gap-sm bg-sos px-lg py-3xl text-center text-white">
-        <span className="flex size-[72px] items-center justify-center rounded-full bg-white/25">
-          <Siren size={38} aria-hidden />
+        <span className="flex size-[112px] items-center justify-center rounded-full border-4 border-white bg-black/20">
+          <Siren size={56} aria-hidden />
         </span>
-        <h1 className="text-display font-bold">{emergencyName(alert)}</h1>
-        <p className="text-title2">
+        <h1 className="text-[2.75rem] leading-[3.5rem] font-bold">{sos ? "119 신고" : "위급 알림"}</h1>
+        {sos && person && <p className="text-title2 font-medium">{person.name}님이 119 버튼을 눌렀어요</p>}
+        <p className="text-body text-white/80">
           {formatTime(alert.sent_at)} · {agoText(alert.sent_at, now)}
         </p>
       </header>
       <main className="flex flex-1 flex-col gap-lg p-lg">
-        <dl className="flex flex-col gap-md rounded-2xl border border-line p-xl">
+        <dl className="flex flex-col gap-md rounded-2xl border border-card-line p-xl">
           <Fact label="돌보는 분">
             <b className="text-title2">{person ? `${person.name} (${person.relation})` : alert.message}</b>
           </Fact>
           {alert.place && <Fact label="위치">{alert.place}</Fact>}
           <Fact label="상태">
-            <b className={`text-title2 ${over ? "" : "text-sos"}`}>{status}</b>
+            <b className={`text-title2 ${over ? "text-muted" : "text-sos"}`}>{status}</b>
           </Fact>
           {value && (
             <Fact label="현재 혈당">
@@ -141,9 +144,13 @@ function Detail({ alert, alerts, reload }) {
               <Phone size={22} aria-hidden /> {person.name}님께 전화
             </Button>
           )}
-          <Button variant="solid" disabled={busy} onClick={confirm}>
-            확인했어요
-          </Button>
+          {alert.confirmed_at ? (
+            <Button onClick={() => navigate("/g/home", { replace: true })}>홈으로</Button>
+          ) : (
+            <Button disabled={busy} onClick={confirm}>
+              상황 확인했어요
+            </Button>
+          )}
         </div>
       </main>
     </div>

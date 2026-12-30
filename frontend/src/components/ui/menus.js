@@ -18,11 +18,11 @@ export const CAREGIVER_TABS = [
   { to: "/g/settings", label: "설정", icon: Settings },
 ];
 
-/** 보고서 종류. 사용자는 /report/…, 보호자는 /g/report/… 로 열어요 */
+/** 보고서 종류. 사용자는 /report/…, 보호자는 /g/report/… 로 열어요. care는 보호자 화면에서 쓰는 이름 */
 export const REPORT_TYPES = [
-  { key: "daily", label: "하루 혈당 변화" },
-  { key: "average", label: "평균 혈당" },
-  { key: "target", label: "목표 혈당 시간" },
-  { key: "high", label: "고혈당 횟수" },
-  { key: "low", label: "저혈당 횟수" },
+  { key: "daily", label: "하루 혈당 변화", care: "하루 혈당 변화" },
+  { key: "average", label: "평균 혈당", care: "평균 혈당" },
+  { key: "target", label: "목표 혈당 시간", care: "목표 범위 안 시간" },
+  { key: "high", label: "고혈당 횟수", care: "높은 혈당 횟수" },
+  { key: "low", label: "저혈당 횟수", care: "낮은 혈당 횟수" },
 ];

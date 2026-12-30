@@ -5,7 +5,6 @@ import { useSearchParams } from "react-router-dom";
 import { fetchReadingsBetween } from "../../api/glucose.js";
 import DayChart from "../../components/charts/DayChart.jsx";
 import { DeokiLine, LoadState } from "../../components/ui/States.jsx";
-import { useSubject } from "../../hooks/useCare.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { dailyPoints, dayRange, safeDateKey, shiftDay, todayKey } from "./dailyReport.js";
 import DateBar from "./DateBar.jsx";
@@ -23,14 +22,13 @@ const FRESH_MS = 15 * 60 * 1000;
  * 고른 날은 주소의 ?date=2026-12-16 에 둬요.
  */
 export default function ReportDailyPage() {
-  const { linkId, guardian } = useSubject();
   const [params, setParams] = useSearchParams();
   const date = safeDateKey(params.get("date"));
   const isToday = date === todayKey();
   const load = useCallback(() => {
     const { start, end } = dayRange(date);
-    return fetchReadingsBetween(start, end, linkId);
-  }, [date, linkId]);
+    return fetchReadingsBetween(start, end);
+  }, [date]);
   const state = useLoad(load);
   const goTo = (key) => setParams(key === todayKey() ? {} : { date: key }, { replace: true });
 
@@ -44,13 +42,13 @@ export default function ReportDailyPage() {
       }
     >
       <LoadState state={state}>
-        {(readings) => <Day key={date} readings={readings} date={date} isToday={isToday} guardian={guardian} />}
+        {(readings) => <Day key={date} readings={readings} date={date} isToday={isToday} />}
       </LoadState>
     </ReportPage>
   );
 }
 
-function Day({ readings, date, isToday, guardian }) {
+function Day({ readings, date, isToday }) {
   const points = useMemo(() => dailyPoints(readings), [readings]);
   const [opened] = useState(() => Date.now());
   const [hours, setHours] = useState(6);
@@ -69,7 +67,6 @@ function Day({ readings, date, isToday, guardian }) {
         title={fresh ? "현재 혈당" : "마지막 기록"}
         value={last.value}
         sub={`${isToday ? "오늘 " : ""}최고 ${Math.max(...values)} · 최저 ${Math.min(...values)}`}
-        guardian={guardian}
       />
       <DeokiLine>{dayLine(points)}</DeokiLine>
       {!manual && (
@@ -94,7 +91,6 @@ function Day({ readings, date, isToday, guardian }) {
         mode={manual ? "dots" : "line"}
         hours={hours}
         isToday={fresh}
-        guardian={guardian}
         onAway={setAway}
         backKey={backKey}
         label={`${formatDateKey(date)} 하루 혈당 그래프(mg/dL), 목표 범위 70~180. 기록 ${points.length}건.`}

@@ -57,7 +57,7 @@ export default function CalendarPage() {
     <Page
       title={guardian ? `${senior.name}님 일정` : "달력 · 일정 관리"}
       back
-      onBack={() => navigate(guardian ? "/g/care" : "/my")}
+      onBack={() => navigate(guardian ? `/g/care/${linkId}` : "/my")}
       actions={
         canEdit && !state.error && <Button onClick={() => navigate(`${base}/new${picked ? `?date=${picked}` : ""}`)}>일정 추가</Button>
       }
@@ -156,7 +156,7 @@ function Month({ month, schedules, picked, onPick, filtered, onFilter }) {
             >
               <span
                 className={`flex size-[34px] items-center justify-center rounded-full text-[1.3125rem] font-medium ${
-                  on ? "bg-brand font-bold text-ink" : sunday ? "text-sos" : "text-ink"
+                  on ? "bg-brand font-bold text-on-brand" : sunday ? "text-sos" : "text-ink"
                 } ${date === today && !on ? "ring-2 ring-brand-border" : ""}`}
               >
                 {i + 1}

@@ -1,7 +1,7 @@
-import { levelOf, levelText, SOFT, TEXT } from "./glucoseText.js";
+import { levelOf, SOFT, TEXT } from "./glucoseText.js";
 
 /* 옅은 바탕 큰 숫자 카드 (Figma: 7일 평균 · 현재 혈당 · 마지막 기록) */
-export default function ValueCard({ title, value, sub, guardian = false }) {
+export default function ValueCard({ title, value, sub }) {
   const { status } = levelOf(value);
   return (
     <section className={`flex items-center justify-between gap-md rounded-lg px-md py-md ${SOFT[status]}`}>
@@ -13,8 +13,8 @@ export default function ValueCard({ title, value, sub, guardian = false }) {
         </p>
         {sub && <p className="text-sub text-muted">{sub}</p>}
       </div>
-      <p className={`shrink-0 px-sm font-bold ${guardian ? "text-body" : "text-title1"} ${TEXT[status]}`}>
-        {levelText(value, guardian)}
+      <p className={`shrink-0 px-sm font-bold text-title1 ${TEXT[status]}`}>
+        {levelOf(value).label}
       </p>
     </section>
   );

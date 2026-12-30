@@ -5,29 +5,55 @@ import { changePassword, fetchProfile, saveProfile, withdraw } from "../api/prof
 import Button from "../components/ui/Button.jsx";
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import { Checkbox } from "../components/ui/controls.jsx";
-import { Row, Section } from "../components/ui/list.jsx";
+import { Card, DeokiProfile, MenuRow, Row, Section } from "../components/ui/list.jsx";
 import Notice from "../components/ui/Notice.jsx";
 import { ButtonPair, Page } from "../components/ui/Screen.jsx";
 import { LoadState } from "../components/ui/States.jsx";
 import TextField from "../components/ui/TextField.jsx";
 import { isGuardian, useAuth } from "../hooks/useAuth.js";
+import { useCare } from "../hooks/useCare.js";
 import { useLoad } from "../hooks/useLoad.js";
 import { emailHint, formatPhone, PHONE_RULE, pw2Hint, pwOk } from "./auth/validate.js";
 
 /*
- * 내 계정 화면들 (사용자: 내 정보 > 개인정보 관리 / 보호자: 설정 > 개인 설정)
+ * 내 계정 화면들 (사용자: 내 정보 > 개인정보 관리 / 보호자: 설정 > 개인정보 관리)
  * 두 역할이 같은 화면을 써요. 메뉴 이름만 달라요.
  */
 export function AccountPage() {
-  const guardian = isGuardian(useAuth().user);
-  const base = guardian ? "/g/settings/account" : "/my/profile";
+  if (isGuardian(useAuth().user)) return <GuardianAccount />;
   return (
-    <Page title={guardian ? "개인 설정" : "개인정보 관리"} back className="pt-md!">
+    <Page title="개인정보 관리" back className="pt-md!">
       <Section>
-        <Row to={`${base}/edit`} label="개인정보 수정" />
-        <Row to={`${base}/password`} label="비밀번호 변경" />
-        <Row to={`${base}/withdraw`} label="회원 탈퇴" muted />
+        <Row to="/my/profile/edit" label="개인정보 수정" />
+        <Row to="/my/profile/password" label="비밀번호 변경" />
+        <Row to="/my/profile/withdraw" label="회원 탈퇴" muted />
       </Section>
+    </Page>
+  );
+}
+
+const maskPhone = (phone) => phone.replace(/^(\d+)-\d+-/, (_, head) => `${head}-****-`);
+
+function GuardianAccount() {
+  const { user } = useAuth();
+  const { seniors } = useCare();
+  const { data } = useLoad(fetchProfile);
+  const base = "/g/settings/account";
+  return (
+    <Page title="개인정보 관리" back className="pt-md!" gap="gap-[14px]">
+      <section className="flex items-center gap-[14px] rounded-2xl border border-card-line bg-brand-subtle p-lg">
+        <DeokiProfile />
+        <span className="flex min-w-0 flex-col">
+          <span className="text-title2 font-bold text-ink">{data?.name ?? user.name}</span>
+          <span className="text-caption text-muted">보호자{data?.phone ? ` · ${maskPhone(data.phone)}` : ""}</span>
+          <span className="text-caption font-medium text-ok-deep">돌봄 {seniors.length}명 연결 중</span>
+        </span>
+      </section>
+      <Card className="py-xs!">
+        <MenuRow to={`${base}/edit`} label="개인정보 수정" />
+        <MenuRow to={`${base}/password`} label="비밀번호 변경" />
+        <MenuRow to={`${base}/withdraw`} label="회원 탈퇴" muted />
+      </Card>
     </Page>
   );
 }
@@ -197,9 +223,9 @@ const LOSS = {
     "지운 기록은 다시 되돌릴 수 없어요",
   ],
   guardian: [
-    "돌보는 분과의 연결이 모두 끊겨요",
-    "위급 알림과 혈당 알림을 받지 못해요",
-    "지운 기록은 다시 되돌릴 수 없어요",
+    "내 계정 정보와 설정이 지워져요",
+    "돌보는 분의 알림을 더 이상 받지 못해요",
+    "돌보는 분의 혈당 기록은 지워지지 않아요",
   ],
 };
 
@@ -251,7 +277,7 @@ export function WithdrawPage() {
       {asking && (
         <ConfirmDialog
           title="정말 탈퇴할까요?"
-          desc={"탈퇴하면 모든 기록이 지워지고\n다시 되돌릴 수 없어요."}
+          desc={`탈퇴하면 ${user.role === "guardian" ? "내 계정이" : "모든 기록이"} 지워지고\n다시 되돌릴 수 없어요.`}
           confirm="탈퇴"
           variant="danger"
           cancelVariant="dangerLine"

@@ -14,8 +14,8 @@ const OPENED = Date.now();
 const iso = (t) => new Date(t).toISOString();
 
 const PEOPLE = {
-  1: { link_id: 1, name: "김영희", relation: "어머니", level: "primary", phone: "010-1111-2222", age: 79, now: 109, base: 98 },
-  2: { link_id: 2, name: "박순자", relation: "할머니", level: "general", phone: "010-3333-4444", age: 84, now: 52, base: 92 },
+  1: { link_id: 1, name: "김영희", relation: "할머니", level: "primary", phone: "010-1111-2222", age: 84, now: 128, base: 98 },
+  2: { link_id: 2, name: "박순자", relation: "어머니", level: "general", phone: "010-3333-4444", age: 79, now: 52, base: 92 },
   3: { link_id: 3, name: "이말순", relation: "이모", level: "primary", phone: "010-5555-6666", age: 71, now: 245, base: 125 },
 };
 
@@ -46,7 +46,7 @@ const newLinkCode = () => {
 export function resetPreview(change) {
   Object.assign(scene, { waiting: false, manual: true }, change);
   memory = {
-    name: scene.role === "guardian" ? "김민수" : "김영희",
+    name: scene.role === "guardian" ? "김철수" : "김영희",
     code: "482019",
     codeUntil: Date.now() + CODE_MS,
     guardians: scene.links
@@ -83,7 +83,7 @@ export function resetPreview(change) {
       target_low: 70,
       very_low: 54,
     },
-    profile: { phone: "010-1111-2222", email: "" },
+    profile: { phone: scene.role === "guardian" ? "010-9876-1234" : "010-1111-2222", email: "" },
     sos: null,
   };
 }
@@ -127,6 +127,7 @@ function baseAlerts() {
         ...who(2),
         event_id: 501,
         place: "거실",
+        source: "덕이 카메라",
         state: "넘어짐 · 움직임 없음",
         glucose: 52,
       }),
@@ -141,10 +142,11 @@ function baseAlerts() {
     if (!scene.links) return [];
     return [
       ...(urgent ? [urgent] : []),
-      row(103, "glucose_low", "혈당 52 · 매우 낮음", 0.3, false, who(2)),
-      row(104, "glucose", "혈당 245 · 높음", 1.5, false, who(3)),
-      row(105, "schedule", "점심 약 기록 없음", 3, true, who(1)),
-      row(106, "device", "혈당측정기 교체 5일 전", 26, true, who(1)),
+      row(103, "glucose_low", "혈당 52 낮음", 0.03, false, { ...who(2), glucose: 52, source: "연속혈당측정기" }),
+      row(104, "glucose", "혈당 245 높음", 1.5, false, { ...who(3), glucose: 245, source: "연속혈당측정기" }),
+      row(105, "schedule", "아침 약을 놓쳤어요", 3, true, who(2)),
+      row(108, "done", "점심 약 먹음", 4, true, who(1)),
+      row(106, "device", "혈당측정기 교체 5일 전", 26, true, { ...who(1), source: "기기" }),
       row(107, "sos_canceled", "SOS 취소", 28, true, who(3)),
     ];
   }
@@ -176,7 +178,8 @@ function valueAt(person, t) {
     Math.sin(hour * 2.1 + day) * 5 +
     (hour > 2 && hour < 5 && wave(7) > 0.75 ? -34 : 0);
   const left = (OPENED - t) / (2 * HOUR);
-  if (left < 1) value = value * left + person.now * (1 - left);
+  const now = person.link_id === 1 && scene.role === "senior" ? 109 : person.now;
+  if (left < 1) value = value * left + now * (1 - left);
   return Math.round(Math.min(330, Math.max(45, value)));
 }
 
@@ -349,7 +352,8 @@ const ROUTES = [
     "/api/care/(\\d+)/guardians/",
     () => ({
       guardians: [
-        { link_id: 11, name: "김민수", relation: "아들", level: "primary", is_me: true },
+        { link_id: 13, name: "김철수", relation: "손자", level: "primary", is_me: true },
+        { link_id: 11, name: "김민수", relation: "아들", level: "general", is_me: false },
         { link_id: 12, name: "이수진", relation: "며느리", level: "general", is_me: false },
       ],
     }),

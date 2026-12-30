@@ -1,20 +1,24 @@
-import { Check, Plus } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { createPortal } from "react-dom";
+import { useOutletContext } from "react-router-dom";
 
 import BottomSheet, { SheetClose } from "../../components/ui/BottomSheet.jsx";
-import { Avatar } from "../../components/ui/list.jsx";
+import { Face, statusDot } from "../../components/ui/list.jsx";
+import { StatusChip } from "../../components/ui/Status.jsx";
 import { useCare } from "../../hooks/useCare.js";
-import { alertOf, careStatus } from "./care.js";
+import { alertOf, byUrgency, careStatus } from "./care.js";
 
-/** 상단바 왼쪽 동그라미. 누르면 "누구를 볼까요?"가 열려요. add면 돌보는 분 추가도 보여요 */
-export function PersonButton({ add = false }) {
+const LAYER = ["bg-person", "bg-person-2", "bg-person-3"];
+
+/** 보고서 상단바 왼쪽. 여러 명이면 동그라미가 3개까지 겹쳐 보이고, 누르면 "누구를 볼까요?"가 열려요 */
+export function PersonButton() {
   const { seniors, senior, pick } = useCare();
   const { alerts } = useOutletContext();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   if (!senior) return null;
   const statusOf = (s) => careStatus(s, alertOf(alerts, s, seniors.length));
+  const stack = [senior, ...seniors.filter((s) => s !== senior)].slice(0, 3);
 
   return (
     <>
@@ -22,15 +26,30 @@ export function PersonButton({ add = false }) {
         type="button"
         aria-label={`지금 ${senior.name}님. 다른 분 보기`}
         onClick={() => setOpen(true)}
-        className="cursor-pointer rounded-full"
+        className="relative ml-xs h-[36px] shrink-0 cursor-pointer self-center"
+        style={{ width: 36 + 12 * (stack.length - 1) }}
       >
-        <Avatar name={senior.name} status={statusOf(senior).status} size={36} />
+        {stack.map((s, i) => (
+          <span
+            key={s.link_id}
+            aria-hidden
+            className={`absolute top-0 flex size-[36px] items-center justify-center rounded-full border-2 border-bar text-body font-bold text-person-text ${LAYER[i]}`}
+            style={{ left: 12 * i, zIndex: 3 - i }}
+          >
+            {i === 0 && s.name.slice(0, 1)}
+          </span>
+        ))}
+        <span
+          aria-hidden
+          className={`absolute top-[26px] left-[26px] z-[4] size-[12px] rounded-full border-2 border-bar ${statusDot(statusOf(senior).status)}`}
+        />
       </button>
-      {open && (
+      {/* 상단바 안에서 열면 하단 탭이 시트를 가려서 맨 바깥에 그려요 */}
+      {open && createPortal(
         <BottomSheet onClose={() => setOpen(false)} label="누구를 볼까요?">
           <h2 className="mb-md text-title1 font-bold text-ink">누구를 볼까요?</h2>
           <div className="flex flex-col gap-[10px]">
-            {seniors.map((s) => {
+            {byUrgency(seniors, alerts).map((s) => {
               const on = s === senior;
               const { status, text } = statusOf(s);
               return (
@@ -44,30 +63,20 @@ export function PersonButton({ add = false }) {
                   }}
                   className={`flex min-h-[64px] w-full cursor-pointer items-center gap-md rounded-xl px-lg py-sm text-left ${on ? "bg-brand-subtle" : "bg-subtle active:bg-fill"}`}
                 >
-                  <Avatar name={s.name} status={status} size={40} active={on} plain={!on} />
+                  <Face name={s.name} status={status} size={44} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={`text-title2 font-bold ${on ? "text-brand-dark" : "text-ink"}`}>{s.name}님</span>
+                    <span className="text-title2 font-bold text-ink">{s.name}님</span>
                     <span className="text-caption text-muted">{text}</span>
                   </span>
-                  {on && <Check size={22} className="shrink-0 text-brand" aria-hidden />}
+                  <StatusChip status={status} />
+                  {on && <Check size={22} className="shrink-0 text-brand-dark" aria-hidden />}
                 </button>
               );
             })}
-            {add && (
-              <button
-                type="button"
-                onClick={() => navigate("/g/care/people")}
-                className="flex min-h-[64px] w-full cursor-pointer items-center gap-md rounded-xl border border-dashed border-line-strong px-lg text-left text-title2 font-medium text-muted active:bg-fill"
-              >
-                <span className="flex size-[40px] items-center justify-center rounded-full bg-subtle text-ink">
-                  <Plus size={22} aria-hidden />
-                </span>
-                돌보는 분 추가 · 관리
-              </button>
-            )}
           </div>
           <SheetClose onClick={() => setOpen(false)} />
-        </BottomSheet>
+        </BottomSheet>,
+        document.body,
       )}
     </>
   );

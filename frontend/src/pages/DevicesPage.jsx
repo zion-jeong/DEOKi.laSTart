@@ -14,14 +14,14 @@ import { useLoad } from "../hooks/useLoad.js";
 import { Setting } from "./DisplayPage.jsx";
 import { formatDateKey, sensorUsage } from "./senior/sensorUsage.js";
 
-/* 기기 연결 관리 (사용자) · 기기 연결 (보호자가 보는 돌보는 분의 기기) */
+/* 기기 연결 관리 (사용자) · 기기 관리 (보호자가 보는 돌보는 분의 기기) */
 export default function DevicesPage() {
   const { guardian, linkId, canEdit } = useSubject();
   const robot = useLoad(useCallback(() => fetchRobot(linkId), [linkId]));
   const sensor = useLoad(useCallback(() => fetchSensor(linkId), [linkId]));
   const base = guardian ? `/g/care/${linkId}/devices` : "/settings/devices";
 
-  const title = guardian ? "기기 연결" : "기기 연결 관리";
+  const title = guardian ? "기기 관리" : "기기 연결 관리";
 
   if (robot.loading || sensor.loading) {
     return (
@@ -38,7 +38,7 @@ export default function DevicesPage() {
         </LoadState>
       </Section>
       <Section title="혈당측정기">
-        <LoadState state={sensor}>{(data) => <Sensor sensor={data} base={base} guardian={guardian} />}</LoadState>
+        <LoadState state={sensor}>{(data) => <Sensor sensor={data} base={base} guardian={guardian} dim={!canEdit} />}</LoadState>
       </Section>
     </Page>
   );
@@ -94,7 +94,7 @@ export function RobotVolume({ volume, linkId, disabled }) {
   );
 }
 
-function Sensor({ sensor, base, guardian }) {
+function Sensor({ sensor, base, guardian, dim }) {
   if (!sensor) {
     return guardian ? (
       <Row label="혈당측정기">연결 안 됨</Row>
@@ -105,7 +105,7 @@ function Sensor({ sensor, base, guardian }) {
   const { day, wearDays } = sensorUsage(sensor);
   return (
     <>
-      <Row label="혈당측정기" to={guardian ? undefined : `${base}/connect`}>
+      <Row label="혈당측정기" dim={dim} to={guardian ? undefined : `${base}/connect`}>
         {sensor.sensor_name}
       </Row>
       <Row label="혈당측정기 연결">
@@ -114,6 +114,7 @@ function Sensor({ sensor, base, guardian }) {
       <Row label="마지막 수신">{sensor.last_received_at ? formatDateTime(sensor.last_received_at) : "아직 없음"}</Row>
       <Row
         to={`${base}/usage`}
+        dim={dim}
         label={wearDays - day > 0 ? `센서 교체까지 ${wearDays - day}일` : "센서를 바꿀 때예요"}
         desc={`${formatDateKey(sensor.connected_on)}에 붙임 · 사용량 자세히 보기`}
       />

@@ -46,7 +46,7 @@ export default function ScheduleFormPage() {
     return found;
   }, [scheduleId, date, linkId]);
   const state = useLoad(load);
-  const title = scheduleId ? "일정 수정" : "일정 추가";
+  const title = scheduleId ? (guardian ? "일정 편집" : "일정 수정") : "일정 추가";
 
   if (!canEdit || state.loading || state.error) {
     return (

@@ -66,7 +66,7 @@ VITE_EMERGENCY_TEL=팀원번호
 - 사용자 가입: 역할 고르기 → 내 정보(이름 · 아이디 · 비밀번호 · 휴대폰 · 이메일)와 동의 → 환영 → 보호자 연결 코드 → 건강 정보(성별 · 나이는 여기에서만 골라요. 서버가 준비됐을 때만)
 - 보호자 가입: 역할 고르기 → 내 정보 → 환영 → 돌보는 분 연결(코드 6자리 → 관계 고르기) → 3분 안에 입력하면 승인 없이 바로 연결
 - 사용자(`/home`, `/report/…`, `/my/…`, `/settings/…`, `/sos`): 하단 탭 가운데 `응급 신고`를 3초 누르면 보호자에게 알림
-- 보호자(`/g/home`, `/g/report/…`, `/g/care/…`, `/g/settings/…`, `/g/emergency/…`): 돌보는 분이 여럿이면 왼쪽 위 동그라미로 바꿔 봐요. 일반 보호자는 보기만, 주보호자는 일정 · 설정까지
+- 보호자(`/g/home`, `/g/report/…`, `/g/care/…`, `/g/settings/…`, `/g/emergency/…`): Figma `02` 페이지 A′ 디자인이에요. 돌봄 탭은 목록(`/g/care`) → 한 분(`/g/care/번호`) 순서이고, 보고서는 왼쪽 위 동그라미로 볼 사람을 바꿔요. 일반 보호자는 읽기만, 주보호자는 일정 · 설정까지. 역할 바꾸기는 설정 → 보호자 권한 설정(`/g/settings/roles`)
 - 하단 탭은 탭 첫 화면과 보고서에만 보여요. 메뉴 목록은 `src/components/ui/menus.js`
 - 서버에 아직 없는 기능은 값을 지어내지 않고 "준비 중이에요"로 보여요 (JSON이 아닌 404면 자동으로)
 
@@ -135,4 +135,5 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 | 응급 신고 진행 · 119 신고 기록 | `GET /api/events/{id}/` `{ guardians, reported_119 }`, `POST /api/events/{id}/call-119/` |
 | 사용자에게 뜨는 넘어짐 · 저혈당 창 | 알림 종류 `fall_check`, `glucose_low` |
 | 보호자가 보는 돌보는 분 | `GET /api/care/` `{ seniors }`, `/api/care/{link_id}/` 아래 `glucose/readings/` · `schedules/` · `health/` · `cgm/sensor/` · `robot/` · `alert-settings/` · `guardians/` · `hand-over/`. 승인된 연결인지, 주보호자인지 서버가 확인해야 해요 |
-| 위급 알림 상세 | 알림에 `senior { link_id, name, relation, phone }`, `place`, `state`, `glucose`, `logs [{ kind, text, at }]` |
+| 위급 알림 상세 | 알림에 `senior { link_id, name, relation, phone }`, `place`, `state`, `glucose`, `logs [{ kind, text, at }]`. 위급 알림에 `POST /api/alerts/{id}/confirm/`이 오면 그 일은 "처리 완료"예요. 다른 보호자에게도 `logs`에 `{ kind: "done", text }`로 보여줘야 해요 |
+| 알림이 온 곳 (선택) | 알림에 `source`(예: "덕이 카메라", "연속혈당측정기"). 없으면 화면에 "혈당 · 복약 · 위급"처럼 종류만 보여줘요. 혈당 알림은 `glucose` 값이 있어야 위험 · 주의를 정확히 나눠요 |

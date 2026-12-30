@@ -13,16 +13,16 @@ export default function ReportAveragePage() {
     <ReportLayout
       current="average"
       compute={averageBySlot}
-      render={(stats, { days, guardian }) => <AverageResult stats={stats} days={days} guardian={guardian} />}
+      render={(stats, { days }) => <AverageResult stats={stats} days={days} />}
     />
   );
 }
 
-function AverageResult({ stats, days, guardian }) {
+function AverageResult({ stats, days }) {
   const summary = stats.slots.map((v, i) => `${slotLabel(i)} ${v ?? "기록 없음"}`).join(", ");
   return (
     <section aria-label={`최근 ${days}일 평균 혈당`} className="flex flex-col gap-md">
-      <ValueCard title={`${days}일 평균`} value={stats.average} guardian={guardian} />
+      <ValueCard title={`${days}일 평균`} value={stats.average} />
       <DeokiLine>{averageLine(stats)}</DeokiLine>
       <SlotBarChart
         values={stats.slots}

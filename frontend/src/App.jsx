@@ -23,8 +23,12 @@ import SignupRolePage from "./pages/auth/SignupRolePage.jsx";
 import StartPage from "./pages/auth/StartPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import CareAlertPage from "./pages/caregiver/CareAlertPage.jsx";
+import CareAlertsPage from "./pages/caregiver/CareAlertsPage.jsx";
 import CaregiverHome, { NoSenior } from "./pages/caregiver/CaregiverHome.jsx";
+import CareListPage from "./pages/caregiver/CareListPage.jsx";
 import CarePage from "./pages/caregiver/CarePage.jsx";
+import { CareAveragePage, CareCountPage, CareDailyPage, CareTargetPage } from "./pages/caregiver/CareReportPages.jsx";
+import CareSettingsPage from "./pages/caregiver/CareSettingsPage.jsx";
 import EmergencyPage from "./pages/caregiver/EmergencyPage.jsx";
 import HospitalPage from "./pages/caregiver/HospitalPage.jsx";
 import SeniorManagePage from "./pages/caregiver/SeniorManagePage.jsx";
@@ -95,17 +99,6 @@ function PrimaryOnly() {
   return canEdit ? <Outlet context={context} /> : <Navigate to="/g/care" replace />;
 }
 
-const REPORTS = (
-  <>
-    <Route index element={<Navigate to="daily" replace />} />
-    <Route path="daily" element={<ReportDailyPage />} />
-    <Route path="average" element={<ReportAveragePage />} />
-    <Route path="target" element={<ReportTargetPage />} />
-    <Route path="high" element={<ReportCountPage key="high" kind="high" />} />
-    <Route path="low" element={<ReportCountPage key="low" kind="low" />} />
-  </>
-);
-
 const ACCOUNT = (
   <>
     <Route index element={<AccountPage />} />
@@ -175,7 +168,14 @@ export default function App() {
           <Route path="/home" element={<SeniorHome />} />
           <Route path="/sos" element={<SosPage />} />
           <Route path="/alerts" element={<AlertsPage />} />
-          <Route path="/report">{REPORTS}</Route>
+          <Route path="/report">
+            <Route index element={<Navigate to="daily" replace />} />
+            <Route path="daily" element={<ReportDailyPage />} />
+            <Route path="average" element={<ReportAveragePage />} />
+            <Route path="target" element={<ReportTargetPage />} />
+            <Route path="high" element={<ReportCountPage key="high" kind="high" />} />
+            <Route path="low" element={<ReportCountPage key="low" kind="low" />} />
+          </Route>
           <Route path="/my" element={<MyPage />} />
           <Route path="/my/profile">{ACCOUNT}</Route>
           <Route path="/my/health" element={<HealthPage />} />
@@ -207,13 +207,20 @@ export default function App() {
           }
         >
           <Route path="/g/home" element={<CaregiverHome />} />
-          <Route path="/g/alerts" element={<AlertsPage guardian />} />
+          <Route path="/g/alerts" element={<CareAlertsPage />} />
           <Route path="/g/emergency/:alertId" element={<EmergencyPage />} />
-          <Route path="/g/care/people" element={<SeniorManagePage />} />
           <Route element={<RequireSenior />}>
-            <Route path="/g/report">{REPORTS}</Route>
-            <Route path="/g/care" element={<CarePage />} />
+            <Route path="/g/report">
+              <Route index element={<Navigate to="daily" replace />} />
+              <Route path="daily" element={<CareDailyPage />} />
+              <Route path="average" element={<CareAveragePage />} />
+              <Route path="target" element={<CareTargetPage />} />
+              <Route path="high" element={<CareCountPage key="high" kind="high" />} />
+              <Route path="low" element={<CareCountPage key="low" kind="low" />} />
+            </Route>
+            <Route path="/g/care" element={<CareListPage />} />
             <Route path="/g/care/:linkId">
+              <Route index element={<CarePage />} />
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="devices" element={<DevicesPage />} />
               <Route path="devices/usage" element={<SensorUsagePage />} />
@@ -226,10 +233,9 @@ export default function App() {
               </Route>
             </Route>
           </Route>
-          <Route path="/g/settings" element={<SettingsPage guardian />} />
+          <Route path="/g/settings" element={<CareSettingsPage />} />
           <Route path="/g/settings/account">{ACCOUNT}</Route>
-          <Route path="/g/settings/display" element={<DisplayPage guardian />} />
-          <Route path="/g/settings/sound" element={<AlertSettingsPage guardian />} />
+          <Route path="/g/settings/roles" element={<SeniorManagePage />} />
           <Route path="/g/settings/help" element={<HelpPage guardian />} />
           <Route path="/g/settings/help/:topic" element={<HelpTopicPage guardian />} />
         </Route>

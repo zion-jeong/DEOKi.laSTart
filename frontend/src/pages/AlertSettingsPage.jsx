@@ -8,15 +8,15 @@ import { LoadState } from "../components/ui/States.jsx";
 import { useLoad } from "../hooks/useLoad.js";
 import { Setting } from "./DisplayPage.jsx";
 
-const VOLUMES = ["작게", "보통", "크게"];
+export const VOLUMES = ["작게", "보통", "크게"];
 
-/* 알림 설정(사용자) · 소리 설정(보호자). 같은 화면이고 제목만 달라요 */
-export default function AlertSettingsPage({ guardian = false }) {
+/* 알림 설정 (사용자) */
+export default function AlertSettingsPage() {
   const state = useLoad(fetchAlertSettings);
   const { error, save } = useSave(state, saveAlertSettings);
 
   return (
-    <Page title={guardian ? "소리 설정" : "알림 설정"} back gap="gap-0">
+    <Page title="알림 설정" back gap="gap-0">
       {error && <Notice>{error}</Notice>}
       <LoadState state={state}>
         {(settings) => (

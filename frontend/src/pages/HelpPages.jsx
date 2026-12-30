@@ -6,6 +6,7 @@ import { DeokiFace } from "../components/ui/Art.jsx";
 import Button from "../components/ui/Button.jsx";
 import { CardRow, statusDot } from "../components/ui/list.jsx";
 import { ButtonPair, Page } from "../components/ui/Screen.jsx";
+import { StatusMark } from "../components/ui/Status.jsx";
 import { TERMS } from "./terms.js";
 
 /* 도움말 내용. 단계마다 [큰 글씨, 작은 설명] */
@@ -78,7 +79,7 @@ const TOPICS = {
       title: "응급 알림 받았을 때",
       steps: [
         ["알림 눌러 상황 확인", "넘어짐 · 저혈당 · SOS 내용 보기"],
-        ["전화하기 또는 119 신고", "확인했으면 ‘확인했어요’ 누르기"],
+        ["전화하기 또는 119 신고", "확인했으면 ‘상황 확인했어요’ 누르기"],
       ],
     },
     {
@@ -92,8 +93,8 @@ const TOPICS = {
       icon: ChartNoAxesColumn,
       title: "병원 제출용 리포트 만들기",
       steps: [
-        ["돌봄 → 병원 제출용 혈당 리포트", "기간 고르기"],
-        ["PDF 저장 · 공유 누르기", "저장하거나 인쇄해서 진료 때 보여 드려요"],
+        ["돌봄 → 돌보는 분 누르기", "‘병원 제출용 리포트 만들기’ 누르기"],
+        ["기간 고르기 → PDF 저장 · 공유", "저장하거나 인쇄해서 진료 때 보여 드려요"],
       ],
     },
     {
@@ -101,7 +102,7 @@ const TOPICS = {
       icon: User,
       title: "주보호자 넘기기",
       steps: [
-        ["돌보는 분 관리에서 이름 누르기", "‘주보호자 넘기기’ 누르기"],
+        ["설정 → 보호자 권한 설정", "이름을 누르고 ‘주보호자 넘기기’ 누르기"],
         ["넘겨받을 분 고르기", "넘기면 나는 일반 보호자가 돼요"],
       ],
     },
@@ -135,7 +136,7 @@ export function HelpTopicPage({ guardian = false }) {
   const found = TOPICS[guardian ? "guardian" : "senior"].find((t) => t.key === topic);
   const terms = TERMS.find((t) => t.key === topic);
 
-  if (topic === "guide") return <GuidePage />;
+  if (topic === "guide") return <GuidePage guardian={guardian} />;
   if (terms) {
     return (
       <Page title={terms.title} back>
@@ -191,6 +192,13 @@ const COLORS = [
   ["danger", "빨강", "혈당이 낮거나 매우 높음, 넘어짐 · SOS"],
   ["none", "회색", "연결이 끊겼거나 기록이 없음"],
 ];
+// 보호자 화면은 색과 모양을 같이 써요 (level.js 기준)
+const CARE_COLORS = [
+  ["ok", "정상", "혈당이 목표 범위 안 (70~180)"],
+  ["warn", "주의", "목표보다 조금 낮거나 높음 (54~69 · 181~250)"],
+  ["danger", "위험", "54 미만이거나 250 초과, 넘어짐 · SOS"],
+  ["none", "회색", "연결이 끊겼거나 기록이 없음"],
+];
 const ICONS = [
   [Siren, "응급 신고 · 위급 알림"],
   [Droplet, "혈당 알림"],
@@ -199,14 +207,18 @@ const ICONS = [
 ];
 
 /** 화면 안내서 (아이콘 · 색 뜻) */
-function GuidePage() {
+function GuidePage({ guardian }) {
   return (
     <Page title="화면 안내서" back gap="gap-xl">
       <section className="flex flex-col gap-md rounded-2xl border border-line p-lg">
-        <h2 className="text-title2 font-bold text-ink">색 뜻</h2>
-        {COLORS.map(([status, name, text]) => (
+        <h2 className="text-title2 font-bold text-ink">{guardian ? "색과 모양 뜻" : "색 뜻"}</h2>
+        {(guardian ? CARE_COLORS : COLORS).map(([status, name, text]) => (
           <p key={status} className="flex items-center gap-md text-body text-ink">
-            <span className={`size-[14px] shrink-0 rounded-full ${statusDot(status)}`} aria-hidden />
+            {guardian && status !== "none" ? (
+              <StatusMark status={status} size={14} />
+            ) : (
+              <span className={`size-[14px] shrink-0 rounded-full ${statusDot(status)}`} aria-hidden />
+            )}
             <b className="w-[40px] shrink-0">{name}</b>
             <span>{text}</span>
           </p>

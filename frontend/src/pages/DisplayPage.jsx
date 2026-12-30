@@ -5,8 +5,8 @@ import { Row } from "../components/ui/list.jsx";
 import { Page } from "../components/ui/Screen.jsx";
 import { BRIGHTNESS, FONT_SIZES, useDisplay } from "../hooks/useDisplay.js";
 
-/* 화면 설정 (Figma: 사용자 · 보호자 같은 화면). 이 휴대폰에만 저장돼요 */
-export default function DisplayPage({ guardian = false }) {
+/* 화면 설정 (사용자). 이 휴대폰에만 저장돼요 */
+export default function DisplayPage() {
   const { brightness, font, change } = useDisplay();
   return (
     <Page title="화면 설정" back gap="gap-0">
@@ -30,7 +30,7 @@ export default function DisplayPage({ guardian = false }) {
           after={<span className="text-[24px] font-bold">가</span>}
         />
       </Setting>
-      {!guardian && <Row label="테마">기본</Row>}
+      <Row label="테마">기본</Row>
     </Page>
   );
 }

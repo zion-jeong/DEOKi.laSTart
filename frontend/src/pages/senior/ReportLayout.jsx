@@ -12,21 +12,19 @@ import { InfoLine, Loading, LoadState } from "../../components/ui/States.jsx";
 import { useSubject } from "../../hooks/useCare.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { useReportReadings } from "../../hooks/useReportReadings.js";
-import { PersonButton } from "../caregiver/PersonSheet.jsx";
 import DateBar from "./DateBar.jsx";
 import { formatPeriod, PERIODS } from "./reportPeriod.js";
 
 /*
- * 보고서 화면 틀. 사용자(/report/…)와 보호자(/g/report/…)가 같이 써요.
- * 상단바 제목을 누르면 보고서 종류가 펼쳐지고, 왼쪽은 사용자면 측정기 연결, 보호자면 볼 사람 바꾸기예요.
+ * 사용자 보고서 화면 틀 (/report/…). 보호자 보고서는 pages/caregiver/CareReportPages.jsx에 있어요.
+ * 상단바 제목을 누르면 보고서 종류가 펼쳐지고, 왼쪽은 측정기 연결이에요.
  */
 export function ReportPage({ current, sub, children }) {
-  const { guardian } = useSubject();
   return (
     <Page
-      title={<ReportPicker current={current} base={guardian ? "/g/report" : "/report"} />}
-      left={guardian ? <PersonButton /> : <SensorButton />}
-      tab={guardian ? "guardian" : "senior"}
+      title={<ReportPicker current={current} />}
+      left={<SensorButton />}
+      tab="senior"
       sub={sub}
       className="pt-md!"
     >
@@ -39,11 +37,10 @@ export function ReportPage({ current, sub, children }) {
  * 기간 보고서 4개(목표 혈당 시간 · 저혈당 횟수 · 고혈당 횟수 · 평균 혈당)가 같이 쓰는 배치.
  * compute(readings) → 그래프에 쓸 값. 셀 수 있는 기록이 없으면 null (빈 화면)
  *   ※ 다시 그릴 때마다 계산하지 않도록 파일 맨 위에 만든 함수를 넘겨 주세요.
- * render(stats, { days, guardian }) → 그래프 부분
+ * render(stats, { days }) → 그래프 부분
  */
 export default function ReportLayout({ current, compute, render }) {
-  const { guardian, linkId } = useSubject();
-  const { days, range, state, setDays } = useReportReadings(linkId);
+  const { days, range, state, setDays } = useReportReadings();
   const stats = useMemo(() => (state.data ? compute(state.data) : null), [state.data, compute]);
   const manual = useMemo(() => Boolean(state.data) && state.data.every((r) => r.reading_source === "manual"), [state.data]);
 
@@ -55,7 +52,7 @@ export default function ReportLayout({ current, compute, render }) {
             <NoReadings />
           ) : (
             <>
-              {render(stats, { days, guardian })}
+              {render(stats, { days })}
               {manual && <InfoLine>정확한 결과를 위해서 혈당측정기를 연동해 주세요</InfoLine>}
             </>
           )
@@ -80,13 +77,15 @@ export default function ReportLayout({ current, compute, render }) {
   );
 }
 
-/** 상단바 가운데 "목표 혈당 시간 ⌄" */
-function ReportPicker({ current, base }) {
+/** 상단바 가운데 "목표 혈당 시간 ⌄". care면 보호자 주소와 이름을 써요 */
+export function ReportPicker({ current, care = false }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const close = () => setOpen(false);
   useEscape(open, close);
-  const label = REPORT_TYPES.find((t) => t.key === current).label;
+  const base = care ? "/g/report" : "/report";
+  const nameOf = (t) => (care ? t.care : t.label);
+  const label = nameOf(REPORT_TYPES.find((t) => t.key === current));
 
   return (
     <>
@@ -128,7 +127,7 @@ function ReportPicker({ current, base }) {
                       on ? "bg-brand-soft font-bold text-brand-dark" : "font-medium text-ink active:bg-fill"
                     }`}
                   >
-                    {t.label}
+                    {nameOf(t)}
                     {on && <Check size={20} aria-hidden className="absolute top-1/2 right-lg -translate-y-1/2" />}
                   </button>
                 </li>

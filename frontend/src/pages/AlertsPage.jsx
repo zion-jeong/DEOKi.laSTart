@@ -8,8 +8,8 @@ import Notice from "../components/ui/Notice.jsx";
 import { Page } from "../components/ui/Screen.jsx";
 import { LoadState } from "../components/ui/States.jsx";
 import { useLoad } from "../hooks/useLoad.js";
-import { dateKeyOf, shiftDay, todayKey } from "./senior/dailyReport.js";
-import { formatDateKey } from "./senior/sensorUsage.js";
+import { dayName } from "./dayName.js";
+import { dateKeyOf } from "./senior/dailyReport.js";
 
 const RED = { row: "bg-sos-subtle", icon: "bg-sos-soft text-sos", text: "text-sos", dot: "bg-sos" };
 const GRAY = { row: "bg-subtle", icon: "bg-fill text-ink", text: "text-ink", dot: "bg-muted" };
@@ -31,27 +31,17 @@ const TYPE = {
 };
 const READ = { row: "bg-page", icon: "bg-fill text-muted", text: "text-muted" };
 
-const dayName = (key) => {
-  if (key === todayKey()) return "오늘";
-  if (key === shiftDay(todayKey(), -1)) return "어제";
-  return formatDateKey(key);
-};
-
 /*
- * 알림 목록 (Figma: 알림내역 사용자 647:1228 / 보호자 647:5717)
- * 안 읽은 알림은 색이 있는 줄이고, 누르면 읽음이 돼요. 위급 · 연결 요청은 그 화면으로 이어져요.
+ * 알림 목록 (사용자). 보호자는 pages/caregiver/CareAlertsPage.jsx
+ * 안 읽은 알림은 색이 있는 줄이고, 누르면 읽음이 돼요. 연결 요청은 그 화면으로 이어져요.
  */
-export default function AlertsPage({ guardian = false }) {
+export default function AlertsPage() {
   const state = useLoad(fetchAlerts);
   const { reload: reloadBadge } = useOutletContext();
   const navigate = useNavigate();
   const [error, setError] = useState("");
 
   const open = async (alert) => {
-    if (guardian && ["emergency", "sos"].includes(alert.alert_type)) {
-      navigate(`/g/emergency/${alert.alert_id}`); // 그 화면에서 "확인했어요"를 눌러야 읽음이 돼요
-      return;
-    }
     setError("");
     try {
       if (!alert.confirmed_at) {

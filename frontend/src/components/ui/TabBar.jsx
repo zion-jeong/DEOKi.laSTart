@@ -34,13 +34,13 @@ export function SeniorTabBar() {
 /** 보호자 탭 4칸 */
 export function GuardianTabBar() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-[84px] w-full max-w-[448px] items-start border-t border-line bg-page pt-sm">
+    <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex h-[84px] w-full max-w-[448px] items-start border-t border-line bg-bar pt-sm">
       {CAREGIVER_TABS.map((t) => (
         <NavLink
           key={t.to}
           to={t.to}
           className={({ isActive }) =>
-            `flex h-[64px] flex-1 flex-col items-center justify-center gap-xs text-tab font-medium ${isActive ? "text-brand-dark" : "text-muted"}`
+            `flex h-[64px] flex-1 flex-col items-center justify-center gap-xs text-[0.75rem] ${isActive ? "font-bold text-brand-dark" : "font-medium text-muted"}`
           }
         >
           <t.icon size={24} aria-hidden />

@@ -9,10 +9,10 @@ import { request } from "./client.js";
  * linkId가 있으면 보호자가 보는 돌보는 분의 일정 (바꾸기는 주보호자만).
  */
 export const KINDS = [
-  { value: "glucose", label: "혈당 측정", short: "혈당", dot: "bg-kind-glucose", tag: "bg-ok-soft text-ok-text" },
+  { value: "glucose", label: "혈당 측정", short: "혈당", dot: "bg-kind-glucose", tag: "bg-kind-glucose-soft text-kind-glucose-text" },
   { value: "meal", label: "식사", short: "식사", dot: "bg-kind-meal", tag: "bg-kind-meal-soft text-kind-meal-text" },
-  { value: "medicine", label: "복약", short: "복약", dot: "bg-kind-medicine", tag: "bg-brand-soft text-brand-dark" },
-  { value: "hospital", label: "내원", short: "내원", dot: "bg-kind-hospital", tag: "bg-kind-hospital-soft text-warn-text" },
+  { value: "medicine", label: "복약", short: "복약", dot: "bg-kind-medicine", tag: "bg-kind-medicine-soft text-kind-medicine-text" },
+  { value: "hospital", label: "내원", short: "내원", dot: "bg-kind-hospital", tag: "bg-kind-hospital-soft text-kind-hospital-text" },
   { value: "exercise", label: "운동", short: "운동", dot: "bg-kind-exercise", tag: "bg-kind-exercise-soft text-kind-exercise-text" },
   { value: "walk", label: "산책", short: "산책", dot: "bg-kind-walk", tag: "bg-kind-walk-soft text-kind-walk-text" },
 ];
