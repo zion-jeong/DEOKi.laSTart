@@ -34,6 +34,10 @@ services:
       DEXCOM_CLIENT_ID: ${DEXCOM_CLIENT_ID:-}
       DEXCOM_CLIENT_SECRET: ${DEXCOM_CLIENT_SECRET:-}
       DEXCOM_REDIRECT_URI: https://${DOMAIN}/api/cgm/dexcom/callback/
+      SOLAPI_API_KEY: ${SOLAPI_API_KEY:-}
+      SOLAPI_API_SECRET: ${SOLAPI_API_SECRET:-}
+      SMS_FROM: ${SMS_FROM:-}
+      SMS_EMERGENCY_TO: ${SMS_EMERGENCY_TO:-}
     depends_on:
       db:
         condition: service_healthy

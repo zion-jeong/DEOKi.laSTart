@@ -1,12 +1,12 @@
-"""SOS API. 사용자가 앱에서 보내고 취소한다."""
+"""SOS API. 사용자가 앱에서 보내고 취소하고, 진행 상황(보호자 확인·119 문자)을 본다."""
 
 from django.db import transaction
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.views import _json, _message
 
-from .models import Event
+from .models import EmergencySms, Event
 from .services import cancel_sos, send_sos
 
 
@@ -29,6 +29,26 @@ def sos(request):
     response = _json({"event_id": event.event_id, "guardian_count": count})
     response.status_code = 201
     return response
+
+
+@never_cache
+@require_GET
+def detail(request, event_id):
+    """내가 보낸 응급 신고 진행 상황 → {guardians: [{name, confirmed_at}], reported_119}."""
+    if not request.user.is_authenticated:
+        return _message("로그인이 필요합니다.", 401)
+    event = Event.objects.filter(pk=event_id, member=request.user).first()
+    if event is None:
+        return _message("기록을 찾을 수 없어요.", 404)
+    alerts = event.alerts.exclude(alert_type="sos_canceled").select_related("member").order_by("alert_id")
+    guardians = [
+        {"name": alert.member.display_name, "confirmed_at": alert.confirmed_at.isoformat() if alert.confirmed_at else None}
+        for alert in alerts
+    ]
+    reported = event.emergency_sms.filter(
+        sms_kind=EmergencySms.Kind.REPORT, status=EmergencySms.Status.SENT
+    ).exists()
+    return _json({"guardians": guardians, "reported_119": reported})
 
 
 @never_cache

@@ -11,6 +11,13 @@ def token_encryption_keys(settings):
 
 
 @pytest.fixture(autouse=True)
+def no_real_sms(settings):
+    """.env에 솔라피 키가 있어도 테스트는 문자를 보내지 않는다. 보내는 테스트는 설정과 클라이언트를 직접 바꾼다."""
+    settings.SOLAPI_API_KEY = settings.SOLAPI_API_SECRET = ""
+    settings.SMS_FROM = settings.SMS_EMERGENCY_TO = ""
+
+
+@pytest.fixture(autouse=True)
 def member_defaults(monkeypatch):
     """테스트에서 회원을 만들 때 성별(NOT NULL·값 제한)을 매번 쓰지 않도록 기본값을 넣는다. 테스트 전용."""
     create_user = UserManager.create_user

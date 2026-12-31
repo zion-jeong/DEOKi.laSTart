@@ -119,3 +119,9 @@ TOKEN_ENCRYPTION_KEYS = [
 DEXCOM_CLIENT_ID = os.environ.get("DEXCOM_CLIENT_ID", "")
 DEXCOM_CLIENT_SECRET = os.environ.get("DEXCOM_CLIENT_SECRET", "")
 DEXCOM_REDIRECT_URI = os.environ.get("DEXCOM_REDIRECT_URI", "")
+
+# 119 문자 (솔라피). 비어 있으면 보내지 않고 기록만 남긴다. 시연 중 받는 번호는 사람 휴대폰
+SOLAPI_API_KEY = os.environ.get("SOLAPI_API_KEY", "")
+SOLAPI_API_SECRET = os.environ.get("SOLAPI_API_SECRET", "")
+SMS_FROM = os.environ.get("SMS_FROM", "")
+SMS_EMERGENCY_TO = os.environ.get("SMS_EMERGENCY_TO", "")

@@ -46,3 +46,36 @@ class Event(models.Model):
 
     def __str__(self):
         return f"{self.member_id} {self.event_type} {self.occurred_at:%Y-%m-%d %H:%M}"
+
+
+class EmergencySms(models.Model):
+    """119 문자 기록. 사건마다 신고 1통·취소 1통까지. 받는 번호와 문자 내용은 저장하지 않는다."""
+
+    class Kind(models.TextChoices):
+        REPORT = "report", "신고"
+        CANCEL = "cancel", "취소"
+
+    class Status(models.TextChoices):
+        SENT = "sent", "보냄"
+        FAILED = "failed", "실패"
+        SKIPPED = "skipped", "설정이 없어 안 보냄"
+
+    sms_id = models.BigAutoField("문자번호", primary_key=True)
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="emergency_sms", verbose_name="이상징후번호")
+    sms_kind = models.CharField("문자 종류", max_length=10, choices=Kind.choices)
+    status = models.CharField("결과", max_length=10, choices=Status.choices)
+    detail = models.CharField("결과 내용", max_length=200, blank=True, default="")
+    sent_at = models.DateTimeField("처리 시각", auto_now_add=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "119 문자 기록"
+        constraints = [
+            models.UniqueConstraint(fields=["event", "sms_kind"], name="emergency_sms_uniq"),
+            models.CheckConstraint(condition=Q(sms_kind__in=["report", "cancel"]), name="emergency_sms_kind_check"),
+            models.CheckConstraint(
+                condition=Q(status__in=["sent", "failed", "skipped"]), name="emergency_sms_status_check"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.event_id} {self.sms_kind} {self.status}"

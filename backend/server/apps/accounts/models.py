@@ -45,6 +45,9 @@ class User(AbstractBaseUser):
     email = models.EmailField("이메일", blank=True, default="")
     gender = models.CharField("성별", max_length=10, choices=Gender.choices)
     birth_date = models.DateField("생년월일", null=True, blank=True)
+    # 사용자만. 119 문자에 넣는 집 주소
+    address = models.CharField("주소", max_length=200, blank=True, default="")
+    address_detail = models.CharField("상세 주소", max_length=100, blank=True, default="")
     link_code = models.CharField("보호자연결코드", max_length=10, unique=True, null=True, blank=True)
     agreed_at = models.DateTimeField("개인정보 동의", null=True, blank=True)
     health_agreed_at = models.DateTimeField("건강정보 동의", null=True, blank=True)

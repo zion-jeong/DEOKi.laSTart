@@ -90,6 +90,7 @@ DEOKi.laSTart/
 │   │   ├── integrations/cgm/  # 측정기에서 혈당 받아오기. records.py = 덕이 공통 기록 형식 (측정기마다 이 형식으로 변환)
 │   │   │   ├── dexcom_sandbox/  # 시연용: 덱스콤 샌드박스(가짜 환자 혈당 데이터) 연결(client.py)과 공통 형식으로 바꾸기(convert.py). tests/에 자동 검사
 │   │   │   └── caresens_air/    # 실제용: 아이센스 케어센스 에어 연결. 형식 확인 전이라 README(만들 것 안내)만 있음
+│   │   ├── integrations/sms/  # 문자 발송 서비스 연결. solapi.py = 솔라피로 문자 한 통 보내기(119 문자에 사용). tests/에 자동 검사
 │   │   └── schemas/     # 서버용 데이터 형식. contracts에서 자동 생성
 │   └── gateway/app/     # FastAPI. AI BOX(로봇 쪽)와 대화하는 창구
 │       ├── ws/          # AI BOX와 WebSocket 연결 유지·인증

@@ -31,7 +31,7 @@ class UserAdmin(DjangoUserAdmin):
     filter_horizontal = ()
     fieldsets = (
         (None, {"fields": ("member_id", "username", "password")}),
-        ("회원 정보", {"fields": ("role", "name", "gender", "phone", "birth_date", "link_code")}),
+        ("회원 정보", {"fields": ("role", "name", "gender", "phone", "email", "birth_date", "address", "address_detail", "link_code")}),
         ("동의", {"fields": ("agreed_at", "health_agreed_at")}),
         ("상태", {"fields": ("is_active", "is_staff", "last_login", "date_joined")}),
     )

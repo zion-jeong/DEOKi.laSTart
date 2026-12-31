@@ -103,6 +103,7 @@ server: { proxy: { "/api": { target: "http://127.0.0.1:8000", changeOrigin: fals
 |---|---|
 | `POST /api/events/sos/` | 사용자가 SOS 보내기 → `201 {"event_id", "guardian_count"}`. 이벤트를 저장하고 승인된 보호자 모두에게 `sos` 알림 (보호자가 없어도 기록은 남김) |
 | `POST /api/events/<event_id>/cancel/` | 보낸 SOS 취소 → `{"guardian_count"}`. 취소 시각 저장 + `sos_canceled` 알림. 이미 취소했으면 `400` |
+| `GET /api/events/<event_id>/` | 내가 보낸 신고 진행 상황 → `{"guardians": [{name, confirmed_at}], "reported_119"}`. 본인 기록만 (`404`) |
 | `GET /api/alerts/` | 내 알림 최근 100건(최신순) `{"alerts": [{alert_id, alert_type, message, sent_at, confirmed_at, event_id, reading_id}], "unread_count"}` |
 | `POST /api/alerts/<alert_id>/confirm/` | 알림 확인 (확인 시각 저장) |
 
@@ -112,6 +113,10 @@ server: { proxy: { "/api": { target: "http://127.0.0.1:8000", changeOrigin: fals
   - 같은 단계가 이어지면 보내지 않음. 낮음·목표·높음으로 돌아오면 "돌아왔다" 안내(`glucose`, 기록 단계가 위험 단계가 아니라서 구분, 다시 알리지 않음)
 - 연결 요청: 보호자가 요청하면 사용자에게 `link_request`. 승인 기다리는 요청이 모두 처리되면 확인한 것으로 둠
 - 낙상·오래 안 움직임은 저장 함수(`apps/events/services.record_event`)만 있음. 로봇 연결 단계에서 알림 규칙을 정함
+- 119 문자 (`apps/events/emergency.py`, 솔라피): SOS와 낙상·오래 안 움직임 중 결과가 도움 필요·응답 없음이면 사건당 한 번. 보낸 신고가 취소되면 취소 문자 한 통
+  - 시연 중에는 실제 119가 아니라 `SMS_EMERGENCY_TO`(사람 휴대폰)로 보냄. 01X 휴대폰 번호가 아니면 보내지 않음
+  - 내용: 이름·만 나이·성별, 사건 종류·시각, 주소(회원 `address`·`address_detail`), 주보호자 이름·관계·연락처
+  - 키·번호 설정이 없으면(로컬·테스트) 보내지 않고 `skipped`로 기록. 결과는 관리자 화면 "119 문자 기록"
 - 미측정 알림은 로봇 단계로 미룸 (사용자가 집에 있는 게 확인됐는데 측정기 기록이 5분 동안 없으면 알림)
 - 휴대폰 알림창 푸시와 확인할 때까지 다시 알림(위급·SOS만 1분 간격, 나머지는 한 번만)은 6-2
 
