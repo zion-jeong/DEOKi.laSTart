@@ -13,8 +13,8 @@ import { useAuth } from "../hooks/useAuth.js";
 import { useDisplay } from "../hooks/useDisplay.js";
 import { useLoad } from "../hooks/useLoad.js";
 import { useSave } from "../hooks/useSave.js";
+import { version as APP_VERSION } from "../../package.json";
 
-const APP_VERSION = "1.0.0";
 const SIZES = [
   { value: false, label: "보통" },
   { value: true, label: "크게" },

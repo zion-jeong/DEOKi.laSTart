@@ -1,7 +1,7 @@
 # FOLDER_STRUCTURE
 
 프로젝트 폴더가 각각 무슨 일을 하는지 초보자도 알 수 있게 정리한 문서예요.
-마지막 갱신: 2026-12-23
+마지막 갱신: 2026-12-31
 
 ## 이 문서 갱신 규칙 (사람·AI 공통)
 - 폴더를 **추가·삭제·이름 변경**하면, 같은 변경(같은 커밋·PR) 안에서 이 문서의 트리와 주석을 고쳐요.
@@ -13,17 +13,21 @@
 > 빈 폴더에는 `.gitkeep`이 들어 있어요. Git은 빈 폴더를 저장하지 않아서, 폴더를 남기려고 넣는 빈 파일이에요.
 
 ```
-lastart-care-robot/
+DEOKi.laSTart/
 ├── AGENTS.md            # 모든 팀원·AI가 지킬 공통 규칙 (폴더 역할, 수정 규칙, 검증 명령, Git 규칙)
 ├── CLAUDE.md            # Claude Code가 AGENTS.md를 읽게 연결하는 한 줄짜리 파일
 ├── README.md            # 처음 보는 사람용 프로젝트 소개·실행 방법
+├── CHANGELOG.md         # main 배포 버전별 바뀐 내용 기록 (예: v0.2.0에 무엇이 들어갔는지). 규칙은 docs/GIT_WORKFLOW.md 9번
 ├── .gitignore           # GitHub에 올리면 안 되는 파일 목록 (비밀 키, 데이터셋·모델 가중치, 빌드 결과물)
 ├── .gitattributes       # 리눅스 서버용 파일의 줄바꿈 방식 지정 (Windows에서 받아도 깨지지 않게)
 ├── .env.example         # 비밀 키 "이름"만 적은 견본. 팀원이 복사해서 자기 .env를 만들고 값을 채움
 ├── .gitmessage          # 커밋 메모 양식 (제목 + 무엇을·왜·확인·영향). git config commit.template .gitmessage 로 사용
 ├── .github/
 │   ├── CODEOWNERS                # main에 합칠 때 승인해야 하는 사람(관리자) 지정
-│   └── pull_request_template.md  # PR 올릴 때 자동으로 뜨는 양식. 무엇을 바꿨는지, 로봇 안전에 영향 있는지 체크
+│   ├── pull_request_template.md  # PR 올릴 때 자동으로 뜨는 양식. 무엇을 바꿨는지, 로봇 안전에 영향 있는지 체크
+│   └── workflows/                # GitHub가 자동으로 돌리는 작업 (GitHub Actions)
+│       ├── version-check.yml     # main으로 가는 PR에서 버전을 올렸는지, CHANGELOG에 적었는지 검사
+│       └── release.yml           # main에 병합되면 버전 태그(예: v0.2.0)와 Release를 자동으로 만듦
 ├── .agents/             # AI 코딩 도구 공용 규칙 보관함
 │   ├── rules/           # 코딩 규칙·금지 사항 (예: 실기기 명령 전 사람 승인)
 │   ├── hooks/           # AI가 명령 실행 전후 자동 검사하는 스크립트 자리
@@ -49,7 +53,7 @@ lastart-care-robot/
 │   ├── public/          # 아이콘, manifest, 웹 푸시용 서비스워커처럼 그대로 쓰는 파일
 │   │   └── icons/       # 폰·컴퓨터에 설치했을 때 보이는 앱 아이콘
 │   └── src/
-│       ├── pages/
+│       ├── pages/       # 바로 아래 파일: 두 역할이 같이 쓰는 화면 (설정, 알림, 건강, 달력 등)
 │       │   ├── auth/    # 로그인·회원가입·역할 선택 화면
 │       │   ├── senior/  # 어르신(당사자)용 화면. "괜찮아요" 응답 버튼 등, 글씨 크고 단순하게
 │       │   └── caregiver/        # 보호자·요양보호사용 화면
@@ -105,7 +109,7 @@ lastart-care-robot/
 │
 ├── physical/            # 로봇·AI BOX에서 실제로 돌아가는 프로그램과 하드웨어 자료
 │   ├── devices/
-│   │   ├── care-robot/           # 외부에서 제공받는 로봇 본체
+│   │   ├── care-robot/           # 외부에서 제공받는 로봇 본체 (2족보행 오리 로봇)
 │   │   │   ├── provided/         # 제공사 로봇 모델·SDK·문서 원본 (수정 금지)
 │   │   │   ├── config/           # 관절·카메라·IMU 설정값
 │   │   │   └── ros2_ws/src/      # 로봇 ROS2 패키지
@@ -127,7 +131,7 @@ lastart-care-robot/
 │   ├── mock/            # 가짜 로봇·가짜 AI BOX. 실기기 없이 서버 테스트
 │   ├── simulator/mujoco/  # MuJoCo 가상 집 안에서 로봇 동작·낙상 시나리오 테스트
 │   └── hardware/
-│       ├── exterior/    # 진돗개 외형 디자인 파일
+│       ├── exterior/    # 로봇 외형 디자인 파일
 │       ├── specs/       # 로봇·AI BOX 사양서
 │       └── wiring/      # 로봇↔AI BOX 연결도·배선도
 │
@@ -155,4 +159,4 @@ lastart-care-robot/
 ```
 
 ## 나중에 추가 예정 (지금은 없음)
-`infra/github-actions/`(CI), `infra/ota/`·`infra/provisioning/`(로봇 업데이트·등록), `tests/e2e/`, `tests/hil/`. 이유는 `docs/ARCHITECTURE.md` 참고.
+목록과 이유는 `docs/ARCHITECTURE.md` "나중에 추가 예정" 한 곳에만 적어요.

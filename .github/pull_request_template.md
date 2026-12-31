@@ -11,6 +11,7 @@
 - [ ] `colcon build && colcon test` (physical ROS2)
 - [ ] `pytest tests/contract` / `tests/sil` / `tests/safety`
 - 결과:
+- [ ] (main으로 가는 PR만) `frontend/package.json` 버전과 `CHANGELOG.md`를 올렸나요? (docs/GIT_WORKFLOW.md 9번)
 
 ## 안전 체크
 <!-- 하나라도 "예"면 안전 검토 필수 (docs/GIT_WORKFLOW.md 6번) -->

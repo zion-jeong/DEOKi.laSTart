@@ -10,14 +10,7 @@
 - 확정 기술스택 기준 폴더 트리 생성 (빈 폴더 .gitkeep, 최상위 README.md)
 - 루트 AGENTS.md, docs/ARCHITECTURE.md 작성
 - docs 문서 틀 생성 (PRD, PROGRESS, HARDWARE, PROTOCOL, SAFETY)
-- 제외 폴더 목록 (나중에 추가 예정)
-  - tests/e2e/
-  - infra/ 전체 (MVP 이후 추가, docker·postgres·env 포함)
-  - infra/github-actions/
-  - infra/ota/, infra/provisioning/ (초기엔 USB 업로드·수동 등록)
-  - tests/hil/ (docs/SAFETY.md 체크리스트로 수동 점검 대체)
-  - .agents/agents/hardware-safety.md (초기엔 reviewer.md가 겸임)
-  - physical/devices/voice-kiosk/, physical/simulator/wokwi/: 우리 프로젝트 해당 없음
+- 일부 폴더는 나중에 추가하기로 함 (목록은 docs/ARCHITECTURE.md "나중에 추가 예정")
 
 ### 2026-12-16 Django 서버 뼈대·덱스콤 샌드박스 연동 코드
 - Django + PostgreSQL 설정, 역할이 있는 회원 모델
@@ -44,4 +37,26 @@
 - 팀원이 배포 서버 데이터로 개발하는 `npm run dev:server` 추가
 - 시범 단계라 찾기·연결 코드에 시도 횟수 제한이 없음. 실제 사용자를 받기 전에 문자·이메일 인증과 시도 제한 추가 필요
 
+### 2026-12-23 테이블명세서 기준 서버·화면 배포
+- 명세서 기준 회원·보호자 연결·혈당·알림·SOS 서버, 연결·혈당 입력·알림·SOS 화면 (앱의 가짜 서버 삭제)
+- main 병합 후 deoki.kr에 배포 (배포 서버 DB 새로 구성)
+- 집 연결 방식 결정: 기본 집 Wi-Fi, Wi-Fi 없는 집만 안드로이드 중계 앱 블루투스 (아이폰 미지원)
+
+### 2026-12-28 알림 방향 결정
+- 119 알림은 문자로 보냄. 시연 때는 실제 119가 아니라 팀원 휴대폰으로 받음. 위급 발생 즉시 시작
+- 시연 계정 2개(어르신, 주 보호자)로 시연
+
+### 2026-12-29 새 디자인 적용 (develop)
+- 새 색 화면 전체를 코드로 옮김, 디자인 규칙 문서(frontend/DESIGN.md)
+- 보호자 연결 코드 3분 제한과 바로 연결, 혈당측정기 연결 전 화면, 시연용 신고 번호로 전화 걸기
+
+### 2026-12-31 버전 관리 시작
+- 현재 main을 v0.1.0으로 정하고, main 배포마다 버전을 올림 (CHANGELOG.md, docs/GIT_WORKFLOW.md 9번)
+
 ## 다음 할 일
+- 보호자 웹 푸시와 위급·SOS 다시 알림
+- 119 문자 알림 (문자 발송 서비스 선정 필요)
+- 배포 서버에 5분마다 혈당 받아오기 등록 (infra/README.md 6번), 시연 계정 만들기
+- 실제 사용자를 받기 전: 찾기·연결 코드에 인증과 시도 횟수 제한
+- 로봇 단계: gateway, AI BOX 낙상 감지, 미측정 알림
+- 비어 있는 문서 채우기: PRD, SAFETY(실기기 점검 체크리스트), PROTOCOL, HARDWARE

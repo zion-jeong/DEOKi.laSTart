@@ -21,6 +21,6 @@
 - 혈당 문구는 "안내·알림" 표현만 (진단·처방 표현 금지)
 - 실제 비밀키·기기 인증서 커밋 금지. `.env.example`에는 키 이름만
 
-## 검증 명령어 (예정, 아직 실행 금지)
-- `cd backend/server && pytest` (pytest-django)
-- `cd backend/gateway && pytest`
+## 검증 명령어
+- `cd backend/server && pytest` (pytest-django, `.venv` 활성화 후): 실행 가능
+- `cd backend/gateway && pytest`: 예정 (코드 없음, 실행 안 함)
