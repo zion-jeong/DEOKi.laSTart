@@ -165,10 +165,17 @@ function Progress({ eventId, guardianCount, busy, error, auto, onCancel, onBack 
   let text = progress?.reported_119 ? "119에 신고 문자가 접수됐어요" : told;
   if (auto) text = AUTO_TEXT[progress?.report?.status ?? "pending"];
 
+  // 보호자가 통화한 뒤 대신 취소했으면 누가 했는지 알려 줘요 (Figma 01 A′: 신고 취소됨 939:30972)
+  const canceled = progress?.canceled;
+  if (canceled) text = canceled.by === "guardian" ? `${canceled.name}님이 통화 후\n신고를 취소했어요` : "신고를 취소했어요";
+  const title = canceled ? "신고 취소됨" : auto ? "자동 신고" : "응급 신고";
+
   return (
     <main className="flex min-h-dvh flex-col bg-subtle">
-      <header className="flex min-h-[222px] flex-col items-center justify-center gap-sm bg-sos px-lg py-2xl text-center text-white">
-        <h1 className="text-display font-bold">{auto ? "자동 신고" : "응급 신고"}</h1>
+      <header
+        className={`flex min-h-[222px] flex-col items-center justify-center gap-sm px-lg py-2xl text-center ${canceled ? "bg-muted text-page" : "bg-sos text-white"}`}
+      >
+        <h1 className="text-display font-bold">{title}</h1>
         <p className="text-title1 font-bold whitespace-pre-line" aria-live="polite">
           {text}
         </p>
@@ -190,7 +197,7 @@ function Progress({ eventId, guardianCount, busy, error, auto, onCancel, onBack 
             ))}
           </section>
         )}
-        {auto ? (
+        {auto || canceled ? (
           <div className="mt-auto">
             <BackButton onClick={onBack} />
           </div>

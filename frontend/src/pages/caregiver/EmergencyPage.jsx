@@ -2,9 +2,10 @@ import { Check, ChevronLeft, Cross, Phone, Siren, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 
-import { confirmAlert, fetchAlerts } from "../../api/alerts.js";
+import { cancelSos, confirmAlert, fetchAlerts } from "../../api/alerts.js";
 import { formatTime } from "../../components/charts/format.js";
 import Button from "../../components/ui/Button.jsx";
+import ConfirmDialog from "../../components/ui/ConfirmDialog.jsx";
 import { Fact } from "../../components/ui/list.jsx";
 import Notice from "../../components/ui/Notice.jsx";
 import { Page } from "../../components/ui/Screen.jsx";
@@ -60,7 +61,13 @@ function agoText(from, now) {
   return `${Math.floor(minutes / (24 * 60))}일 전`;
 }
 
-const canceledOf = (alert, alerts) => alerts.find((a) => a.alert_type === "sos_canceled" && a.event_id && a.event_id === alert.event_id);
+const cancelAlertOf = (alert, alerts) => alerts.find((a) => a.alert_type === "sos_canceled" && a.event_id && a.event_id === alert.event_id);
+/** 신고를 취소한 사람 → "guardian" | "user" | null(취소 안 함) */
+function canceledBy(alert, alerts) {
+  const log = (alert.logs ?? []).find((l) => l.kind === "canceled");
+  if (log) return log.by ?? "user";
+  return cancelAlertOf(alert, alerts) ? "user" : null;
+}
 const hasLog = (alert, kind) => (alert.logs ?? []).some((l) => l.kind === kind);
 
 function usePerson(alert) {
@@ -106,11 +113,11 @@ function Hero({ title, sub, children, onBack }) {
   );
 }
 
-function CallButton({ person }) {
+function CallButton({ person, short = false }) {
   if (!person?.phone) return null;
   return (
     <Button variant="plain" onClick={() => window.location.assign(`tel:${person.phone.replace(/\D/g, "")}`)}>
-      <Phone size={22} aria-hidden /> {person.name}님께 전화
+      <Phone size={22} aria-hidden /> {short ? "전화하기" : `${person.name}님께 전화`}
     </Button>
   );
 }
@@ -118,6 +125,7 @@ function CallButton({ person }) {
 function Detail({ alert, alerts, reload }) {
   const navigate = useNavigate();
   const { busy, error, confirm } = useConfirm(alert, reload);
+  const [asking, setAsking] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30 * 1000);
@@ -125,19 +133,24 @@ function Detail({ alert, alerts, reload }) {
   }, []);
 
   const person = usePerson(alert);
-  const canceled = canceledOf(alert, alerts);
+  const canceled = canceledBy(alert, alerts);
   const logs = alert.logs ?? [];
   const auto = autoReported(alert);
   const over = Boolean(canceled || alert.confirmed_at) || hasLog(alert, "done");
   const value = alert.glucose;
   const sos = alert.alert_type === "sos";
+  // 사용자가 직접 누른 119만, 아무도 손대기 전에만 대신 취소할 수 있어요. 덕이가 한 신고는 안 돼요
+  const cancelable = sos && alert.event_id && !over && logs.length === 0;
   const strip = [...logs];
-  if (canceled && !hasLog(alert, "canceled")) strip.push({ kind: "canceled", text: canceled.message, at: canceled.sent_at });
+  if (canceled && !hasLog(alert, "canceled")) {
+    const { message, sent_at: at } = cancelAlertOf(alert, alerts);
+    strip.push({ kind: "canceled", text: message, at });
+  }
   if (alert.confirmed_at && !hasLog(alert, "done")) strip.push({ kind: "done", text: "내가 상황을 확인했어요", at: alert.confirmed_at });
 
   let status = alert.state ?? emergencyName(alert);
   if (hasLog(alert, "reported_119")) status = "119 신고됨";
-  if (canceled) status = "사용자 취소 처리";
+  if (canceled) status = canceled === "guardian" ? "보호자 대신 취소" : "사용자 취소 처리";
   else if (over) status = "처리 완료";
 
   return (
@@ -176,10 +189,19 @@ function Detail({ alert, alerts, reload }) {
         </ul>
         {error && <Notice>{error}</Notice>}
         <div className="mt-auto flex flex-col gap-md pb-safe">
-          <Button variant="plain" onClick={() => navigate(`/g/emergency/${alert.alert_id}/report`)}>
+          <Button variant="danger" onClick={() => navigate(`/g/emergency/${alert.alert_id}/report`)}>
             신고 상황 확인
           </Button>
-          <CallButton person={person} />
+          {cancelable ? (
+            <div className="flex gap-sm">
+              <CallButton person={person} short />
+              <Button variant="dangerLine" onClick={() => setAsking(true)}>
+                대신 신고 취소
+              </Button>
+            </div>
+          ) : (
+            <CallButton person={person} />
+          )}
           {alert.confirmed_at ? (
             <Button onClick={() => navigate("/g/home", { replace: true })}>홈으로</Button>
           ) : (
@@ -189,15 +211,32 @@ function Detail({ alert, alerts, reload }) {
           )}
         </div>
       </main>
+      {asking && (
+        <ConfirmDialog
+          title="신고를 대신 취소할까요?"
+          desc={`${person ? `${person.name}님과 ` : ""}통화해서 괜찮은 걸 확인했을 때만 취소해 주세요.\n${
+            alert.report?.status === "sent" ? "119에 취소 문자를 보내고, " : ""
+          }다른 보호자와 ${person ? `${person.name}님` : "사용자"}에게도 알려요.`}
+          confirm="신고 취소"
+          cancel="아니요"
+          variant="danger"
+          onConfirm={async () => {
+            await cancelSos(alert.event_id);
+            await reload();
+            setAsking(false);
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </div>
   );
 }
 
 /** 119 신고 한 줄 → [글, 글자 색] */
 function reportText({ report, byGuardian, canceled }) {
+  if (canceled) return [canceled === "guardian" ? "보호자가 취소했어요" : "사용자가 취소했어요", "text-muted"];
   if (report?.status === "sent") return [`${formatTime(report.at)} 접수됨`, ""];
   if (byGuardian) return ["보호자가 신고했어요", ""];
-  if (canceled) return ["사용자가 취소했어요", "text-muted"];
   if (report?.status === "pending") return ["접수하는 중", ""];
   if (report?.status === "failed") return ["접수하지 못했어요", "text-sos"];
   return ["아직 접수되지 않았어요", "text-sos"];
@@ -208,11 +247,11 @@ function ReportStatus({ alert, alerts, reload }) {
   const { busy, error, setError, confirm } = useConfirm(alert, reload);
   const progress = useEventProgress(alert.event_id);
   const person = usePerson(alert);
-  const canceled = Boolean(canceledOf(alert, alerts)) || hasLog(alert, "canceled");
+  const canceled = progress?.canceled?.by ?? canceledBy(alert, alerts);
   const byGuardian = progress?.reported_119 || hasLog(alert, "reported_119");
   const report = progress?.report ?? alert.report;
   const [text, color] = reportText({ report, byGuardian, canceled });
-  const over = canceled || Boolean(alert.confirmed_at) || hasLog(alert, "done");
+  const over = Boolean(canceled || alert.confirmed_at) || hasLog(alert, "done");
   const needsCall = !over && !byGuardian && !["sent", "pending"].includes(report?.status);
   const detail = `/g/emergency/${alert.alert_id}`;
 
@@ -220,7 +259,7 @@ function ReportStatus({ alert, alerts, reload }) {
     <div className="flex min-h-dvh flex-col bg-page">
       <Hero
         title="신고 상황"
-        sub={`${formatTime(alert.sent_at)} · ${report?.status === "sent" ? "119 자동 접수됨" : emergencyName(alert)}`}
+        sub={`${formatTime(alert.sent_at)} · ${report?.status === "sent" && !canceled && alert.alert_type !== "sos" ? "119 자동 접수됨" : emergencyName(alert)}`}
         onBack={() => navigate(-1)}
       />
       <main className="flex flex-1 flex-col gap-lg p-lg">

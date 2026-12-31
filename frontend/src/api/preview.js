@@ -551,6 +551,7 @@ const ROUTES = [
         return {
           reported_119: false,
           report: memory.sos ? null : { status: "sent", at: iso(started) },
+          canceled: scene.alert === "guardianCanceled" ? { by: "guardian", name: "김민수", at: iso(Date.now()) } : null,
           guardians: memory.guardians.filter((g) => g.approved).map((g, i) => ({ name: g.name, level: g.level, confirmed_at: i === 0 ? seen : null })),
         };
       }
@@ -567,7 +568,16 @@ const ROUTES = [
       };
     },
   ],
-  ["POST", "/api/events/(\\d+)/(?:cancel|call-119)/", () => ({ guardian_count: 2 })],
+  ["POST", "/api/events/(\\d+)/call-119/", () => ({ guardian_count: 2 })],
+  [
+    "POST",
+    "/api/events/(\\d+)/cancel/",
+    ({ args: [id] }) => {
+      const log = { kind: "canceled", by: "guardian", text: "김철수님(나)이 통화 후 신고를 취소했어요", at: iso(Date.now()) };
+      memory.alerts = memory.alerts.map((a) => (a.event_id === id ? { ...a, logs: [log] } : a));
+      return { guardian_count: 2 };
+    },
+  ],
 ];
 
 resetPreview();

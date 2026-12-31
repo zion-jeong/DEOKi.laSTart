@@ -137,6 +137,7 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 | 직접 입력한 혈당 고치기 · 지우기, 측정 시점 | `PATCH · DELETE /api/glucose/readings/{id}/`, 기록에 `reading_id` · `moment` |
 | 측정기 붙인 날 바꾸기 | `PATCH /api/cgm/sensor/` `{ connected_on }` |
 | 덕이 로봇 등록 · 상태 · 소리 | `GET · POST · PATCH /api/robot/`, `POST /api/robot/reconnect/` |
+| 보호자가 대신 신고 취소 | `POST /api/events/{id}/cancel/`을 승인된 보호자에게도 열어요(사용자가 직접 누른 신고만). `GET /api/events/{id}/`에 `canceled: { by, name, at }`, 알림 `logs`에 `{ kind: "canceled", by }` |
 | 응급 신고 진행 · 119 신고 기록 | `GET /api/events/{id}/` `{ guardians: [{ name, level, confirmed_at }], reported_119, report }`(본인과 승인된 보호자). `report`는 덕이가 응급으로 판단해 서버가 119에 접수한 결과 `{ status: pending · sent · failed, at, address }`(주소는 주보호자에게만)이고, 위급 알림에도 같이 줘요, `POST /api/events/{id}/call-119/` |
 | 사용자에게 뜨는 자동 신고 · 저혈당 창 | 알림 종류 `auto_report`(`event_id`, `report` 포함), `glucose_low` |
 | 보호자가 보는 돌보는 분 | `GET /api/care/` `{ seniors }`, `/api/care/{link_id}/` 아래 `profile/`(주보호자만) · `glucose/readings/` · `schedules/` · `health/` · `cgm/sensor/` · `robot/` · `alert-settings/` · `guardians/` · `hand-over/`. 승인된 연결인지, 주보호자인지 서버가 확인해야 해요 |

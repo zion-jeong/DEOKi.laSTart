@@ -24,6 +24,7 @@ const SCENES = [
       ["보호자 연결 코드 (3분)", { role: "senior", sensor: true, links: true, alert: null }, "/settings/guardians"],
       ["처음 쓰는 사용자", { role: "senior", sensor: false, links: false, alert: null }, "/home"],
       ["넘어짐 자동 신고 창", { role: "senior", sensor: true, links: true, alert: "fall" }, "/home"],
+      ["보호자가 신고를 대신 취소함", { role: "senior", sensor: true, links: true, alert: "guardianCanceled" }, "/sos?event=700"],
       ["저혈당 창", { role: "senior", sensor: true, links: true, alert: "low" }, "/home"],
     ],
   },
