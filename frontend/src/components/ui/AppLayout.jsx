@@ -3,13 +3,14 @@ import { Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth.js";
 import { CareProvider } from "../../hooks/useCare.js";
+import { SensorProvider } from "../../hooks/useSensor.js";
 import { useAlertWatch } from "../../hooks/useAlertWatch.js";
 import SeniorAlertPopup from "./SeniorAlertPopup.jsx";
 import { GuardianTabBar, SeniorTabBar } from "./TabBar.jsx";
 
-// 하단 탭이 보이는 화면 (Figma: 탭 첫 화면과 보고서만). 나머지는 ‹ 뒤로가기만 있어요
+// 하단 탭이 보이는 화면 (Figma: 탭 첫 화면 · 보고서 · 보호자의 돌봄 상세와 병원 리포트). 나머지는 ‹ 뒤로가기만 있어요
 const SENIOR_ROOTS = /^\/(home|report(\/[a-z]+)?|my|settings)$/;
-const GUARDIAN_ROOTS = /^\/g\/(home|report(\/[a-z]+)?|care|settings)$/;
+const GUARDIAN_ROOTS = /^\/g\/(home|report(\/[a-z]+)?|care(\/\d+(\/hospital)?)?|settings)$/;
 
 /**
  * 로그인한 뒤 화면 틀. 상단바는 화면마다 Page가 그리고, 여기서는 하단 탭과 급한 알림을 맡아요.
@@ -30,16 +31,18 @@ export default function AppLayout({ role }) {
   if (!senior) {
     return (
       <CareProvider>
-        <Outlet context={watch} />
+        <SensorProvider>
+          <Outlet context={watch} />
+        </SensorProvider>
         {tabs && <GuardianTabBar />}
       </CareProvider>
     );
   }
   return (
-    <>
+    <SensorProvider>
       <Outlet context={watch} />
       {tabs && <SeniorTabBar />}
       {pathname !== "/sos" && <SeniorAlertPopup {...watch} />}
-    </>
+    </SensorProvider>
   );
 }

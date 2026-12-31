@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "../../components/ui/TopBar.jsx";
 import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import Button from "../../components/ui/Button.jsx";
-import { Heading, RoleCard, Steps } from "../../components/ui/controls.jsx";
+import { Heading, RoleCard } from "../../components/ui/controls.jsx";
 
 /* Figma: COM_회원가입 1 회원 유형 선택 */
 export default function SignupRolePage() {
@@ -15,7 +15,6 @@ export default function SignupRolePage() {
     <Screen>
       <TopBar title="회원가입" back />
       <Content>
-        <Steps current={1} total={2} label="역할 고르기" />
         <Heading title="어떤 분이 가입하시나요?" desc="유형별로 화면이 달라요" />
         <div role="radiogroup" aria-label="가입 유형" className="flex flex-col gap-lg">
           <RoleCard

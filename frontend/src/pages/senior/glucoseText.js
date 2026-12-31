@@ -23,9 +23,8 @@ export const levelText = (value, guardian) => {
 };
 
 /** 큰 숫자 카드 바탕 (흰 글씨) */
-export const SOLID = { ok: "bg-ok-text", warn: "bg-warn-solid", danger: "bg-sos" };
-/** 옅은 카드 바탕과 글씨 */
-export const SOFT = { ok: "bg-ok-subtle", warn: "bg-warn-subtle", danger: "bg-sos-subtle" };
+export const SOLID = { ok: "bg-ok-solid", warn: "bg-warn-solid", danger: "bg-sos" };
+/** 상태 글씨 */
 export const TEXT = { ok: "text-ok-text", warn: "text-warn-text", danger: "text-sos" };
 
 /** 최근 약 15분 동안의 흐름: "up" | "down" | "flat" | null(견줄 기록이 없음). 분당 1mg/dL 넘게 바뀌면 오르내림 */
@@ -50,7 +49,7 @@ export function homeLine(value, trend, next) {
   const flow = trend ? ` ${FLOW[trend]}.` : "";
   if (status === "ok") return `지금 혈당이 안정적이에요.${next ? `\n${next}도 잊지 마세요.` : ""}`;
   if (key === "high" || key === "veryHigh") return `혈당이 목표보다 높아요.${flow && `\n${flow.trim()}`}`;
-  return "혈당이 낮아요.\n힘들면 응급 신고를 누르세요.";
+  return "혈당이 낮아요.\n힘들면 응급 119를 누르세요.";
 }
 
 const hourName = (h) => {
@@ -85,13 +84,13 @@ export function averageLine({ slots }) {
   return `${slotName(top.i)}에 조금 높아요.`;
 }
 
-/** 하루 이야기: 가장 높았던 때와 마지막 값 */
-export function dayLine(points) {
+/** 하루 이야기: 가장 높았던 때와 마지막 값. clock은 시각을 쓰는 모양 (사용자 "오후 1시" · 보호자 "13:00") */
+export function dayLine(points, clock = clockText) {
   const top = points.reduce((a, b) => (b.value > a.value ? b : a));
   const last = points[points.length - 1];
   if (top.value <= LIMITS.high.limit) return "목표 범위에서 차분하게 이어졌어요.";
   if (last.value <= LIMITS.high.limit && last.value >= LIMITS.low.limit && last !== top) {
-    return `${clockText(top.at)}에 ${top.value}까지 올랐다가 안정됐어요.`;
+    return `${clock(top.at)}에 ${top.value}까지 올랐다가 안정됐어요.`;
   }
-  return `${clockText(top.at)}에 ${top.value}까지 올랐어요.`;
+  return `${clock(top.at)}에 ${top.value}까지 올랐어요.`;
 }

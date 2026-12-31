@@ -11,7 +11,6 @@ import { homePath, isGuardian, isSenior, useAuth } from "./hooks/useAuth.js";
 import { useCare, useSubject } from "./hooks/useCare.js";
 import { useApplyDisplay } from "./hooks/useDisplay.js";
 import { AccountPage, PasswordPage, ProfileEditPage, WithdrawPage } from "./pages/AccountPages.jsx";
-import AlertSettingsPage from "./pages/AlertSettingsPage.jsx";
 import AlertsPage from "./pages/AlertsPage.jsx";
 import FindAccountPage from "./pages/auth/FindAccountPage.jsx";
 import GuardianLinkPage from "./pages/auth/GuardianLinkPage.jsx";
@@ -23,30 +22,37 @@ import SignupRolePage from "./pages/auth/SignupRolePage.jsx";
 import StartPage from "./pages/auth/StartPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import CareAlertPage from "./pages/caregiver/CareAlertPage.jsx";
+import CareAlertsPage from "./pages/caregiver/CareAlertsPage.jsx";
 import CaregiverHome, { NoSenior } from "./pages/caregiver/CaregiverHome.jsx";
+import CareListPage from "./pages/caregiver/CareListPage.jsx";
 import CarePage from "./pages/caregiver/CarePage.jsx";
-import EmergencyPage from "./pages/caregiver/EmergencyPage.jsx";
+import EmergencyPage, { ReportStatusPage } from "./pages/caregiver/EmergencyPage.jsx";
 import HospitalPage from "./pages/caregiver/HospitalPage.jsx";
+import JournalPage from "./pages/caregiver/JournalPage.jsx";
 import SeniorManagePage from "./pages/caregiver/SeniorManagePage.jsx";
 import DevicesPage from "./pages/DevicesPage.jsx";
-import DisplayPage from "./pages/DisplayPage.jsx";
 import HealthPage from "./pages/HealthPage.jsx";
-import { HelpPage, HelpTopicPage } from "./pages/HelpPages.jsx";
+import {
+  ReportAveragePage,
+  ReportCountPage,
+  ReportDailyPage,
+  ReportTargetPage,
+  ReportUsagePage,
+} from "./pages/ReportPages.jsx";
 import ScheduleFormPage from "./pages/ScheduleFormPage.jsx";
 import GlucoseInputPage from "./pages/senior/GlucoseInputPage.jsx";
 import GlucoseLogPage from "./pages/senior/GlucoseLogPage.jsx";
 import GuardianManagePage from "./pages/senior/GuardianManagePage.jsx";
 import MyPage from "./pages/senior/MyPage.jsx";
-import ReportAveragePage from "./pages/senior/ReportAveragePage.jsx";
-import ReportCountPage from "./pages/senior/ReportCountPage.jsx";
-import ReportDailyPage from "./pages/senior/ReportDailyPage.jsx";
-import ReportTargetPage from "./pages/senior/ReportTargetPage.jsx";
 import RobotPage from "./pages/senior/RobotPage.jsx";
+import ScheduleEditPage from "./pages/senior/ScheduleEditPage.jsx";
 import SeniorHome from "./pages/senior/SeniorHome.jsx";
 import SensorConnectPage from "./pages/senior/SensorConnectPage.jsx";
 import SosPage from "./pages/senior/SosPage.jsx";
+import TodaySchedulePage from "./pages/senior/TodaySchedulePage.jsx";
 import SensorUsagePage from "./pages/SensorUsagePage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
+import TalkPage from "./pages/TalkPage.jsx";
 
 /*
  * 화면 흐름: Figma 01_1 사용자 · 02_1 보호자
@@ -95,17 +101,6 @@ function PrimaryOnly() {
   return canEdit ? <Outlet context={context} /> : <Navigate to="/g/care" replace />;
 }
 
-const REPORTS = (
-  <>
-    <Route index element={<Navigate to="daily" replace />} />
-    <Route path="daily" element={<ReportDailyPage />} />
-    <Route path="average" element={<ReportAveragePage />} />
-    <Route path="target" element={<ReportTargetPage />} />
-    <Route path="high" element={<ReportCountPage key="high" kind="high" />} />
-    <Route path="low" element={<ReportCountPage key="low" kind="low" />} />
-  </>
-);
-
 const ACCOUNT = (
   <>
     <Route index element={<AccountPage />} />
@@ -115,9 +110,21 @@ const ACCOUNT = (
   </>
 );
 
+const REPORT = (
+  <>
+    <Route index element={<Navigate to="daily" replace />} />
+    <Route path="daily" element={<ReportDailyPage />} />
+    <Route path="average" element={<ReportAveragePage />} />
+    <Route path="target" element={<ReportTargetPage />} />
+    <Route path="high" element={<ReportCountPage key="high" kind="high" />} />
+    <Route path="low" element={<ReportCountPage key="low" kind="low" />} />
+    <Route path="usage" element={<ReportUsagePage />} />
+  </>
+);
+
 export default function App() {
   const { status, error, check } = useAuth();
-  const dim = useApplyDisplay();
+  useApplyDisplay();
   const { pathname } = useLocation();
 
   // 새 화면이 그려지기 전에 맨 위로 올려요. 그린 뒤에 올리면 화면이 한 번 튀어요
@@ -138,7 +145,6 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh max-w-[448px] bg-page shadow-[0_0_24px_#0000001a]">
       {import.meta.env.MODE !== "preview" && <InstallBanner />}
-      {dim > 0 && <div className="pointer-events-none fixed inset-0 z-[55] bg-black" style={{ opacity: dim }} aria-hidden />}
       <Routes>
         <Route path="/" element={<Entry />} />
         <Route path="/intro" element={<IntroPage />} />
@@ -175,26 +181,26 @@ export default function App() {
           <Route path="/home" element={<SeniorHome />} />
           <Route path="/sos" element={<SosPage />} />
           <Route path="/alerts" element={<AlertsPage />} />
-          <Route path="/report">{REPORTS}</Route>
+          <Route path="/talk" element={<TalkPage />} />
+          <Route path="/report">{REPORT}</Route>
           <Route path="/my" element={<MyPage />} />
           <Route path="/my/profile">{ACCOUNT}</Route>
           <Route path="/my/health" element={<HealthPage />} />
-          <Route path="/my/calendar" element={<CalendarPage />} />
-          <Route path="/my/calendar/new" element={<ScheduleFormPage />} />
-          <Route path="/my/calendar/:scheduleId" element={<ScheduleFormPage />} />
+          <Route path="/my/schedule" element={<TodaySchedulePage />} />
+          <Route path="/my/schedule/new" element={<ScheduleEditPage />} />
+          <Route path="/my/schedule/:scheduleId" element={<ScheduleEditPage />} />
+          <Route path="/my/calendar/*" element={<Navigate to="/my/schedule" replace />} />
           <Route path="/my/glucose" element={<GlucoseLogPage />} />
           <Route path="/my/glucose/new" element={<GlucoseInputPage />} />
           <Route path="/my/glucose/:readingId" element={<GlucoseInputPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/display" element={<DisplayPage />} />
-          <Route path="/settings/alerts" element={<AlertSettingsPage />} />
+          <Route path="/settings/display" element={<Navigate to="/settings" replace />} />
+          <Route path="/settings/alerts" element={<Navigate to="/settings" replace />} />
           <Route path="/settings/guardians" element={<GuardianManagePage />} />
           <Route path="/settings/devices" element={<DevicesPage />} />
           <Route path="/settings/devices/usage" element={<SensorUsagePage />} />
           <Route path="/settings/devices/connect" element={<SensorConnectPage />} />
           <Route path="/settings/devices/robot" element={<RobotPage />} />
-          <Route path="/settings/help" element={<HelpPage />} />
-          <Route path="/settings/help/:topic" element={<HelpTopicPage />} />
           {/* 예전 주소. 서버가 측정기 연동 뒤 돌려보내는 주소로도 쓰여요 */}
           <Route path="/settings/glucose-meter" element={<SensorConnectPage />} />
         </Route>
@@ -207,19 +213,23 @@ export default function App() {
           }
         >
           <Route path="/g/home" element={<CaregiverHome />} />
-          <Route path="/g/alerts" element={<AlertsPage guardian />} />
+          <Route path="/g/alerts" element={<CareAlertsPage />} />
           <Route path="/g/emergency/:alertId" element={<EmergencyPage />} />
-          <Route path="/g/care/people" element={<SeniorManagePage />} />
+          <Route path="/g/emergency/:alertId/report" element={<ReportStatusPage />} />
           <Route element={<RequireSenior />}>
-            <Route path="/g/report">{REPORTS}</Route>
-            <Route path="/g/care" element={<CarePage />} />
+            <Route path="/g/report">{REPORT}</Route>
+            <Route path="/g/talk" element={<TalkPage />} />
+            <Route path="/g/care" element={<CareListPage />} />
             <Route path="/g/care/:linkId">
+              <Route index element={<CarePage />} />
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="devices" element={<DevicesPage />} />
               <Route path="devices/usage" element={<SensorUsagePage />} />
               <Route path="alerts" element={<CareAlertPage />} />
+              <Route path="journal" element={<JournalPage />} />
               <Route path="hospital" element={<HospitalPage />} />
               <Route element={<PrimaryOnly />}>
+                <Route path="profile" element={<ProfileEditPage />} />
                 <Route path="health" element={<HealthPage />} />
                 <Route path="calendar/new" element={<ScheduleFormPage />} />
                 <Route path="calendar/:scheduleId" element={<ScheduleFormPage />} />
@@ -228,10 +238,7 @@ export default function App() {
           </Route>
           <Route path="/g/settings" element={<SettingsPage guardian />} />
           <Route path="/g/settings/account">{ACCOUNT}</Route>
-          <Route path="/g/settings/display" element={<DisplayPage guardian />} />
-          <Route path="/g/settings/sound" element={<AlertSettingsPage guardian />} />
-          <Route path="/g/settings/help" element={<HelpPage guardian />} />
-          <Route path="/g/settings/help/:topic" element={<HelpTopicPage guardian />} />
+          <Route path="/g/settings/roles" element={<SeniorManagePage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

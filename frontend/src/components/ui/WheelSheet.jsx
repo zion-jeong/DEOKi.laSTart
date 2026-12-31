@@ -59,7 +59,7 @@ export function Column({ items, value, onPick, format = String, label }) {
             tabIndex={-1}
             aria-selected={i === index}
             onClick={() => move(i)}
-            className={`flex h-[44px] w-full cursor-pointer snap-center items-center justify-center text-[18px] ${
+            className={`flex h-[44px] w-full cursor-pointer snap-center items-center justify-center text-title2 ${
               far === 0 ? "font-bold text-brand-dark" : far === 1 ? "text-muted" : "text-ink-disabled"
             }`}
           >
@@ -227,5 +227,110 @@ export function DateSheet({ title = "날짜", keys, initial, onClose, onDone }) 
         <Column key={month} label="일" items={days} value={picked} onPick={setPicked} format={(k) => `${+k.slice(8)}일`} />
       </Wheel>
     </PickerSheet>
+  );
+}
+
+/**
+ * 생년월일 고르기: 태어난 해 [다음] → 월 · 일 [이전][확인]. initial · onDone은 "1948-03-15" 모양
+ */
+export function BirthSheet({ initial = "1950-01-01", onClose, onDone }) {
+  const [step, setStep] = useState("year");
+  const [[year, month, day], setDate] = useState(() => initial.split("-").map(Number));
+  const lastDay = (y, m) => new Date(y, m, 0).getDate();
+  const set = (y, m, d) => setDate([y, m, Math.min(d, lastDay(y, m))]);
+  const thisYear = new Date().getFullYear();
+
+  if (step === "year") {
+    return (
+      <PickerSheet key="year" title="태어난 해" confirm="다음" onClose={onClose} onDone={() => setStep("day")}>
+        <Wheel>
+          <Column label="태어난 해" items={range(thisYear - 110, thisYear - 14)} value={year} onPick={(y) => set(y, month, day)} format={(y) => `${y}년`} />
+        </Wheel>
+      </PickerSheet>
+    );
+  }
+  return (
+    <PickerSheet
+      key="day"
+      title={`${year}년`}
+      label="태어난 월 · 일 고르기"
+      cancel="이전"
+      onCancel={() => setStep("year")}
+      onClose={onClose}
+      onDone={() => onDone(`${year}-${pad(month)}-${pad(day)}`)}
+    >
+      <Wheel>
+        <Column label="월" items={range(1, 12)} value={month} onPick={(m) => set(year, m, day)} format={(m) => `${m}월`} />
+        <Column key={month} label="일" items={range(1, lastDay(year, month))} value={day} onPick={(d) => set(year, month, d)} format={(d) => `${d}일`} />
+      </Wheel>
+    </PickerSheet>
+  );
+}
+
+const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+/** 사용자용 시간 고르기 (굴리지 않고 눌러요): 오전 · 오후 [다음] → 시 · 분(10분 단위) [취소][확인]. initial · onDone은 "12:30" 모양 */
+export function EasyTimeSheet({ initial, onClose, onDone }) {
+  const [h0, m0] = initial.split(":").map(Number);
+  const [step, setStep] = useState("half");
+  const [half, setHalf] = useState(h0 < 12 ? "오전" : "오후");
+  const [hour, setHour] = useState(h0 % 12 || 12);
+  const [minute, setMinute] = useState(m0);
+  // 원래 시간이 10분 단위가 아니면 그 분도 고를 수 있게 넣어요
+  const minutes = [...new Set([...range(0, 50, 10), m0])].sort((a, b) => a - b);
+  const cell = (on) =>
+    `min-h-[52px] cursor-pointer rounded-xl text-option ${
+      on ? "border-2 border-brand bg-brand-soft font-bold text-brand-dark" : "border border-card-line bg-page font-medium text-ink active:bg-fill"
+    }`;
+
+  if (step === "half") {
+    return (
+      <BottomSheet onClose={onClose} label="오전 · 오후 고르기">
+        <div role="group" aria-label="오전 · 오후" className="grid grid-cols-2 gap-sm">
+          {["오전", "오후"].map((v) => (
+            <button key={v} type="button" aria-pressed={half === v} onClick={() => setHalf(v)} className={cell(half === v)}>
+              {v}
+            </button>
+          ))}
+        </div>
+        <Button className="mt-xl" onClick={() => setStep("time")}>
+          다음
+        </Button>
+      </BottomSheet>
+    );
+  }
+  return (
+    <BottomSheet onClose={onClose} label="시 · 분 고르기">
+      <button
+        type="button"
+        aria-label={`${half}, 바꾸기`}
+        onClick={() => setStep("half")}
+        className="min-h-[40px] cursor-pointer rounded-full border border-brand bg-brand-soft px-lg text-option font-bold text-brand-dark"
+      >
+        {half}
+      </button>
+      <p className="pt-md pb-sm text-body font-medium text-muted">시</p>
+      <div role="group" aria-label="시" className="grid grid-cols-4 gap-sm">
+        {HOURS.map((h) => (
+          <button key={h} type="button" aria-pressed={hour === h} onClick={() => setHour(h)} className={cell(hour === h)}>
+            {h}시
+          </button>
+        ))}
+      </div>
+      <p className="pt-md pb-sm text-body font-medium text-muted">분</p>
+      <div role="group" aria-label="분" className="grid grid-cols-3 gap-sm">
+        {minutes.map((m) => (
+          <button key={m} type="button" aria-pressed={minute === m} onClick={() => setMinute(m)} className={cell(minute === m)}>
+            {m === 0 ? "정각" : `${m}분`}
+          </button>
+        ))}
+      </div>
+      <div className="mt-xl flex gap-md">
+        <Button variant="secondary" onClick={onClose}>
+          취소
+        </Button>
+        <Button onClick={() => onDone(`${pad((hour % 12) + (half === "오후" ? 12 : 0))}:${pad(minute)}`)}>확인</Button>
+      </div>
+    </BottomSheet>
   );
 }

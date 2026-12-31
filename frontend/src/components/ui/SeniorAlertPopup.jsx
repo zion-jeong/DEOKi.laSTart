@@ -3,23 +3,21 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { confirmAlert } from "../../api/alerts.js";
-import { useHold } from "../../hooks/useHold.js";
 import Button from "./Button.jsx";
-import Notice from "./Notice.jsx";
 
 const FRESH_MS = 5 * 60 * 1000; // 오래된 알림은 창으로 띄우지 않고 목록에서만 보여요
 const LOW_CLOSE_MS = 10 * 1000;
 
 /*
  * 사용자에게 바로 띄우는 창 (Figma: USR_팝업 넘어짐 · 혈당이 너무 낮아요)
- * 서버가 사용자에게 fall_check(넘어짐 확인) · glucose_low(저혈당) 알림을 보내면 떠요. [서버 준비 필요]
+ * 서버가 사용자에게 auto_report(덕이가 넘어짐을 보고 119에 신고함) · glucose_low(저혈당) 알림을 보내면 떠요. [서버 준비 필요]
  */
 export default function SeniorAlertPopup({ alerts, reload }) {
   const [closed, setClosed] = useState([]);
   const [now] = useState(() => Date.now());
   const alert = alerts.find(
     (a) =>
-      ["fall_check", "glucose_low"].includes(a.alert_type) &&
+      ["auto_report", "glucose_low"].includes(a.alert_type) &&
       !a.confirmed_at &&
       !closed.includes(a.alert_id) &&
       new Date(a.sent_at).getTime() > now - FRESH_MS,
@@ -32,8 +30,8 @@ export default function SeniorAlertPopup({ alerts, reload }) {
     close();
     reload();
   };
-  return alert.alert_type === "fall_check" ? (
-    <FallPopup key={alert.alert_id} onFine={confirm} onSos={close} />
+  return alert.alert_type === "auto_report" ? (
+    <ReportPopup key={alert.alert_id} alert={alert} onSeen={() => confirm().catch(close)} />
   ) : (
     <LowPopup key={alert.alert_id} onDone={confirm} onClose={close} />
   );
@@ -59,39 +57,28 @@ function Frame({ title, children }) {
   );
 }
 
-function FallPopup({ onFine, onSos }) {
-  const navigate = useNavigate();
-  const [error, setError] = useState("");
-  const { progress, handlers } = useHold(() => {
-    onSos();
-    navigate("/sos", { state: { send: true } });
-  });
-  const left = Math.ceil(3 - progress * 3);
+// 신고가 됐는지는 서버가 알려 준 대로만 써요
+const REPORT_TEXT = {
+  sent: "119에 신고했어요.\n보호자에게도 알렸어요.",
+  pending: "119에 신고하고 있어요.\n보호자에게도 알렸어요.",
+  failed: "119 신고를 보내지 못했어요.\n응급 119를 3초 눌러 주세요.",
+};
 
+/** 덕이가 응급으로 판단하면 묻지 않고 신고해요. 여기서는 신고했다고 알리기만 해요 */
+function ReportPopup({ alert, onSeen }) {
+  const navigate = useNavigate();
+  const status = alert.report?.status ?? "pending";
+  const failed = status === "failed";
+  const open = () => {
+    onSeen();
+    navigate(failed || !alert.event_id ? "/sos" : `/sos?event=${alert.event_id}&auto=1`);
+  };
   return (
     <Frame title={"넘어짐을\n감지했어요"}>
-      <p className="text-title2 font-medium whitespace-pre-line text-sos">
-        {progress > 0 ? `손을 떼지 마세요 · ${left}초 더` : "도움이 필요하면 SOS를\n3초 동안 꾹 누르세요"}
-      </p>
-      {error && <Notice>{error}</Notice>}
-      <div className="flex w-full items-center gap-sm">
-        <Button variant="dangerLine" onClick={() => onFine().catch((e) => setError(e.message))}>
-          괜찮아요
-        </Button>
-        <span
-          className="w-full rounded-2xl p-[5px]"
-          style={{
-            background:
-              progress > 0
-                ? `conic-gradient(var(--color-sos-ring) ${progress * 360}deg, transparent ${progress * 360}deg)`
-                : undefined,
-          }}
-        >
-          <Button variant="danger" className="touch-none select-none" {...handlers}>
-            SOS
-          </Button>
-        </span>
-      </div>
+      <p className="text-title2 font-medium whitespace-pre-line text-sos">{REPORT_TEXT[status]}</p>
+      <Button variant="danger" onClick={open}>
+        {failed ? "응급 119 열기" : "신고 상황 확인"}
+      </Button>
     </Frame>
   );
 }

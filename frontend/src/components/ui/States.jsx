@@ -66,16 +66,6 @@ export function LoadState({ state, children, notReady }) {
   return children(state.data);
 }
 
-/** 덕이 얼굴 + 한 줄 안내 (보고서 · 보호자 카드) */
-export function DeokiLine({ children, line = true }) {
-  return (
-    <p className={`flex items-center gap-md px-xs py-sm text-sub font-medium text-ink ${line ? "border-b border-line pb-lg" : ""}`}>
-      <DeokiFace size={26} />
-      <span className="min-w-0">{children}</span>
-    </p>
-  );
-}
-
 /** ⓘ 작은 안내 줄 */
 export function InfoLine({ children, box = false }) {
   return (

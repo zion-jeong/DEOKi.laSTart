@@ -1,16 +1,19 @@
-import { Calendar, Clock } from "lucide-react";
+import { Clock, Info } from "lucide-react";
 import { useId, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { addManualReading, deleteReading, updateReading } from "../../api/glucose.js";
+import { spokenClock } from "../../components/charts/format.js";
 import Button from "../../components/ui/Button.jsx";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.jsx";
-import { Chips } from "../../components/ui/controls.jsx";
+import { OptionGrid } from "../../components/ui/controls.jsx";
 import Notice from "../../components/ui/Notice.jsx";
 import { ButtonPair, Page } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
-import { DateSheet, TimeSheet } from "../../components/ui/WheelSheet.jsx";
+import { EasyTimeSheet } from "../../components/ui/WheelSheet.jsx";
+import { useSensor } from "../../hooks/useSensor.js";
 import { clockText, dateKeyOf, dayRange, shiftDay, todayKey } from "./dailyReport.js";
+import DateBar from "./DateBar.jsx";
 import { formatDateKey } from "./sensorUsage.js";
 
 // 서버와 같은 규칙: 케어센스 에어 측정 범위 40~500 mg/dL, 지난 24시간 안
@@ -18,14 +21,16 @@ const MIN_VALUE = 40;
 const MAX_VALUE = 500;
 const LOOKBACK_MS = 24 * 60 * 60 * 1000;
 
-const MOMENTS = ["공복", "식전", "식후 2시간", "자기 전", "기타"].map((v) => ({ value: v, label: v }));
+const MOMENTS = ["공복", "식전", "식후", "자기 전", "기타"].map((v) => ({ value: v, label: v }));
 
+/** "21:37" → "21:30". 시간을 10분 단위로 골라요 */
+const tenMinutes = (clock) => `${clock.slice(0, 4)}0`;
 const toDate = (key, time) => {
   const [h, m] = time.split(":").map(Number);
   return new Date(dayRange(key).start.getTime() + (h * 60 + m) * 60 * 1000);
 };
 
-/* 혈당 직접 입력 · 수정 (Figma: 647:989~). 구간(낮음 · 목표 · 높음)은 서버가 정해요 */
+/* 혈당 직접 입력 · 수정 (Figma 01 A′). 구간(낮음 · 목표 · 높음)은 서버가 정해요 */
 export default function GlucoseInputPage() {
   const { readingId } = useParams();
   const { state } = useLocation();
@@ -40,13 +45,16 @@ function InputForm({ readingId, saved }) {
   const inputId = useId();
   const [opened] = useState(() => new Date());
   const start = saved ? new Date(saved.measured_at) : opened;
-  const known = MOMENTS.some((m) => m.value === saved?.moment);
+  const sensor = useSensor();
+  // 예전에 저장한 "식후 2시간"도 식후로 봐요
+  const before = saved?.moment?.startsWith("식후") ? "식후" : saved?.moment;
+  const known = MOMENTS.some((m) => m.value === before);
   const [value, setValue] = useState(saved ? String(saved.value_mg_dl) : "");
   const [date, setDate] = useState(() => dateKeyOf(start));
-  const [time, setTime] = useState(() => clockText(start));
-  const [moment, setMoment] = useState(saved?.moment ? (known ? saved.moment : "기타") : "공복");
-  const [custom, setCustom] = useState(known ? "" : (saved?.moment ?? ""));
-  const [sheet, setSheet] = useState(null); // "date" | "time" | "delete"
+  const [time, setTime] = useState(() => (saved ? clockText(start) : tenMinutes(clockText(start))));
+  const [moment, setMoment] = useState(before ? (known ? before : "기타") : "공복");
+  const [custom, setCustom] = useState(known ? "" : (before ?? ""));
+  const [sheet, setSheet] = useState(null); // "time" | "delete"
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -65,7 +73,7 @@ function InputForm({ readingId, saved }) {
     const reading = { value: number, measuredAt, moment: moment === "기타" ? custom.trim() || "기타" : moment };
     try {
       const result = readingId ? await updateReading(readingId, reading) : await addManualReading(reading);
-      leave(result.moment ? "혈당을 저장했어요" : "혈당을 저장했어요. 측정 시점은 아직 저장되지 않아요");
+      leave(result.moment ? "혈당 기록을 저장했어요" : "혈당은 저장했어요. 측정 시점 저장은 준비 중이에요");
     } catch (failure) {
       setError(failure.message);
       setBusy(false);
@@ -77,7 +85,16 @@ function InputForm({ readingId, saved }) {
     <Page
       title="혈당 직접 입력"
       back
-      gap="gap-2xl"
+      gap="gap-xl"
+      className="pt-md!"
+      sub={
+        <DateBar
+          onPrev={!saved && date === todayKey() ? () => setDate(shiftDay(todayKey(), -1)) : null}
+          onNext={!saved && date !== todayKey() ? () => setDate(todayKey()) : null}
+        >
+          {formatDateKey(date)}
+        </DateBar>
+      }
       actions={
         <ButtonPair>
           <Button variant="secondary" onClick={() => navigate(-1)}>
@@ -90,6 +107,16 @@ function InputForm({ readingId, saved }) {
       }
     >
       {error && <Notice>{error}</Notice>}
+      {!sensor.loading && !sensor.error && !sensor.data && (
+        <p className="flex items-center gap-md rounded-xl bg-subtle px-md py-md text-body text-muted">
+          <Info size={24} className="shrink-0 text-ink" aria-hidden />
+          <span className="min-w-0">
+            연결된 혈당측정기가 없어요.
+            <br />
+            혈당을 직접 입력해 주세요
+          </span>
+        </p>
+      )}
       <div className="flex flex-col gap-sm">
         <label htmlFor={inputId} className="text-title2 font-medium text-ink">
           혈당
@@ -104,15 +131,12 @@ function InputForm({ readingId, saved }) {
             placeholder="000"
             value={value}
             onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 3))}
-            className="w-[7rem] bg-transparent text-center text-[3.5rem] leading-none font-bold text-ink outline-none placeholder:text-line-strong"
+            className="w-[7rem] bg-transparent text-center text-[3.25rem] leading-none font-bold text-ink outline-none placeholder:text-line-strong"
           />
           <span className="text-body text-muted">mg/dL</span>
         </div>
         {hint && <p className="text-caption text-sos">{hint}</p>}
       </div>
-      <TextField as="button" type="button" label="날짜" icon={Calendar} onClick={() => setSheet("date")}>
-        {formatDateKey(date)}
-      </TextField>
       <TextField
         as="button"
         type="button"
@@ -121,16 +145,15 @@ function InputForm({ readingId, saved }) {
         onClick={() => setSheet("time")}
         hint={timeOk ? null : { tone: "error", text: "지난 24시간 안에서 골라 주세요" }}
       >
-        {time}
+        {spokenClock(time)}
       </TextField>
       <div className="flex flex-col gap-sm">
         <p className="text-body font-medium text-ink">측정 시점</p>
-        <Chips label="측정 시점" options={MOMENTS} value={moment} onChange={setMoment} />
+        <OptionGrid label="측정 시점" options={MOMENTS} value={moment} onChange={setMoment} />
         {moment === "기타" && (
           <TextField
             aria-label="측정 시점 직접 입력"
-            className="mt-sm"
-            placeholder="예) 운동 후"
+            placeholder="예: 운동 후, 간식 후"
             maxLength={20}
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
@@ -147,16 +170,8 @@ function InputForm({ readingId, saved }) {
         </button>
       )}
 
-      {sheet === "date" && (
-        <DateSheet
-          keys={saved ? [date] : [shiftDay(todayKey(), -1), todayKey()]}
-          initial={date}
-          onClose={() => setSheet(null)}
-          onDone={(key) => (setDate(key), setSheet(null))}
-        />
-      )}
       {sheet === "time" && (
-        <TimeSheet initial={time} onClose={() => setSheet(null)} onDone={(v) => (setTime(v), setSheet(null))} />
+        <EasyTimeSheet initial={time} onClose={() => setSheet(null)} onDone={(v) => (setTime(v), setSheet(null))} />
       )}
       {sheet === "delete" && (
         <ConfirmDialog

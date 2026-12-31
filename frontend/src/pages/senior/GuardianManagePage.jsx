@@ -63,7 +63,7 @@ export default function GuardianManagePage() {
       back
       actions={
         <>
-          {full && <p className="text-sub text-muted">보호자는 최대 {MAX_GUARDIANS}명</p>}
+          {full && <p className="text-sub text-muted">일반 보호자는 최대 {MAX_GUARDIANS - 1}명</p>}
           <Button disabled={full} onClick={() => setShowCode(true)}>
             <Plus size={22} aria-hidden /> 보호자 추가 (연결 코드)
           </Button>
@@ -129,7 +129,7 @@ export default function GuardianManagePage() {
       {picked && !asking && (
         <BottomSheet onClose={() => setPicked(null)} label={`${picked.name}님`}>
           <h2 className="mb-md text-center text-title1 font-bold text-ink">
-            {picked.name}님 ({picked.relation})
+            {picked.name}님{picked.relation && ` (${picked.relation})`}
           </h2>
           {picked.level !== "primary" && (
             <SheetAction title="주보호자로 바꾸기" desc="보기, 일정 · 설정 바꾸기" onClick={() => setAsking("primary")} />

@@ -16,7 +16,7 @@ export default function PersonRow({ person, onClick, right }) {
       <Avatar name={person.name} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-title2 font-bold text-ink">{person.name}님</span>
-        <span className="text-sub text-muted">{person.relation}</span>
+        {person.relation && <span className="text-sub text-muted">{person.relation}</span>}
       </span>
       {right ?? (
         <>

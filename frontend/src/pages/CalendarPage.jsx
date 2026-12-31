@@ -24,12 +24,12 @@ const shiftMonth = (month, n) => {
 };
 
 /*
- * 달력 · 일정 관리 (Figma: 647:4678 · 4841, 사용자와 보호자가 같이 써요)
+ * 달력 · 일정 관리 (Figma: 647:4678 · 4841, 보호자만 써요. 사용자는 senior/TodaySchedulePage.jsx)
  * 처음에는 날짜마다 이름표가 보이고, 날짜를 누르면 점 + 그 날 일정 목록으로 바뀌어요.
  * 고른 날은 주소의 ?date=에 둬서 일정을 고치고 돌아와도 같은 날이 보여요.
  */
 export default function CalendarPage() {
-  const { guardian, senior, linkId, canEdit } = useSubject();
+  const { senior, linkId, canEdit } = useSubject();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const picked = isDateKey(params.get("date")) ? params.get("date") : null;
@@ -42,7 +42,7 @@ export default function CalendarPage() {
   const state = useLoad(load);
   const visible = useMemo(() => (state.data ?? []).filter((s) => shown.includes(s.kind)), [state.data, shown]);
 
-  const base = guardian ? `/g/care/${linkId}/calendar` : "/my/calendar";
+  const base = `/g/care/${linkId}/calendar`;
   const pick = (date) => {
     setParams(date ? { date } : {}, { replace: true });
     setEditing(false);
@@ -55,9 +55,9 @@ export default function CalendarPage() {
 
   return (
     <Page
-      title={guardian ? `${senior.name}님 일정` : "달력 · 일정 관리"}
+      title={`${senior.name}님 일정`}
       back
-      onBack={() => navigate(guardian ? "/g/care" : "/my")}
+      onBack={() => navigate(`/g/care/${linkId}`)}
       actions={
         canEdit && !state.error && <Button onClick={() => navigate(`${base}/new${picked ? `?date=${picked}` : ""}`)}>일정 추가</Button>
       }
@@ -156,7 +156,7 @@ function Month({ month, schedules, picked, onPick, filtered, onFilter }) {
             >
               <span
                 className={`flex size-[34px] items-center justify-center rounded-full text-[1.3125rem] font-medium ${
-                  on ? "bg-brand font-bold text-ink" : sunday ? "text-sos" : "text-ink"
+                  on ? "bg-brand font-bold text-on-brand" : sunday ? "text-sos" : "text-ink"
                 } ${date === today && !on ? "ring-2 ring-brand-border" : ""}`}
               >
                 {i + 1}

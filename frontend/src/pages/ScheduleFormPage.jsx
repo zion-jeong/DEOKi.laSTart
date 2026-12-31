@@ -33,11 +33,11 @@ const DAYS = [
 ];
 const nothing = async () => null;
 
-/* 일정 추가 · 수정 (Figma: 647:4697 · 4717 · 4785). 보호자는 주보호자만 바꿀 수 있어요 */
+/* 돌보는 분의 일정 추가 · 편집 (Figma 02 A′). 주보호자만 바꿀 수 있어요. 사용자는 senior/ScheduleEditPage.jsx */
 export default function ScheduleFormPage() {
   const { scheduleId } = useParams();
   const [params] = useSearchParams();
-  const { linkId, guardian, canEdit } = useSubject();
+  const { linkId, canEdit } = useSubject();
   const date = isDateKey(params.get("date")) ? params.get("date") : todayKey();
   const load = useCallback(async () => {
     if (!scheduleId) return nothing();
@@ -46,7 +46,7 @@ export default function ScheduleFormPage() {
     return found;
   }, [scheduleId, date, linkId]);
   const state = useLoad(load);
-  const title = scheduleId ? "일정 수정" : "일정 추가";
+  const title = scheduleId ? "일정 편집" : "일정 추가";
 
   if (!canEdit || state.loading || state.error) {
     return (
@@ -61,12 +61,11 @@ export default function ScheduleFormPage() {
       saved={state.data}
       date={date}
       linkId={linkId}
-      calendar={guardian ? `/g/care/${linkId}/calendar` : "/my/calendar"}
     />
   );
 }
 
-function ScheduleForm({ title, saved, date, linkId, calendar }) {
+function ScheduleForm({ title, saved, date, linkId }) {
   const navigate = useNavigate();
   const [form, setForm] = useState(
     () => saved ?? { kind: "medicine", date, time: "12:30", repeat: "none", weekdays: [], memo: "" },
@@ -79,7 +78,7 @@ function ScheduleForm({ title, saved, date, linkId, calendar }) {
     setSheet(null);
   };
 
-  const backTo = (key) => navigate(`${calendar}?date=${key}`, { replace: true });
+  const backTo = (key) => navigate(`/g/care/${linkId}/calendar?date=${key}`, { replace: true });
   const save = async () => {
     setBusy(true);
     setError("");

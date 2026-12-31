@@ -5,13 +5,15 @@ import { isSenior, useAuth } from "../../hooks/useAuth.js";
 
 /*
  * Figma: TopBar (3:44)
- * 왼쪽: 뒤로가기 · 사람 바꾸기(left) / 가운데: 제목 / 오른쪽: 늘 알림 벨
+ * 왼쪽: 뒤로가기 · 사람 바꾸기(left) / 가운데: 제목 / 오른쪽: 알림 벨
+ * 뒤로가기가 있는 화면에는 벨이 없어요.
  */
 export default function TopBar({ title, back = false, onBack, left, bell = false }) {
   const navigate = useNavigate();
+  const showBell = bell && !back;
   const slot = "flex size-[40px] shrink-0 items-center justify-center";
   return (
-    <header className="sticky top-0 z-20 flex h-[56px] shrink-0 items-center gap-xs border-b border-line-strong bg-page px-md">
+    <header className="sticky top-0 z-20 flex h-[56px] shrink-0 items-center gap-xs border-b border-line-strong bg-bar px-md">
       <div className={slot}>
         {left}
         {back && (
@@ -23,7 +25,7 @@ export default function TopBar({ title, back = false, onBack, left, bell = false
       <h1 className="flex min-w-0 flex-1 justify-center text-center text-title2 font-bold text-ink">
         {typeof title === "string" ? <span className="truncate">{title}</span> : title}
       </h1>
-      <div className={slot}>{bell && <AlertBell />}</div>
+      <div className={slot}>{showBell && <AlertBell />}</div>
     </header>
   );
 }

@@ -18,6 +18,10 @@ export const fetchCareSeniors = () => request("/api/care/");
 /** 그 분의 다른 보호자 → { guardians: [{ link_id, name, relation, level, is_me }] } */
 export const fetchCareGuardians = (linkId) => request(`/api/care/${linkId}/guardians/`);
 
+/** 덕이 일지 (최신순) → { items: [{ log_id, kind, text, at }], next_cursor }. before에 next_cursor를 넣으면 그 앞을 이어서 줘요 */
+export const fetchJournal = (linkId, before) =>
+  request(`/api/care/${linkId}/journal/?limit=30${before ? `&before=${encodeURIComponent(before)}` : ""}`);
+
 /** 주보호자를 다른 보호자에게 넘기기 */
 export const handOverPrimary = (linkId, guardianLinkId) =>
   request(`/api/care/${linkId}/hand-over/`, { method: "POST", body: { guardian_link_id: guardianLinkId } });

@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { cancelSos, fetchSosProgress, sendSos } from "../../api/alerts.js";
-import { formatTime } from "../../components/charts/format.js";
+import { cancelSos, sendSos } from "../../api/alerts.js";
+import { spokenTime } from "../../components/charts/format.js";
 import Button from "../../components/ui/Button.jsx";
 import Notice from "../../components/ui/Notice.jsx";
+import { useEventProgress } from "../../hooks/useEventProgress.js";
 import { useHold } from "../../hooks/useHold.js";
 
-const PROGRESS_MS = 5000;
-
 /*
- * 응급 신고 (Figma: USR_쉬운 응급 신고 647:1242 · 1246 / 쉬운 SOS 진행 647:1250)
+ * 응급 신고 (Figma: USR_쉬운 응급 신고 647:1242 · 1246 / 쉬운 응급 신고 진행 647:1250)
  * 3초 누르면 서버로 보내고, 연결된 보호자 모두에게 알림이 저장돼요.
- * "119에 신고문자가 접수되었습니다"는 서버가 접수했다고 알려 줄 때만 보여요.
+ * 덕이가 넘어짐을 보고 스스로 신고했으면(?auto=1) 신고 취소 버튼 없이 진행 상황만 보여요 (Figma 01 A′: 자동 신고).
+ * "119에 신고 문자가 접수됐어요"는 서버가 접수했다고 알려 줄 때만 보여요.
  */
 export default function SosPage() {
   const [params] = useSearchParams();
@@ -73,21 +73,17 @@ export default function SosPage() {
       </Message>
     );
   }
-  if (status === "canceled") {
-    return (
-      <Message title="신고를 취소했어요" desc="보호자에게 취소했다고 알렸어요">
-        <BackButton onClick={goHome} />
-      </Message>
-    );
-  }
   if (eventId) {
     return (
       <Progress
         eventId={eventId}
         guardianCount={location.state?.guardians}
         busy={status === "canceling"}
+        mine={status === "canceled"}
         error={error}
+        auto={params.get("auto") === "1"}
         onCancel={cancel}
+        onBack={goHome}
       />
     );
   }
@@ -104,17 +100,16 @@ function HoldScreen({ onSend, onBack }) {
       </p>
       <button
         type="button"
-        aria-label="응급 신고, 3초 동안 누르세요"
+        aria-label="응급 119, 3초 동안 누르세요"
         className="flex size-[300px] cursor-pointer touch-none items-center justify-center rounded-full select-none"
         style={{
           background: `conic-gradient(var(--color-sos-ring) ${progress * 360}deg, var(--color-sos-soft) ${progress * 360}deg)`,
         }}
         {...handlers}
       >
-        <span className="flex size-[250px] items-center justify-center rounded-full bg-sos text-[48px] leading-[56px] font-bold text-white">
-          응급
-          <br />
-          신고
+        <span className="flex size-[250px] items-center justify-center flex-col rounded-full bg-sos font-bold text-white">
+          <span className="text-[36px] leading-[44px]">응급</span>
+          <span className="text-[72px] leading-[76px]">119</span>
         </span>
       </button>
       <BackButton onClick={onBack} />
@@ -134,41 +129,23 @@ function BackButton({ onClick }) {
   );
 }
 
-function Message({ title, desc, children }) {
+function Message({ title, children }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-xl bg-page px-2xl py-3xl text-center">
       <h1 className="text-[2rem] leading-[2.5rem] font-bold text-ink">{title}</h1>
-      {desc && <p className="text-title1 text-muted">{desc}</p>}
       {children && <div className="mt-lg flex w-full flex-col gap-md">{children}</div>}
     </main>
   );
 }
 
-function Progress({ eventId, guardianCount, busy, error, onCancel }) {
-  const [progress, setProgress] = useState(null);
+const AUTO_TEXT = {
+  sent: "덕이가 넘어짐을 감지해\n119에 신고했어요",
+  pending: "덕이가 넘어짐을 감지해\n119에 신고하고 있어요",
+  failed: "119 신고를 보내지 못했어요\n전화로 119에 알려 주세요",
+};
 
-  const load = useCallback(() => fetchSosProgress(eventId), [eventId]);
-  useEffect(() => {
-    let alive = true;
-    let timer = 0;
-    const tick = () =>
-      load().then(
-        (data) => {
-          if (!alive) return;
-          setProgress(data);
-          timer = setTimeout(tick, PROGRESS_MS);
-        },
-        // 서버에 진행 상황 API가 없으면 그만 물어요. 잠깐 끊긴 거면 다시 물어요
-        (failure) => {
-          if (alive && !failure.notReady) timer = setTimeout(tick, PROGRESS_MS);
-        },
-      );
-    tick();
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [load]);
+function Progress({ eventId, guardianCount, busy, mine, error, auto, onCancel, onBack }) {
+  const progress = useEventProgress(eventId);
 
   const count = progress?.guardians.length ?? guardianCount;
   const told =
@@ -178,12 +155,27 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
         ? `보호자 ${count}명에게 알렸어요`
         : "연결된 보호자가 없어요";
 
+  let text = progress?.reported_119 ? "119에 신고 문자가 접수됐어요" : told;
+  if (auto) text = AUTO_TEXT[progress?.report?.status ?? "pending"];
+
+  // 내가 취소했거나(950:31273) 보호자가 통화한 뒤 대신 취소했으면(939:30972) 회색 화면으로 바뀌어요
+  const canceled = progress?.canceled ?? (mine ? { by: "user" } : null);
+  if (canceled) {
+    text =
+      canceled.by === "guardian"
+        ? `${canceled.name}님이 통화 후\n신고를 취소했어요`
+        : `신고를 취소했어요${count === 0 ? "" : "\n보호자에게도 알렸어요"}`;
+  }
+  const title = canceled ? "신고 취소됨" : auto ? "자동 신고" : "응급 신고";
+
   return (
     <main className="flex min-h-dvh flex-col bg-subtle">
-      <header className="flex min-h-[222px] flex-col items-center justify-center gap-sm bg-sos px-lg py-2xl text-center text-white">
-        <h1 className="text-display font-bold">응급 신고</h1>
-        <p className="text-title1 font-bold" aria-live="polite">
-          {progress?.reported_119 ? "119에 신고문자가 접수되었습니다" : told}
+      <header
+        className={`flex min-h-[222px] flex-col items-center justify-center gap-sm px-lg py-2xl text-center ${canceled ? "bg-muted text-page" : "bg-sos text-white"}`}
+      >
+        <h1 className="text-display font-bold">{title}</h1>
+        <p className="text-title1 font-bold whitespace-pre-line" aria-live="polite">
+          {text}
         </p>
       </header>
       <div className="flex flex-1 flex-col gap-xl px-2xl py-xl">
@@ -195,7 +187,7 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
               <p key={g.name} className="text-large text-ink">
                 <span className="block font-bold">{g.name}</span>
                 {g.confirmed_at ? (
-                  <span className="block text-title1 font-bold text-ok-text">확인했어요 {formatTime(g.confirmed_at)}</span>
+                  <span className="block text-title1 font-bold text-ok-text">확인했어요 {spokenTime(g.confirmed_at)}</span>
                 ) : (
                   <span className="block text-title1 text-muted">확인 기다리는 중</span>
                 )}
@@ -203,14 +195,20 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
             ))}
           </section>
         )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onCancel}
-          className="mx-auto mt-auto flex h-[140px] w-[220px] cursor-pointer items-center justify-center rounded-3xl bg-sos-soft text-display font-bold text-sos disabled:opacity-40"
-        >
-          취소
-        </button>
+        {auto || canceled ? (
+          <div className="mt-auto">
+            <BackButton onClick={onBack} />
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            className="mx-auto mt-auto flex min-h-[140px] w-[220px] cursor-pointer items-center justify-center rounded-3xl bg-sos-soft text-display font-bold text-sos disabled:opacity-40"
+          >
+            신고 취소
+          </button>
+        )}
       </div>
     </main>
   );

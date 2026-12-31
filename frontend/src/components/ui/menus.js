@@ -22,7 +22,8 @@ export const CAREGIVER_TABS = [
 export const REPORT_TYPES = [
   { key: "daily", label: "하루 혈당 변화" },
   { key: "average", label: "평균 혈당" },
-  { key: "target", label: "목표 혈당 시간" },
-  { key: "high", label: "고혈당 횟수" },
-  { key: "low", label: "저혈당 횟수" },
+  { key: "target", label: "목표 범위 안 시간" },
+  { key: "high", label: "높은 혈당 횟수" },
+  { key: "low", label: "낮은 혈당 횟수" },
+  { key: "usage", label: "측정기 사용량" },
 ];

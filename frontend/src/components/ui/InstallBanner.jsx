@@ -93,7 +93,7 @@ export default function InstallBanner() {
         <button
           type="button"
           onClick={install}
-          className="shrink-0 cursor-pointer rounded-lg bg-brand px-md py-xs text-caption font-bold text-ink active:bg-brand-border"
+          className="shrink-0 cursor-pointer rounded-lg bg-brand px-md py-xs text-caption font-bold text-on-brand active:bg-brand-border"
         >
           설치
         </button>

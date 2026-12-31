@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { registerSensor, SENSOR_CONNECT_URL } from "../../api/sensor.js";
+import { useSensor } from "../../hooks/useSensor.js";
 import Button from "../../components/ui/Button.jsx";
 import { CardRow } from "../../components/ui/list.jsx";
 import Notice from "../../components/ui/Notice.jsx";
@@ -21,6 +22,7 @@ const READS = ["혈당 값", "측정 시각", "센서 사용 기간"];
  */
 export default function SensorConnectPage() {
   const navigate = useNavigate();
+  const sensor = useSensor();
   const [params] = useSearchParams();
   const [device, setDevice] = useState(null);
   const [done, setDone] = useState(params.get("connected") === "1");
@@ -32,6 +34,7 @@ export default function SensorConnectPage() {
     setError("");
     try {
       await registerSensor();
+      sensor.reload();
       setDone(true);
     } catch (failure) {
       // 아직 허용한 적이 없으면 측정기 회사 로그인 화면으로 가요
