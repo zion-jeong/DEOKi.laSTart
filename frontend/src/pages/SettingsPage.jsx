@@ -5,8 +5,7 @@ import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import { Row, Section } from "../components/ui/list.jsx";
 import { Page } from "../components/ui/Screen.jsx";
 import { useAuth } from "../hooks/useAuth.js";
-
-const APP_VERSION = "1.0.0";
+import { version as APP_VERSION } from "../../package.json";
 
 /* 설정 첫 화면 (Figma: 사용자 설정 / 보호자 설정). 두 역할이 같이 쓰고 메뉴만 달라요 */
 export default function SettingsPage({ guardian = false }) {

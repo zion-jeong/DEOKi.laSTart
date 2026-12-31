@@ -11,6 +11,7 @@ GitHub 브랜치 전략. 저장소: `zion-jeong/DEOKi.laSTart`.
 6. 안전 검토 필수 경로
 7. AI 에이전트 규칙
 8. GitHub 설정 체크리스트
+9. 버전 관리
 
 ## 1. 브랜치 구조
 3단계: 작업 브랜치 → develop → main
@@ -92,6 +93,7 @@ git push -u origin contract/fall-event-timestamp
 ### 최종본 올리기 (develop → main)
 ```bash
 # develop에서 전체가 잘 돌아가는지 확인한 뒤
+# 버전 올리기 커밋 (9번): package.json 버전 + CHANGELOG.md
 # GitHub에서 PR: develop → main
 # 관리자가 확인하고 승인·Merge (관리자만 할 수 있음)
 ```
@@ -168,7 +170,29 @@ feat(frontend): 보호자 알림 목록 화면 추가
   - [ ] **Require review from Code Owners** 켜기 (관리자 승인만 인정)
   - [ ] **Do not allow bypassing the above settings**는 끄기 (관리자가 자기 PR도 병합할 수 있게)
   - [ ] **Allow force pushes** 끄기, **Allow deletions** 끄기
+  - [ ] **Require status checks to pass before merging** 켜고 `check`(version-check) 선택 (버전 안 올린 PR 병합 막기, 9번)
 - [ ] `develop` 규칙 만들기
   - [ ] **Allow force pushes** 끄기, **Allow deletions** 끄기 (PR 필수는 켜지 않음. 작성자·AI가 확인 후 바로 push할 수 있게)
 - [ ] 팀원을 **Settings → Collaborators**에 추가
 - [ ] **Restrict who can push to matching branches**는 조직 저장소에서만 쓸 수 있어요. 개인 저장소는 위 PR 필수 규칙으로 직접 push를 막아요.
+
+## 9. 버전 관리
+main에 배포할 때마다 버전을 하나 올려요. 배포된 앱의 설정 화면 "앱 버전"에 이 번호가 보여요.
+
+### 번호 붙이는 법 (`주.부.수`, 예: 0.2.1)
+- 새 기능이 있으면 가운데 숫자: 0.1.0 → 0.2.0
+- 버그·문구·문서 수정만 있으면 끝 숫자: 0.2.0 → 0.2.1
+- 정식 출시 전까지는 0.x. 1.0.0은 팀이 정해요
+- 기준 파일은 `frontend/package.json`의 `version` 하나뿐이에요. 앱 화면도 이 값을 읽어요
+
+### 배포 순서
+1. develop에서 버전 올리기 커밋을 만들어요
+   ```bash
+   cd frontend && npm version minor --no-git-tag-version   # 수정만 있으면 patch
+   ```
+   `CHANGELOG.md`의 "아직 배포 안 됨" 내용을 `## v0.2.0 (날짜)` 항목으로 옮겨요. 커밋 메모: `chore(release): v0.2.0`
+2. GitHub에서 PR: develop → main. `version-check` 검사가 버전과 CHANGELOG를 확인해요 (실패하면 ❌)
+3. 관리자가 병합하면 `release` 작업이 `v0.2.0` 태그와 GitHub Release를 자동으로 만들어요
+4. 배포 서버에 main을 반영해요 (infra/README.md)
+
+검사·자동 태그 설정: `.github/workflows/version-check.yml`, `.github/workflows/release.yml`

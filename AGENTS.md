@@ -58,6 +58,7 @@
 - AI는 `main`에 커밋·push·병합 금지. `main` 병합은 관리자가 PR을 승인해 직접 함
 - force push·브랜치 삭제 금지
 - 커밋 메모는 `.gitmessage` 양식(제목 + 무엇을·왜·확인·영향)을 따름
+- main 배포 PR 전에 `frontend/package.json` 버전과 `CHANGELOG.md`를 올림 (docs/GIT_WORKFLOW.md 9번)
 - 자세한 내용은 docs/GIT_WORKFLOW.md 참조
 
 ## 폴더 구조 문서 갱신 규칙
