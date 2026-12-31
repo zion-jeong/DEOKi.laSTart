@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { cancelSos, fetchSosProgress, sendSos } from "../../api/alerts.js";
+import { cancelSos, sendSos } from "../../api/alerts.js";
 import { spokenTime } from "../../components/charts/format.js";
 import Button from "../../components/ui/Button.jsx";
 import Notice from "../../components/ui/Notice.jsx";
+import { useEventProgress } from "../../hooks/useEventProgress.js";
 import { useHold } from "../../hooks/useHold.js";
-
-const PROGRESS_MS = 5000;
 
 /*
  * 응급 신고 (Figma: USR_쉬운 응급 신고 647:1242 · 1246 / 쉬운 응급 신고 진행 647:1250)
@@ -153,30 +152,7 @@ const AUTO_TEXT = {
 };
 
 function Progress({ eventId, guardianCount, busy, error, auto, onCancel, onBack }) {
-  const [progress, setProgress] = useState(null);
-
-  const load = useCallback(() => fetchSosProgress(eventId), [eventId]);
-  useEffect(() => {
-    let alive = true;
-    let timer = 0;
-    const tick = () =>
-      load().then(
-        (data) => {
-          if (!alive) return;
-          setProgress(data);
-          timer = setTimeout(tick, PROGRESS_MS);
-        },
-        // 서버에 진행 상황 API가 없으면 그만 물어요. 잠깐 끊긴 거면 다시 물어요
-        (failure) => {
-          if (alive && !failure.notReady) timer = setTimeout(tick, PROGRESS_MS);
-        },
-      );
-    tick();
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [load]);
+  const progress = useEventProgress(eventId);
 
   const count = progress?.guardians.length ?? guardianCount;
   const told =

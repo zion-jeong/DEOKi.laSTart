@@ -10,9 +10,7 @@ import { LoadState } from "../../components/ui/States.jsx";
 import { StatusChip } from "../../components/ui/Status.jsx";
 import { isEmergency } from "../../hooks/useAlertWatch.js";
 import { useLoad } from "../../hooks/useLoad.js";
-import { call119 } from "./call119.js";
 import { AlertRows } from "../AlertsPage.jsx";
-import { autoReported } from "./care.js";
 import { careLevelOf } from "./level.js";
 
 const FILTERS = [
@@ -101,7 +99,7 @@ export default function CareAlertsPage() {
           return (
             <>
               {red.map((a) => (
-                <UrgentCard key={a.alert_id} alert={a} onOpen={() => open(a)} onConfirm={() => confirm(a)} onError={setError} />
+                <UrgentCard key={a.alert_id} alert={a} onOpen={() => open(a)} onReport={() => navigate(`/g/emergency/${a.alert_id}/report`)} onConfirm={() => confirm(a)} />
               ))}
               {rest.length > 0 && (
                 <div className="-mx-lg -mt-md flex flex-col gap-lg">
@@ -116,7 +114,7 @@ export default function CareAlertsPage() {
   );
 }
 
-function UrgentCard({ alert, onOpen, onConfirm, onError }) {
+function UrgentCard({ alert, onOpen, onReport, onConfirm }) {
   const [opened] = useState(() => Date.now());
   const urgent = isEmergency(alert);
   const phone = alert.senior?.phone;
@@ -143,14 +141,9 @@ function UrgentCard({ alert, onOpen, onConfirm, onError }) {
         <span className="flex flex-col gap-xs">{text}</span>
       )}
       <span className="flex gap-sm">
-        {urgent && autoReported(alert) && (
-          <button type="button" className={solid} onClick={onOpen}>
-            신고 상황 보기
-          </button>
-        )}
-        {urgent && !autoReported(alert) && (
-          <button type="button" className={solid} onClick={() => onError(call119(alert.event_id))}>
-            <Phone size={17} aria-hidden /> 119 신고
+        {urgent && (
+          <button type="button" className={solid} onClick={onReport}>
+            신고 상황 확인
           </button>
         )}
         {!urgent && phone && (

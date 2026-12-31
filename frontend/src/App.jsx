@@ -26,7 +26,7 @@ import CareAlertsPage from "./pages/caregiver/CareAlertsPage.jsx";
 import CaregiverHome, { NoSenior } from "./pages/caregiver/CaregiverHome.jsx";
 import CareListPage from "./pages/caregiver/CareListPage.jsx";
 import CarePage from "./pages/caregiver/CarePage.jsx";
-import EmergencyPage from "./pages/caregiver/EmergencyPage.jsx";
+import EmergencyPage, { ReportStatusPage } from "./pages/caregiver/EmergencyPage.jsx";
 import HospitalPage from "./pages/caregiver/HospitalPage.jsx";
 import JournalPage from "./pages/caregiver/JournalPage.jsx";
 import SeniorManagePage from "./pages/caregiver/SeniorManagePage.jsx";
@@ -218,6 +218,7 @@ export default function App() {
           <Route path="/g/home" element={<CaregiverHome />} />
           <Route path="/g/alerts" element={<CareAlertsPage />} />
           <Route path="/g/emergency/:alertId" element={<EmergencyPage />} />
+          <Route path="/g/emergency/:alertId/report" element={<ReportStatusPage />} />
           <Route element={<RequireSenior />}>
             <Route path="/g/report">{REPORT}</Route>
             <Route path="/g/talk" element={<TalkPage />} />

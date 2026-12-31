@@ -136,12 +136,29 @@ function baseAlerts() {
         glucose: 52,
         report: { status: "sent", at: at(0.02) },
       }),
+      // 주보호자로 돌보는 분
+      fallPrimary: row(113, "emergency", "김영희님이 넘어졌어요", 0.02, false, {
+        ...who(1),
+        event_id: 503,
+        place: "거실",
+        source: "덕이 카메라",
+        state: "넘어짐 · 움직임 없음",
+        glucose: 128,
+        report: { status: "sent", at: at(0.02) },
+      }),
       sos: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.03, false, { ...who(1), event_id: 502, place: "거실", glucose: 128 }),
       sos119: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.05, false, {
         ...who(1),
         event_id: 502,
         glucose: 128,
         logs: [{ kind: "reported_119", text: "보호자 이수진님이 119에 신고했어요", at: at(0.02) }],
+      }),
+      sosCanceled: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.05, false, {
+        ...who(1),
+        event_id: 502,
+        place: "거실",
+        glucose: 128,
+        logs: [{ kind: "canceled", text: "김영희님이 신고를 취소했어요", at: at(0.03) }],
       }),
     }[scene.alert];
     if (!scene.links) return [];
@@ -527,13 +544,28 @@ const ROUTES = [
   [
     "GET",
     "/api/events/(\\d+)/",
-    () => ({
-      reported_119: false,
-      report: memory.sos ? null : { status: "sent", at: iso(OPENED) },
-      guardians: memory.guardians
-        .filter((g) => g.approved)
-        .map((g, i) => ({ name: g.name, confirmed_at: i === 0 && Date.now() - (memory.sos ?? 0) > 6000 ? iso((memory.sos ?? OPENED) + 6000) : null })),
-    }),
+    ({ args: [id] }) => {
+      const started = memory.sos ?? OPENED - MIN;
+      const seen = Date.now() - started > 6000 ? iso(started + 6000) : null; // 첫 보호자는 6초 뒤에 확인한 것으로
+      if (scene.role !== "guardian") {
+        return {
+          reported_119: false,
+          report: memory.sos ? null : { status: "sent", at: iso(started) },
+          guardians: memory.guardians.filter((g) => g.approved).map((g, i) => ({ name: g.name, level: g.level, confirmed_at: i === 0 ? seen : null })),
+        };
+      }
+      const mine = memory.alerts.find((a) => a.event_id === id);
+      const primary = mine?.senior?.level === "primary";
+      return {
+        reported_119: scene.alert === "sos119",
+        // 119에 보낸 주소는 주보호자에게만
+        report: mine?.report ? { ...mine.report, address: primary ? "서울시 마포구 월드컵로 12, 101동 1001호" : null } : null,
+        guardians: [
+          { name: "김철수", level: primary ? "primary" : "general", confirmed_at: mine?.confirmed_at ?? null },
+          { name: "김민수", level: primary ? "general" : "primary", confirmed_at: seen },
+        ],
+      };
+    },
   ],
   ["POST", "/api/events/(\\d+)/(?:cancel|call-119)/", () => ({ guardian_count: 2 })],
 ];
