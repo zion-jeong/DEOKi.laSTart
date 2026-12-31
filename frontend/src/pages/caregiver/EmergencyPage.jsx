@@ -203,7 +203,7 @@ function Detail({ alert, alerts, reload }) {
               신고 상황 확인
             </Button>
             {cancelable && (
-              <Button variant="dangerLine" className="text-ink!" onClick={() => setAsking(true)}>
+              <Button variant="dangerLine" className="text-brand-dark!" onClick={() => setAsking(true)}>
                 신고 취소하기
               </Button>
             )}
