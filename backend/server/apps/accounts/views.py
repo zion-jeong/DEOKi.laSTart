@@ -20,11 +20,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .login_limit import is_locked
 from .models import User
-from .services import new_link_code
 
-# 앱 화면(frontend/src/pages/auth/validate.js)과 같은 규칙
-USERNAME_RULE = re.compile(r"^[a-z0-9]{4,20}$")
-PASSWORD_RULE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d).{8,}$")
+USERNAME_MAX = 20  # 형식 제한은 없고 길이만 본다 (12-31 프론트 전달)
+PASSWORD_MIN = 4  # 가입 · 변경 · 찾기 모두 4글자 이상 (12-31 프론트 전달). 틀린 횟수는 login_limit이 막는다
 PHONE_RULE = re.compile(r"^01[0-9]\d{7,8}$")
 SIGNUP_ROLES = {User.Role.SENIOR, User.Role.GUARDIAN}
 NAME_MAX = 20  # 명세서 회원 name VARCHAR(20)
@@ -55,6 +53,10 @@ def user_data(user):
         link = user.senior_links.filter(approved=True).select_related("senior").order_by("linked_at").first()
         data["linked_senior"] = {"name": link.senior.display_name} if link else None
         data["waiting_count"] = user.senior_links.filter(approved=False).count()  # 승인 기다리는 요청
+    if user.is_senior:
+        # 가입 뒤 건강 설문 → 주소 입력을 중간에 껐으면 다시 들어왔을 때 이어서 한다
+        data["health_done"] = hasattr(user, "health")
+        data["address_done"] = bool(user.address)
     if user.role:
         data["unread_alerts"] = user.alerts.filter(confirmed_at__isnull=True).count()  # 🔔 안 읽은 알림
     return data
@@ -87,8 +89,8 @@ def _phone(value):
 
 
 def _check_password(password, user):
-    if not PASSWORD_RULE.match(password):
-        raise BadInput("비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요.")
+    if len(password) < PASSWORD_MIN:
+        raise BadInput(f"비밀번호는 {PASSWORD_MIN}글자 이상으로 넣어 주세요.")
     try:
         validate_password(password, user)
     except ValidationError as exc:
@@ -146,20 +148,18 @@ def logout_view(request):
 def username_check(request):
     username = request.GET.get("username", "")
     taken = User.objects.filter(username__iexact=username).exists()
-    return _json({"available": bool(USERNAME_RULE.match(username)) and not taken})
+    return _json({"available": 0 < len(username.strip()) <= USERNAME_MAX and not taken})
 
 
 @never_cache
 @require_POST
 def signup(request):
-    """회원가입하고 바로 로그인한다. 사용자는 바뀌지 않는 보호자연결코드도 함께 받는다."""
+    """회원가입하고 바로 로그인한다. 보호자연결코드는 사용자가 코드 화면을 열 때 만든다."""
     payload = _body(request)
     if payload is None:
         return _message("입력한 값을 다시 확인해 주세요.", 400)
     try:
         user = _new_user(payload)
-        if user.is_senior:
-            user.link_code = new_link_code()
         with transaction.atomic():
             user.save()
     except BadInput as exc:
@@ -174,23 +174,22 @@ def signup(request):
 def _new_user(payload):
     """역할별 필수값을 검사해 저장 전 회원을 만든다.
 
-    공통: 아이디·비밀번호·이름·성별·휴대폰·개인정보 동의
+    공통: 아이디·비밀번호·이름·휴대폰·개인정보 동의, 이메일(선택)
     사용자만: 생년월일·건강정보 동의 (보호자는 출생 정보를 받지 않는다)
+    성별은 건강 정보에서 받는다. 예전 화면이 보내면 맞는 값일 때만 저장한다.
     """
     role = payload.get("role")
     if role not in SIGNUP_ROLES:
         raise BadInput("가입할 역할을 골라 주세요.")
     username = _text(payload, "username")
-    if not USERNAME_RULE.match(username):
-        raise BadInput("아이디는 영문 소문자와 숫자 4~20자로 만들어 주세요.")
+    if len(username) > USERNAME_MAX:
+        raise BadInput(f"아이디는 {USERNAME_MAX}자 이하로 만들어 주세요.")
     if User.objects.filter(username__iexact=username).exists():
         raise BadInput("이미 쓰고 있는 아이디예요.")
     name = _text(payload, "name")
     if len(name) > NAME_MAX:
         raise BadInput(f"이름은 {NAME_MAX}자 이하로 넣어 주세요.")
-    gender = payload.get("gender")
-    if gender not in User.Gender.values:
-        raise BadInput("성별을 골라 주세요.")
+    gender = payload.get("gender") if payload.get("gender") in User.Gender.values else None
     phone = _phone(_text(payload, "phone"))
     email = _email(payload)
     if payload.get("agreed") is not True:

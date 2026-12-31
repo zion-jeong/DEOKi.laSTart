@@ -43,12 +43,15 @@ class User(AbstractBaseUser):
     phone = models.CharField("휴대폰", max_length=11)
     # 선택. 비밀번호 찾기에 쓸 예정
     email = models.EmailField("이메일", blank=True, default="")
-    gender = models.CharField("성별", max_length=10, choices=Gender.choices)
+    # 가입 때는 안 받고 건강 정보에서 받는다
+    gender = models.CharField("성별", max_length=10, choices=Gender.choices, null=True, blank=True)
     birth_date = models.DateField("생년월일", null=True, blank=True)
     # 사용자만. 119 문자에 넣는 집 주소
     address = models.CharField("주소", max_length=200, blank=True, default="")
     address_detail = models.CharField("상세 주소", max_length=100, blank=True, default="")
-    link_code = models.CharField("보호자연결코드", max_length=10, unique=True, null=True, blank=True)
+    # 숫자 6자리, 3분만 유효. 한 번 쓰면 지운다
+    link_code = models.CharField("보호자연결코드", max_length=6, unique=True, null=True, blank=True)
+    link_code_expires_at = models.DateTimeField("연결코드 만료 시각", null=True, blank=True)
     agreed_at = models.DateTimeField("개인정보 동의", null=True, blank=True)
     health_agreed_at = models.DateTimeField("건강정보 동의", null=True, blank=True)
     date_joined = models.DateTimeField("가입 시각", default=timezone.now)
@@ -58,7 +61,7 @@ class User(AbstractBaseUser):
     objects = UserManager()
 
     USERNAME_FIELD = "username"
-    REQUIRED_FIELDS = ["name", "phone", "gender"]
+    REQUIRED_FIELDS = ["name", "phone"]
 
     class Meta:
         verbose_name = verbose_name_plural = "회원"
@@ -66,7 +69,9 @@ class User(AbstractBaseUser):
             models.CheckConstraint(
                 condition=Q(role__in=["senior", "guardian"]) | Q(role__isnull=True), name="user_role_check"
             ),
-            models.CheckConstraint(condition=Q(gender__in=["male", "female"]), name="user_gender_check"),
+            models.CheckConstraint(
+                condition=Q(gender__in=["male", "female"]) | Q(gender__isnull=True), name="user_gender_check"
+            ),
         ]
 
     def __str__(self):
@@ -123,7 +128,8 @@ class Guardianship(models.Model):
     guardian = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="senior_links", verbose_name="보호자"
     )
-    relation = models.CharField("사용자와의 관계", max_length=20)
+    # 연결한 뒤 고른다. "나중에 하기"면 비어 있다
+    relation = models.CharField("사용자와의 관계", max_length=20, blank=True, default="")
     level = models.CharField("보호자 구분", max_length=10, choices=Level.choices, null=True, blank=True)
     approved = models.BooleanField("승인 여부", default=False)
     linked_at = models.DateTimeField("연결 시각", null=True, blank=True)

@@ -51,18 +51,19 @@ def post(client, url, data):
     return client.post(url, data, content_type="application/json")
 
 
-def test_senior_signup_logs_in_and_gets_link_code(client, fresh_member_numbers):
+def test_senior_signup_logs_in(client, fresh_member_numbers):
     response = post(client, SIGNUP, form())
     assert response.status_code == 200
     user = User.objects.get(username="younghee01")
-    expected = {"member_id": "U0001", "username": "younghee01", "role": "senior", "name": "김영희", "guardian_count": 0, "unread_alerts": 0}
+    expected = {"member_id": "U0001", "username": "younghee01", "role": "senior", "name": "김영희", "guardian_count": 0, "health_done": False, "address_done": False, "unread_alerts": 0}
     assert response.json() == expected
     assert client.get(ME).json() == expected
     assert (user.phone, user.gender, user.birth_date) == ("01012345678", "female", date(1950, 3, 1))
     assert user.agreed_at and user.health_agreed_at
     assert not hasattr(user, "birth_year")
     assert user.check_password("deoki2026pw")
-    assert len(user.link_code) == 10 and user.link_code.isdigit()
+    # 연결 코드는 코드 화면을 열 때 만든다 (3분짜리)
+    assert user.link_code is None
 
 
 def test_guardian_signup(client, fresh_member_numbers):
@@ -99,18 +100,14 @@ def test_wrong_email_is_rejected(client):
     [
         {"role": "admin"},
         {"role": "care_worker"},
-        {"username": "Younghee"},
-        {"username": "ab"},
-        {"username": "김영희"},
-        {"password": "12345678"},
-        {"password": "onlyletters"},
-        {"password": "password1"},  # 흔한 비밀번호
+        {"username": " "},
+        {"username": "a" * 21},
+        {"password": "abc"},
+        {"password": ""},
         {"password": 1234},
         {"name": " "},
         {"name": 3},
         {"name": "가" * 21},
-        {"gender": ""},
-        {"gender": "M"},
         {"phone": "02-123-4567"},
         {"agreed": False},
         {"agreed": "true"},
@@ -152,8 +149,28 @@ def test_username_taken(client, django_user_model):
     django_user_model.objects.create_user("younghee01", password="x", role="senior")
     assert client.get(CHECK, {"username": "younghee01"}).json() == {"available": False}
     assert client.get(CHECK, {"username": "newname1"}).json() == {"available": True}
-    assert client.get(CHECK, {"username": "No"}).json() == {"available": False}
+    # 형식 제한은 없고 20자까지
+    assert client.get(CHECK, {"username": "Younghee_김"}).json() == {"available": True}
+    assert client.get(CHECK, {"username": "a" * 21}).json() == {"available": False}
+    assert client.get(CHECK, {"username": ""}).json() == {"available": False}
     assert post(client, SIGNUP, form()).status_code == 400
+
+
+def test_new_screen_rules(client):
+    """12-31 프론트 전달: 아이디 형식 자유, 비밀번호 4글자 이상, 성별은 가입 때 안 받음."""
+    data = form(username="Younghee_김", password="1234")
+    del data["gender"]
+    assert post(client, SIGNUP, data).status_code == 200
+    user = User.objects.get()
+    assert user.gender is None
+    assert user.check_password("1234")
+
+
+def test_old_screen_gender_is_kept_only_if_valid(client):
+    assert post(client, SIGNUP, form(gender="M")).status_code == 200
+    assert User.objects.get().gender is None
+    assert post(client, SIGNUP, guardian_form(gender="male")).status_code == 200
+    assert User.objects.get(role="guardian").gender == "male"
 
 
 def test_signup_needs_csrf_token():
@@ -192,7 +209,7 @@ def test_password_reset(client, member):
     assert post(client, VERIFY, {**who, "name": "김철수"}).status_code == 400
     token = post(client, VERIFY, who).json()["token"]
 
-    assert post(client, RESET, {"token": token, "password": "short1"}).status_code == 400
+    assert post(client, RESET, {"token": token, "password": "abc"}).status_code == 400
     assert post(client, RESET, {"token": token, "password": "newpass2026"}).status_code == 200
     assert post(client, LOGIN, {"username": "younghee01", "password": "newpass2026"}).status_code == 200
     # 같은 표로 한 번 더 바꿀 수 없다.

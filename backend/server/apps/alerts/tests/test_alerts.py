@@ -165,23 +165,13 @@ def test_manual_input_alerts(senior, guardians):
 # 연결 요청
 
 
-def test_link_request_alerts_senior_and_settles(senior, django_user_model):
-    senior.link_code = "1234567890"
-    senior.save()
+def test_old_link_request_alert_settles_on_approve(senior, django_user_model):
+    """예전 방식으로 남은 승인 대기 요청: 모두 처리하면 연결 요청 알림을 확인한 것으로 둔다."""
     guardian = django_user_model.objects.create_user("g9", password="x", role="guardian", name="박민수")
-    body = {"senior_name": "김영희", "code": "1234567890", "relation": "아들"}
-    link_id = logged_in(guardian).post(reverse("links:links"), body, content_type="application/json").json()["link"][
-        "link_id"
-    ]
-    alert = Alert.objects.get(member=senior)
-    assert (alert.alert_type, alert.message, alert.confirmed_at) == (
-        "link_request",
-        "박민수님(아들)이 보호자 연결을 요청했어요",
-        None,
-    )
+    link = Guardianship.objects.create(senior=senior, guardian=guardian, relation="아들")
+    alert = Alert.objects.create(member=senior, alert_type="link_request", message="요청", sent_at=timezone.now())
     assert logged_in(senior).get(ME).json()["unread_alerts"] == 1
-    # 대기 요청을 모두 처리하면 확인한 것으로 둔다
-    logged_in(senior).post(reverse("links:approve", args=[link_id]))
+    logged_in(senior).post(reverse("links:approve", args=[link.link_id]))
     alert.refresh_from_db()
     assert alert.confirmed_at
 

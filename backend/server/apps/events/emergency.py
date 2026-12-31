@@ -73,13 +73,17 @@ def _deliver(text):
 
 
 def _age_gender(senior):
-    gender = senior.get_gender_display()
-    born = senior.birth_date
+    age = age_of(senior.birth_date)
+    parts = [f"만 {age}세" if age is not None else "", senior.get_gender_display() if senior.gender else ""]
+    return ", ".join(part for part in parts if part) or "정보 없음"
+
+
+def age_of(born):
+    """만 나이. 생년월일이 없으면 None."""
     if born is None:
-        return gender
+        return None
     today = timezone.localdate()
-    age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
-    return f"만 {age}세, {gender}"
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
 
 
 def _primary_guardian(senior):

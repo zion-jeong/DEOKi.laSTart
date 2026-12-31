@@ -1,6 +1,6 @@
 """알림 만들기. 받는 회원마다 한 줄. 휴대폰 푸시와 다시 알림은 6-2에서 붙인다.
 
-- 연결 요청(link_request)은 사용자가, 나머지는 승인된 보호자 모두가 받는다.
+- 보호자 연결(link_request)은 사용자가, 나머지는 승인된 보호자 모두가 받는다.
 - 혈당: 매우 낮음 · 범위 밖 낮음, 매우 높음 · 범위 밖 높음 단계에 처음 들어가면 위급(emergency).
   같은 단계가 이어지면 보내지 않고, 낮음 · 목표 · 높음으로 돌아오면 "돌아왔다" 안내(glucose).
   최근 1시간 안에 잰 기록만 알린다 (동기화로 지난 기록이 한꺼번에 들어와도 알리지 않게).
@@ -48,11 +48,12 @@ def notify_guardians(senior, alert_type, message, *, event=None, reading=None):
 # ── 연결 요청 ──
 
 
-def notify_link_request(link):
+def notify_linked(link):
+    """보호자가 코드로 연결하면 사용자에게 알린다. 앱은 이 알림을 누르면 보호자 연결 관리로 간다."""
     Alert.objects.create(
         member=link.senior,
         alert_type=Alert.Type.LINK_REQUEST,
-        message=f"{link.guardian.display_name}님({link.relation})이 보호자 연결을 요청했어요",
+        message=f"{link.guardian.display_name}님이 보호자로 연결됐어요",
         sent_at=timezone.now(),
     )
 

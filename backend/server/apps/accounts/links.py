@@ -1,26 +1,33 @@
 """보호자 연결 API.
 
-보호자가 사용자 이름 · 관계 · 보호자연결코드(10자리)로 요청하고, 사용자가 승인하면 연결된다.
+사용자가 연결 코드(숫자 6자리, 3분)를 보여 주고, 보호자가 코드를 넣으면 승인 없이 바로 연결된다.
+- 코드는 한 번 쓰면 지운다. 틀린 코드는 보호자 계정 · 접속 주소마다 5분에 5번까지 (넘으면 429).
+- 관계는 연결한 다음 화면에서 고른다 (비어 있을 수 있다).
 - 거절 · 요청 취소 · 연결 해제는 모두 그 줄을 지운다 (사용자 · 보호자 둘 다 자기 연결만).
 - 사용자당 보호자 3명(주보호자 1 + 일반보호자 2), 보호자당 사용자 5명. 승인된 연결만 센다.
-- 처음 승인된 보호자가 주보호자. 사용자는 언제든 주보호자를 바꿀 수 있다.
+- 처음 연결된 보호자가 주보호자. 사용자는 언제든 주보호자를 바꿀 수 있다.
 - 주보호자 연결이 지워지면 남은 보호자 중 먼저 연결된 사람이 주보호자가 된다.
-- 주보호자와 일반보호자의 권한 차이는 아직 없다 (주보호자 전용 기능이 생길 때 정함).
+- 예전 방식(승인 기다리는 요청 · 승인)도 남아 있는 요청을 위해 그대로 둔다.
 """
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.alerts.services import notify_link_request, settle_link_requests
+from apps.alerts.services import notify_linked, settle_link_requests
 
+from .login_limit import _client_address
 from .models import Guardianship, User
-from .services import new_link_code
+from .services import issue_link_code
 from .views import BadInput, _body, _json, _message, _text
 
-WRONG_SENIOR = "이름이나 코드가 맞지 않아요. 사용자 앱에 나온 이름과 숫자를 다시 확인해 주세요."
+WRONG_CODE = "코드가 맞지 않거나 시간이 지났어요. 사용자 앱에 나온 숫자를 다시 확인해 주세요."
+TOO_MANY = "코드를 너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요."
+CODE_MAX_FAILURES = 5
+CODE_FAILURE_WINDOW = 5 * 60
 NOT_FOUND = "연결 정보를 찾을 수 없어요."
 RELATION_MAX = 20
 GUARDIANS_FULL = f"이 사용자는 보호자 {Guardianship.MAX_GUARDIANS_PER_SENIOR}명이 모두 연결되어 있어요."
@@ -61,19 +68,22 @@ def _own_link(user, link_id, lock=False):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def link_code(request):
-    """GET: 사용자의 보호자연결코드 (만료 없음). POST: 사용자가 원할 때 새 코드로 재발급.
+    """사용자의 보호자연결코드 → {code, expires_in(남은 초)}.
 
-    재발급하면 이전 코드로는 새 요청을 할 수 없다. 이미 연결된 보호자와 승인 대기 요청은 그대로 둔다.
+    GET: 쓸 수 있는 코드가 없거나(예전 10자리 포함) 시간이 지났으면 새로 만든다. POST: 바로 새 코드.
+    연결된 보호자는 그대로 둔다.
     """
     if denied := _login_required(request):
         return denied
     user = request.user
     if not user.is_senior:
         return _message("사용자만 연결 코드를 받을 수 있어요.", 403)
-    if request.method == "POST":
-        user.link_code = new_link_code()
-        user.save(update_fields=["link_code"])
-    return _json({"code": user.link_code})
+    now = timezone.now()
+    expired = not user.link_code_expires_at or user.link_code_expires_at <= now
+    if request.method == "POST" or not user.link_code or expired:
+        issue_link_code(user)
+    remaining = int((user.link_code_expires_at - now).total_seconds())
+    return _json({"code": user.link_code, "expires_in": max(remaining, 0)})
 
 
 @never_cache
@@ -94,50 +104,113 @@ def links(request):
     return _message("사용자나 보호자만 쓸 수 있어요.", 403)
 
 
+def _failure_keys(request):
+    return [f"link-code-failures:user:{request.user.pk}", f"link-code-failures:ip:{_client_address(request)}"]
+
+
+def _too_many_failures(request):
+    return any(cache.get(key, 0) >= CODE_MAX_FAILURES for key in _failure_keys(request))
+
+
+def _count_failure(request):
+    for key in _failure_keys(request):
+        if not cache.add(key, 1, CODE_FAILURE_WINDOW):
+            try:
+                cache.incr(key)
+            except ValueError:  # 두 호출 사이에 기록이 만료된 경우
+                cache.set(key, 1, CODE_FAILURE_WINDOW)
+
+
+def _relation(payload):
+    relation = _text(payload, "relation", required=False)
+    if len(relation) > RELATION_MAX:
+        raise BadInput(f"관계는 {RELATION_MAX}자 이하로 넣어 주세요.")
+    return relation
+
+
 def _request_link(request):
+    """보호자가 코드로 연결 → {link}. 예전 화면이 보내는 senior_name은 보지 않는다."""
     user = request.user
     if not user.is_guardian:
-        return _message("보호자만 연결을 요청할 수 있어요.", 403)
+        return _message("보호자만 연결할 수 있어요.", 403)
+    if _too_many_failures(request):
+        return _message(TOO_MANY, 429)
     payload = _body(request)
     if payload is None:
-        return _message("빈칸을 모두 채워 주세요.", 400)
+        return _message("코드를 넣어 주세요.", 400)
     try:
-        senior_name = _text(payload, "senior_name")
         code = _text(payload, "code")
-        relation = _text(payload, "relation")
+        relation = _relation(payload)
     except BadInput as error:
         return _message(str(error), 400)
-    if len(relation) > RELATION_MAX:
-        return _message(f"관계는 {RELATION_MAX}자 이하로 넣어 주세요.", 400)
 
     with transaction.atomic():
-        senior = User.objects.select_for_update().filter(link_code=code, role=User.Role.SENIOR).first()
-        # 이름만 맞았는지 코드만 맞았는지 알려 주지 않는다.
-        if senior is None or senior.name != senior_name:
-            return _message(WRONG_SENIOR, 400)
+        senior = (
+            User.objects.select_for_update()
+            .filter(link_code=code, link_code_expires_at__gt=timezone.now(), role=User.Role.SENIOR)
+            .first()
+        )
+        if senior is None:
+            _count_failure(request)
+            return _message(WRONG_CODE, 400)
         if Guardianship.objects.filter(senior=senior, guardian=user).exists():
-            return _message("이미 연결했거나 승인을 기다리는 사용자예요.", 400)
+            return _message("이미 연결한 사용자예요.", 400)
         if _approved_count(senior=senior) >= Guardianship.MAX_GUARDIANS_PER_SENIOR:
             return _message(GUARDIANS_FULL, 400)
+        User.objects.select_for_update().filter(pk=user.pk).first()
         if _approved_count(guardian=user) >= Guardianship.MAX_SENIORS_PER_GUARDIAN:
             return _message(SENIORS_FULL, 400)
-        link = Guardianship.objects.create(senior=senior, guardian=user, relation=relation)
-        notify_link_request(link)
+        has_primary = senior.guardian_links.filter(level=Guardianship.Level.PRIMARY).exists()
+        link = Guardianship.objects.create(
+            senior=senior,
+            guardian=user,
+            relation=relation,
+            level=Guardianship.Level.GENERAL if has_primary else Guardianship.Level.PRIMARY,
+            approved=True,
+            linked_at=timezone.now(),
+        )
+        senior.link_code = senior.link_code_expires_at = None  # 한 번 쓰면 끝
+        senior.save(update_fields=["link_code", "link_code_expires_at"])
+        notify_linked(link)
     response = _json({"link": _link_data(link, user)})
     response.status_code = 201
     return response
 
 
 @never_cache
-@require_http_methods(["DELETE"])
+@require_http_methods(["PATCH", "DELETE"])
 def link_detail(request, link_id):
-    """거절(사용자) · 요청 취소(보호자) · 연결 해제(둘 다). 줄을 지운다."""
+    """PATCH: 보호자가 관계 저장. DELETE: 거절(사용자) · 요청 취소(보호자) · 연결 해제(둘 다). 줄을 지운다."""
     if denied := _login_required(request):
         return denied
+    if request.method == "PATCH":
+        return _save_relation(request, link_id)
+    if not remove_link(request.user, link_id):
+        return _message(NOT_FOUND, 404)
+    return _message("연결 정보를 지웠어요.")
+
+
+def _save_relation(request, link_id):
+    link = Guardianship.objects.select_related("senior", "guardian").filter(guardian=request.user, pk=link_id).first()
+    if link is None:
+        return _message(NOT_FOUND, 404)
+    payload = _body(request)
+    try:
+        if payload is None or "relation" not in payload:
+            raise BadInput("관계를 골라 주세요.")
+        link.relation = _relation(payload)
+    except BadInput as error:
+        return _message(str(error), 400)
+    link.save(update_fields=["relation"])
+    return _json({"link": _link_data(link, request.user)})
+
+
+def remove_link(user, link_id):
+    """내 연결 한 줄을 지운다. 주보호자였으면 남은 보호자 중 먼저 연결된 사람이 주보호자. 없으면 False."""
     with transaction.atomic():
-        link = _own_link(request.user, link_id, lock=True)
+        link = _own_link(user, link_id, lock=True)
         if link is None:
-            return _message(NOT_FOUND, 404)
+            return False
         # 주보호자를 다시 정하는 동안 같은 사용자의 다른 변경을 막는다.
         User.objects.select_for_update().filter(pk=link.senior_id).first()
         was_primary = link.level == Guardianship.Level.PRIMARY
@@ -154,7 +227,7 @@ def link_detail(request, link_id):
                 successor.level = Guardianship.Level.PRIMARY
                 successor.save(update_fields=["level"])
         settle_link_requests(senior)
-    return _message("연결 정보를 지웠어요.")
+    return True
 
 
 def _senior_link(request, link_id):

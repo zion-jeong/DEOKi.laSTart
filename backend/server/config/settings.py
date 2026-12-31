@@ -87,9 +87,8 @@ AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["apps.accounts.login_limit.RateLimitedModelBackend"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    # 앱 화면은 길이만 안내한다 (12-31 프론트 전달). 짧은 비밀번호는 로그인 틀린 횟수 제한으로 막는다
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 4}},
 ]
 # 앱 로그인 화면이 생기기 전까지 관리자 로그인 화면을 쓴다.
 LOGIN_URL = "admin:login"
