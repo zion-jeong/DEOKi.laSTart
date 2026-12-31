@@ -13,7 +13,7 @@
 > 빈 폴더에는 `.gitkeep`이 들어 있어요. Git은 빈 폴더를 저장하지 않아서, 폴더를 남기려고 넣는 빈 파일이에요.
 
 ```
-lastart-care-robot/
+DEOKi.laSTart/
 ├── AGENTS.md            # 모든 팀원·AI가 지킬 공통 규칙 (폴더 역할, 수정 규칙, 검증 명령, Git 규칙)
 ├── CLAUDE.md            # Claude Code가 AGENTS.md를 읽게 연결하는 한 줄짜리 파일
 ├── README.md            # 처음 보는 사람용 프로젝트 소개·실행 방법
@@ -53,7 +53,7 @@ lastart-care-robot/
 │   ├── public/          # 아이콘, manifest, 웹 푸시용 서비스워커처럼 그대로 쓰는 파일
 │   │   └── icons/       # 폰·컴퓨터에 설치했을 때 보이는 앱 아이콘
 │   └── src/
-│       ├── pages/
+│       ├── pages/       # 바로 아래 파일: 두 역할이 같이 쓰는 화면 (설정, 알림, 건강, 달력 등)
 │       │   ├── auth/    # 로그인·회원가입·역할 선택 화면
 │       │   ├── senior/  # 어르신(당사자)용 화면. "괜찮아요" 응답 버튼 등, 글씨 크고 단순하게
 │       │   └── caregiver/        # 보호자·요양보호사용 화면
@@ -109,7 +109,7 @@ lastart-care-robot/
 │
 ├── physical/            # 로봇·AI BOX에서 실제로 돌아가는 프로그램과 하드웨어 자료
 │   ├── devices/
-│   │   ├── care-robot/           # 외부에서 제공받는 로봇 본체
+│   │   ├── care-robot/           # 외부에서 제공받는 로봇 본체 (2족보행 오리 로봇)
 │   │   │   ├── provided/         # 제공사 로봇 모델·SDK·문서 원본 (수정 금지)
 │   │   │   ├── config/           # 관절·카메라·IMU 설정값
 │   │   │   └── ros2_ws/src/      # 로봇 ROS2 패키지
@@ -131,7 +131,7 @@ lastart-care-robot/
 │   ├── mock/            # 가짜 로봇·가짜 AI BOX. 실기기 없이 서버 테스트
 │   ├── simulator/mujoco/  # MuJoCo 가상 집 안에서 로봇 동작·낙상 시나리오 테스트
 │   └── hardware/
-│       ├── exterior/    # 진돗개 외형 디자인 파일
+│       ├── exterior/    # 로봇 외형 디자인 파일
 │       ├── specs/       # 로봇·AI BOX 사양서
 │       └── wiring/      # 로봇↔AI BOX 연결도·배선도
 │
@@ -159,4 +159,4 @@ lastart-care-robot/
 ```
 
 ## 나중에 추가 예정 (지금은 없음)
-`infra/github-actions/`(CI), `infra/ota/`·`infra/provisioning/`(로봇 업데이트·등록), `tests/e2e/`, `tests/hil/`. 이유는 `docs/ARCHITECTURE.md` 참고.
+목록과 이유는 `docs/ARCHITECTURE.md` "나중에 추가 예정" 한 곳에만 적어요.
