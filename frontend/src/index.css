@@ -73,7 +73,6 @@
   /* 혈당 그래프 (디자인 문서 glucose/low · high 값). 목표는 ok, 매우 낮음은 sos를 써요 */
   --color-glucose-very-high: #ef4444;
   --color-glucose-high: #f97316;
-  --color-glucose-low: #f59e0b;
   /* 일정 종류 */
   --color-kind-glucose: #22c55e;
   --color-kind-meal: #ca8a04;

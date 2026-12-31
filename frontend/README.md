@@ -114,7 +114,6 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 | 거절 · 요청 취소 · 연결 해제 | `DELETE /api/links/{link_id}/` | `{ detail }` |
 | 보고서 · 혈당측정기 | `GET /api/cgm/sensor/` | `{ sensor_name, serial_no, connected_on: "YYYY-MM-DD", wear_days, connected, last_received_at }`, 측정기가 없으면 `null` |
 | 혈당측정기 연결 · 새 측정기로 바꾸기 | `POST /api/cgm/sensor/` | 측정기 정보. 연동이 없으면 409 → `/api/cgm/dexcom/connect/`로 이동 |
-| 혈당측정기 사용 기간 바꾸기 | `PATCH /api/cgm/sensor/` `{ wear_days }` (1~15) | 바뀐 측정기 정보 |
 | 혈당 기록 | `GET /api/glucose/readings/` | `{ readings: [{ measured_at, value_mg_dl, glucose_level, reading_source }], has_more }` |
 | 혈당 직접 입력 | `POST /api/glucose/readings/` `{ value_mg_dl, measured_at }` (40~500, 지난 24시간) | 저장된 기록 (201) |
 | 응급 119 신고 · 취소 | `POST /api/events/sos/` · `POST /api/events/{event_id}/cancel/` | `{ event_id, guardian_count }` · `{ guardian_count }` |

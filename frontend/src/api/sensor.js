@@ -21,9 +21,5 @@ export const registerSensor = () => request("/api/cgm/sensor/", { method: "POST"
 export const updateSensorStart = (connectedOn, linkId) =>
   request(`${careBase(linkId)}/cgm/sensor/`, { method: "PATCH", body: { connected_on: connectedOn } });
 
-/** 사용 기간(일) 바꾸기. 바뀐 측정기 정보를 돌려받아요 */
-export const updateSensorWearDays = (wearDays) =>
-  request("/api/cgm/sensor/", { method: "PATCH", body: { wear_days: wearDays } });
-
 // 측정기 연동 시작 주소 (시연: 덱스콤 샌드박스 로그인). 연동을 마치면 서버가 앱 화면으로 돌려보내요
 export const SENSOR_CONNECT_URL = "/api/cgm/dexcom/connect/";
