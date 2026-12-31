@@ -10,9 +10,8 @@ import { LoadState } from "../../components/ui/States.jsx";
 import { StatusChip } from "../../components/ui/Status.jsx";
 import { isEmergency } from "../../hooks/useAlertWatch.js";
 import { useLoad } from "../../hooks/useLoad.js";
-import { dateKeyOf } from "../senior/dailyReport.js";
 import { call119 } from "./call119.js";
-import { dayName } from "../dayName.js";
+import { AlertRows } from "../AlertsPage.jsx";
 import { careLevelOf } from "./level.js";
 
 const FILTERS = [
@@ -36,16 +35,20 @@ const NAME = { urgent: "위급", glucose: "혈당", medicine: "복약" };
 
 const isUrgentType = (alert) => ["emergency", "sos"].includes(alert.alert_type);
 
-/** 혈당 알림의 상태. 서버가 값을 안 주면 알림 종류로 정해요 */
-function glucoseStatus({ alert_type: type, glucose }) {
-  if (type !== "glucose" && type !== "glucose_low") return null;
-  if (glucose) return careLevelOf(glucose).status;
-  return type === "glucose_low" ? "danger" : "warn";
+/** 빨간 카드로 보여줄 알림: 확인 안 한 위급 알림이나 위험한 혈당 (서버가 값을 안 주면 알림 종류로 정해요) */
+function needsAction(alert) {
+  if (alert.confirmed_at) return false;
+  if (isEmergency(alert)) return true;
+  if (alert.alert_type !== "glucose" && alert.alert_type !== "glucose_low") return false;
+  return alert.glucose ? careLevelOf(alert.glucose).status === "danger" : alert.alert_type === "glucose_low";
 }
 
+/** 누구의 알림인지 이름을 붙여요. 글에 이미 이름이 있으면 그대로 */
+const fullText = ({ senior, message }) => (senior && !message.startsWith(senior.name) ? `${senior.name}님 ${message}` : message);
+
 /*
- * 보호자 알림 (Figma A′: 알림). 확인 안 한 위급 · 혈당 위험은 빨간 카드에 바로 할 일이 있어요.
- * 상태 표시(위험 · 주의)는 혈당 알림에만 붙여요.
+ * 보호자 알림 (Figma A′: 알림). 확인 안 한 위급 · 혈당 위험은 맨 위 빨간 카드에 바로 할 일이 있고,
+ * 나머지는 날짜별 줄로 보여요 (사용자 알림과 같은 모양).
  */
 export default function CareAlertsPage() {
   const state = useLoad(fetchAlerts);
@@ -92,61 +95,41 @@ export default function CareAlertsPage() {
         {({ alerts }) => {
           const shown = alerts.filter((a) => filter === "all" || GROUP[a.alert_type] === filter);
           if (shown.length === 0) return <p className="py-[64px] text-center text-body text-muted">받은 알림이 없어요</p>;
-          return [...new Set(shown.map((a) => dateKeyOf(a.sent_at)))].map((day) => (
-            <section key={day} className="flex flex-col gap-[14px]">
-              <h2 className="text-body font-bold text-ink">{dayName(day)}</h2>
-              {shown
-                .filter((a) => dateKeyOf(a.sent_at) === day)
-                .map((a) => (
-                  <AlertCard key={a.alert_id} alert={a} onOpen={() => open(a)} onConfirm={() => confirm(a)} onError={setError} />
-                ))}
-            </section>
-          ));
+          const red = shown.filter(needsAction);
+          const rest = shown.filter((a) => !needsAction(a));
+          return (
+            <>
+              {red.map((a) => (
+                <UrgentCard key={a.alert_id} alert={a} onOpen={() => open(a)} onConfirm={() => confirm(a)} onError={setError} />
+              ))}
+              {rest.length > 0 && (
+                <div className="-mx-lg -mt-md flex flex-col gap-lg">
+                  <AlertRows alerts={rest} onOpen={open} time={formatTime} text={fullText} />
+                </div>
+              )}
+            </>
+          );
         }}
       </LoadState>
     </Page>
   );
 }
 
-function AlertCard({ alert, onOpen, onConfirm, onError }) {
+function UrgentCard({ alert, onOpen, onConfirm, onError }) {
   const [opened] = useState(() => Date.now());
-  const status = glucoseStatus(alert);
   const urgent = isEmergency(alert);
-  const unread = !alert.confirmed_at;
-  const red = urgent || (status === "danger" && unread);
   const phone = alert.senior?.phone;
-  const name = alert.senior && !alert.message.startsWith(alert.senior.name) ? `${alert.senior.name}님 ` : "";
   const when = opened - new Date(alert.sent_at).getTime() < 5 * 60 * 1000 ? "방금" : formatTime(alert.sent_at);
   const from = alert.source ?? NAME[GROUP[alert.alert_type]];
-
   const text = (
     <>
-      <span className="flex items-center gap-sm text-[0.75rem] text-muted">
-        <StatusChip status={urgent ? "danger" : status}>{urgent ? "위급" : undefined}</StatusChip>
+      <span className="flex items-center gap-sm text-mini text-muted">
+        <StatusChip status="danger">{urgent ? "위급" : undefined}</StatusChip>
         {[when, from].filter(Boolean).join(" · ")}
-        {unread && !red && (
-          <span className="ml-auto size-[8px] shrink-0 rounded-full bg-brand">
-            <span className="sr-only">안 읽음</span>
-          </span>
-        )}
       </span>
-      <span className={`text-body font-bold ${red ? "text-sos-pressed" : "text-ink"}`}>
-        {name}
-        {alert.message}
-      </span>
+      <span className="text-body font-bold text-sos-pressed">{fullText(alert)}</span>
     </>
   );
-  if (!red) {
-    return (
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex w-full cursor-pointer flex-col gap-xs rounded-2xl border border-card-line bg-page p-[14px] text-left active:bg-subtle"
-      >
-        {text}
-      </button>
-    );
-  }
   const button = "flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-sm rounded-xl text-sub font-bold";
   const solid = `${button} bg-sos text-white active:bg-sos-pressed`;
   return (

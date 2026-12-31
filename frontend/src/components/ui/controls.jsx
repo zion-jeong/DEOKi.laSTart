@@ -1,4 +1,4 @@
-import { Check, Star, Volume1, Volume2 } from "lucide-react";
+import { Check, Volume1, Volume2 } from "lucide-react";
 import { useId } from "react";
 
 /*
@@ -189,7 +189,33 @@ export function Chip({ on, className = "", ...props }) {
   );
 }
 
-/* Figma: Toggle. 켜면 진한 노랑. plain은 카드 안에 넣는 줄 없는 모양 (보호자 설정) */
+/** 두 칸씩 놓는 큰 고르기 버튼 (일정 항목 · 측정 시점 · 관계). 홀수면 마지막 버튼이 한 줄을 다 써요 */
+export function OptionGrid({ label, options, value, onChange }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-[10px]">
+      {options.map((o, i) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(o.value)}
+            className={`flex min-h-[56px] min-w-0 cursor-pointer items-center justify-center gap-sm rounded-xl px-sm py-sm text-option ${
+              on ? "border-2 border-brand bg-brand-soft font-bold text-brand-dark" : "border border-card-line bg-page font-medium text-ink active:bg-fill"
+            } ${i === options.length - 1 && i % 2 === 0 ? "col-span-2" : ""}`}
+          >
+            {on && <Check size={20} className="shrink-0" aria-hidden />}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* Figma: Toggle. 켜면 진한 노랑. plain은 카드 안에 넣는 줄 없는 모양 (설정) */
 export function Toggle({ label, desc, checked, onChange, disabled = false, plain = false }) {
   const id = useId();
   return (
@@ -208,7 +234,7 @@ export function Toggle({ label, desc, checked, onChange, disabled = false, plain
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative h-[32px] w-[52px] shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-default ${
-          checked ? "bg-brand" : "bg-line"
+          checked ? "bg-brand" : "bg-line-strong"
         }`}
       >
         <span
@@ -323,11 +349,10 @@ export function CodeInput({ label, length, value, onChange, hint, autoFocus = fa
   );
 }
 
-/** ★ 주보호자 · 일반 표시 */
+/** 주보호자 · 일반 표시 */
 export function LevelBadge({ level }) {
   return level === "primary" ? (
     <span className="flex shrink-0 items-center gap-xs rounded-full bg-brand px-md py-xs text-caption font-bold text-on-brand">
-      <Star size={13} fill="currentColor" aria-hidden />
       주보호자
     </span>
   ) : (

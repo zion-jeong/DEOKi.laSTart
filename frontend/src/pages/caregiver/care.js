@@ -46,6 +46,7 @@ export function careLine(senior, alert) {
   if (alert) return "도움이 필요한 상황일 수 있어요. 바로 전화해 보세요.";
   if (senior.readings === null) return "혈당과 일정은 서버가 준비되면 보여 드릴게요.";
   const { status, last } = careStatus(senior);
+  if (last && senior.sensor_connected === false) return "혈당측정기가 연결되지 않았어요.\n직접 입력한 기록만 보여 드려요.";
   if (!last) {
     return senior.sensor_connected === false ? "측정기를 연결하면 혈당을 볼 수 있어요." : "오늘은 아직 혈당 기록이 없어요.";
   }

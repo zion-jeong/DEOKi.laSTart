@@ -1,31 +1,39 @@
 import { Pencil } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
-import { fetchSensor, updateSensorStart } from "../api/sensor.js";
+import { updateSensorStart } from "../api/sensor.js";
 import { Connected, Fact } from "../components/ui/list.jsx";
 import { Page } from "../components/ui/Screen.jsx";
-import { InfoLine, LoadState } from "../components/ui/States.jsx";
+import { LoadState } from "../components/ui/States.jsx";
 import { DateSheet } from "../components/ui/WheelSheet.jsx";
 import { useSubject } from "../hooks/useCare.js";
-import { useLoad } from "../hooks/useLoad.js";
+import { useSensor } from "../hooks/useSensor.js";
+import { NoReadings } from "./senior/ReportLayout.jsx";
 import { attachableRange, clampKey, formatDateKey, keysBetween, sensorUsage } from "./senior/sensorUsage.js";
 
-/* 혈당측정기 사용량 (Figma: 67% · 0% · 붙인 날 고르기). 일반 보호자는 보기만 해요 */
+/* 기기 연결 관리에서 여는 혈당측정기 사용량. 같은 내용이 보고서(측정기 사용량)에도 있어요 */
 export default function SensorUsagePage() {
-  const { linkId, canEdit } = useSubject();
-  const state = useLoad(useCallback(() => fetchSensor(linkId), [linkId]));
   return (
     <Page title="혈당측정기 사용량" back>
-      <LoadState state={state}>
-        {(sensor) =>
-          sensor ? (
-            <Usage sensor={sensor} canEdit={canEdit} onSave={async (key) => state.setData(await updateSensorStart(key, linkId))} />
-          ) : (
-            <InfoLine box>연결된 혈당측정기가 없어요</InfoLine>
-          )
-        }
-      </LoadState>
+      <SensorUsage />
     </Page>
+  );
+}
+
+/** 사용량 내용 (Figma: 67% · 0% · 붙인 날 고르기). 붙인 날은 사용자와 주보호자만 바꿔요 */
+export function SensorUsage() {
+  const { linkId, canEdit } = useSubject();
+  const state = useSensor();
+  return (
+    <LoadState state={state}>
+      {(sensor) =>
+        sensor ? (
+          <Usage sensor={sensor} canEdit={canEdit} onSave={async (key) => state.setData(await updateSensorStart(key, linkId))} />
+        ) : (
+          <NoReadings />
+        )
+      }
+    </LoadState>
   );
 }
 

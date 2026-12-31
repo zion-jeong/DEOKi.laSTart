@@ -17,7 +17,7 @@ const STYLES = {
 };
 
 const SIZES = {
-  lg: "min-h-[66px] px-md py-md text-title2",
+  lg: "min-h-[66px] px-md py-md text-button",
   md: "min-h-[56px] px-md py-sm text-body",
 };
 

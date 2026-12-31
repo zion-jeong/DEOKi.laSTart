@@ -8,7 +8,7 @@ import { Page } from "../../components/ui/Screen.jsx";
 import { LoadState } from "../../components/ui/States.jsx";
 import { useSubject } from "../../hooks/useCare.js";
 import { useLoad } from "../../hooks/useLoad.js";
-import { useSave } from "../AlertSettingsPage.jsx";
+import { useSave } from "../../hooks/useSave.js";
 
 const MINE = [
   ["glucose", "혈당 경고", "목표 범위를 벗어났을 때"],

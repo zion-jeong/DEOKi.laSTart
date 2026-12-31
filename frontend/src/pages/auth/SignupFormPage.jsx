@@ -7,7 +7,9 @@ import { Steps } from "../../components/ui/controls.jsx";
 import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
+import { BirthSheet } from "../../components/ui/WheelSheet.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
+import { birthText } from "../age.js";
 import ConsentSheet from "./ConsentSheet.jsx";
 import { emailHint, formatPhone, idHint, PHONE_RULE, pw2Hint, pwHint, requiredHint } from "./validate.js";
 
@@ -32,7 +34,7 @@ function useUsernameAvailable(username) {
 
 /*
  * Figma: COM_회원가입 2 사용자 정보 입력 (사용자 · 보호자)
- * 이름 → 아이디 → 비밀번호 → 휴대폰 → 이메일(선택). 성별과 나이는 사용자만 건강 정보에서 골라요.
+ * 이름 → 생년월일(사용자만) → 아이디 → 비밀번호 → 휴대폰 → 이메일(선택). 성별은 사용자만 건강 정보에서 골라요.
  * [가입하기]를 누르면 빠진 칸을 알려 주고, 다 맞으면 약관 동의 창이 떠요. 모두 동의해야 서버로 보내요.
  */
 export default function SignupFormPage({ role }) {
@@ -40,7 +42,8 @@ export default function SignupFormPage({ role }) {
   const { signup } = useAuth();
   const navigate = useNavigate();
   const form = useRef(null);
-  const [f, setF] = useState({ id: "", pw: "", pw2: "", name: "", phone: "", email: "" });
+  const [f, setF] = useState({ id: "", pw: "", pw2: "", name: "", birth: "", phone: "", email: "" });
+  const [pickingBirth, setPickingBirth] = useState(false);
   const [checked, setChecked] = useState(false); // [가입하기]를 눌러 봤는지
   const [consent, setConsent] = useState(false);
   const set = (key, format = (v) => v) => (e) => setF({ ...f, [key]: format(e.target.value) });
@@ -48,6 +51,7 @@ export default function SignupFormPage({ role }) {
   const available = useUsernameAvailable(f.id);
   const hintsOf = (on) => ({
     name: requiredHint(f.name, "이름을 정확하게 입력하세요", on),
+    birth: senior ? requiredHint(f.birth, "생년월일을 골라 주세요", on) : null,
     id: idHint(f.id, available, on),
     pw: pwHint(f.pw, on),
     pw2: pw2Hint(f.pw, f.pw2, on),
@@ -77,7 +81,7 @@ export default function SignupFormPage({ role }) {
       email: f.email.trim(),
       agreed: true,
     };
-    await signup(senior ? { ...data, health_agreed: true } : data);
+    await signup(senior ? { ...data, birth_date: f.birth, health_agreed: true } : data);
     navigate("/signup/done", { replace: true });
   };
 
@@ -97,6 +101,11 @@ export default function SignupFormPage({ role }) {
             onChange={set("name")}
             hint={hints.name}
           />
+          {senior && (
+            <TextField as="button" type="button" label="생년월일" required onClick={() => setPickingBirth(true)} hint={hints.birth}>
+              {f.birth ? birthText(f.birth) : <span className="text-ink-disabled">눌러서 고르세요</span>}
+            </TextField>
+          )}
           <TextField
             label="아이디"
             required
@@ -152,6 +161,16 @@ export default function SignupFormPage({ role }) {
           <Button type="submit">가입하기</Button>
         </BottomActions>
       </form>
+      {pickingBirth && (
+        <BirthSheet
+          initial={f.birth || undefined}
+          onClose={() => setPickingBirth(false)}
+          onDone={(birth) => {
+            setF({ ...f, birth });
+            setPickingBirth(false);
+          }}
+        />
+      )}
       {consent && <ConsentSheet health={senior} onClose={() => setConsent(false)} onAgree={submit} />}
     </Screen>
   );

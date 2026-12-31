@@ -17,14 +17,14 @@ export default function WeekdayBars({ values, max, statusOf, text = (v) => v, he
             <span className="flex flex-col items-center justify-end gap-xs" style={{ height }}>
               {status && <StatusMark status={status} />}
               {(status || value === null) && (
-                <span className="text-[0.6875rem] leading-[0.875rem] font-medium whitespace-nowrap text-muted">{value === null ? "–" : text(value)}</span>
+                <span className="text-[11px] leading-[14px] font-medium whitespace-nowrap text-muted">{value === null ? "–" : text(value)}</span>
               )}
               <span
                 className={`w-[22px] shrink-0 rounded-[4px] ${status ? BAR[status] : "bg-line"}`}
                 style={{ height: status ? Math.max(4, (Math.min(value, max) / max) * (height - 36)) : 3 }}
               />
             </span>
-            <span className="text-[0.75rem] font-medium text-muted">{WEEKDAYS[i]}</span>
+            <span className="text-[12px] leading-[16px] font-medium text-muted">{WEEKDAYS[i]}</span>
           </span>
         );
       })}

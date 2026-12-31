@@ -1,57 +1,71 @@
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { fetchReadingsBetween } from "../../api/glucose.js";
-import { fetchSchedules, kindOf } from "../../api/schedules.js";
-import DayChart from "../../components/charts/DayChart.jsx";
-import WeekdayBars from "../../components/charts/WeekdayBars.jsx";
-import { DeokiFace } from "../../components/ui/Art.jsx";
-import { Segments } from "../../components/ui/controls.jsx";
-import { Card } from "../../components/ui/list.jsx";
-import { Page } from "../../components/ui/Screen.jsx";
-import { InfoLine, LoadState } from "../../components/ui/States.jsx";
-import { StatusChip, StatusMark } from "../../components/ui/Status.jsx";
-import { IconButton } from "../../components/ui/TopBar.jsx";
-import { useSubject } from "../../hooks/useCare.js";
-import { useLoad } from "../../hooks/useLoad.js";
-import { clockText, dailyPoints, dateKeyOf, dayRange, safeDateKey, shiftDay, todayKey } from "../senior/dailyReport.js";
-import { averageLine, countLine, dayLine, targetLine } from "../senior/glucoseText.js";
-import { NoReadings, ReportPicker } from "../senior/ReportLayout.jsx";
-import { daysBetween, formatDateKey } from "../senior/sensorUsage.js";
-import { timeInRange } from "../senior/timeInRange.js";
-import { averageBySlot, countEpisodes } from "../senior/timeSlots.js";
-import { averageByWeekday, episodesOf, targetByWeekday, WEEKDAYS } from "./careReport.js";
-import { careLevelOf, countStatus, targetStatus } from "./level.js";
-import { PersonButton } from "./PersonSheet.jsx";
-import RangeCalendar from "./RangeCalendar.jsx";
+import { fetchReadingsBetween } from "../api/glucose.js";
+import { fetchSchedules, kindOf } from "../api/schedules.js";
+import DayChart from "../components/charts/DayChart.jsx";
+import { spokenClock } from "../components/charts/format.js";
+import WeekdayBars from "../components/charts/WeekdayBars.jsx";
+import { DeokiFace } from "../components/ui/Art.jsx";
+import { ChatBubble } from "../components/ui/Chatbot.jsx";
+import { Segments } from "../components/ui/controls.jsx";
+import { Card } from "../components/ui/list.jsx";
+import { Page } from "../components/ui/Screen.jsx";
+import { SensorButton } from "../components/ui/SensorConnect.jsx";
+import { InfoLine, LoadState } from "../components/ui/States.jsx";
+import { StatusChip, StatusMark } from "../components/ui/Status.jsx";
+import { useSubject } from "../hooks/useCare.js";
+import { useLoad } from "../hooks/useLoad.js";
+import { SensorUsage } from "./SensorUsagePage.jsx";
+import { clockText, dailyPoints, dateKeyOf, dayRange, safeDateKey, shiftDay, todayKey } from "./senior/dailyReport.js";
+import { averageLine, countLine, dayLine, targetLine } from "./senior/glucoseText.js";
+import DateBar from "./senior/DateBar.jsx";
+import { NoReadings, ReportPicker } from "./senior/ReportLayout.jsx";
+import { daysBetween, formatDateKey } from "./senior/sensorUsage.js";
+import { timeInRange } from "./senior/timeInRange.js";
+import { averageBySlot, countEpisodes } from "./senior/timeSlots.js";
+import { averageByWeekday, episodesOf, targetByWeekday, WEEKDAYS } from "./caregiver/careReport.js";
+import { careLevelOf, countStatus, targetStatus } from "./caregiver/level.js";
+import { PersonButton } from "./caregiver/PersonSheet.jsx";
+import RangeCalendar from "./caregiver/RangeCalendar.jsx";
 
 /*
- * 보호자 보고서 5개 (Figma A′ · 보고서). 계산은 사용자 보고서와 같은 함수를 쓰고, 보이는 모양만 달라요.
+ * 보고서 6개 (Figma 01 · 02 A′ · 보고서). 사용자와 보호자가 같은 화면을 써요.
+ * 다른 점: 상단바 왼쪽(측정기 / 사람 바꾸기), 시각 모양(오후 1시 / 13:00), 덕이 한마디(맨 아래 카드 / 덕이 위 말풍선)
  * 상단바 · 날짜 줄 · 기간 고르기는 화면을 내려도 위에 붙어 있어요.
  */
 const PERIODS = [7, 14, 30, 90].map((d) => ({ value: d, label: `${d}일` }));
 const COMPARE_MAX = 30; // 이보다 긴 기간은 지난 기간까지 받으면 너무 오래 걸려서 견주지 않아요
 
 function Shell({ current, bar, children }) {
+  const { guardian } = useSubject();
   return (
     <Page
-      title={<ReportPicker current={current} care />}
-      left={<PersonButton />}
-      tab="guardian"
+      title={<ReportPicker current={current} />}
+      left={guardian ? <PersonButton /> : <SensorButton />}
+      tab={guardian ? "guardian" : "senior"}
       gap="gap-md"
-      className="pt-sm!"
-      sub={<div className="sticky top-[56px] z-10 bg-page">{bar}</div>}
+      className="pt-md!"
+      sub={bar && <div className="sticky top-[56px] z-10 bg-page">{bar}</div>}
     >
       {children}
     </Page>
   );
 }
 
+/** 시각 쓰는 모양: 사용자 "오후 12시 30분" · 보호자 "12:30" */
+function useClock() {
+  const { guardian } = useSubject();
+  return guardian ? clockText : spokenText;
+}
+const spokenText = (at) => spokenClock(clockText(at));
+
 const BAR = "relative flex min-h-[56px] items-center border-b border-line-strong bg-subtle px-md";
 
-/** compute(readings) → 화면에 쓸 값 | null(기록 없음) / render(stats, { days, before, past }) before는 바로 앞 같은 길이 기간의 값, past는 그 기간 이름 */
-function PeriodReport({ current, compute, render }) {
+/** compute(readings) → 화면에 쓸 값 | null(기록 없음) / render(stats, { days, before, past, note, manual }) before는 바로 앞 같은 길이 기간의 값, past는 그 기간 이름,
+    note는 직접 입력만 있을 때의 안내. needsSensor면 직접 입력만으로는 보여줄 수 없는 보고서예요 */
+function PeriodReport({ current, compute, render, needsSensor }) {
   const { linkId } = useSubject();
   const [{ from, to }, setPeriod] = useState(() => lastDays(7));
   const [open, setOpen] = useState(false);
@@ -66,7 +80,10 @@ function PeriodReport({ current, compute, render }) {
   );
   const stats = useMemo(() => (state.data ? compute(state.data) : null), [state.data, compute]);
   const before = useMemo(() => (past.data && !past.loading ? compute(past.data) : null), [past.data, past.loading, compute]);
-  const manual = useMemo(() => Boolean(state.data?.length) && state.data.every((r) => r.reading_source === "manual"), [state.data]);
+  const manual = useMemo(
+    () => (state.data?.length && state.data.every((r) => r.reading_source === "manual") ? state.data.length : 0),
+    [state.data],
+  );
 
   return (
     <Shell
@@ -103,13 +120,16 @@ function PeriodReport({ current, compute, render }) {
     >
       <LoadState state={state}>
         {() =>
-          stats === null ? (
-            <NoReadings />
+          stats === null || (needsSensor && manual > 0) ? (
+            <NoReadings note={needsSensor} />
           ) : (
-            <>
-              {render(stats, { days, before, past: days === 7 && to === todayKey() ? "지난주" : `그 전 ${days}일` })}
-              {manual && <InfoLine>직접 입력한 기록만 있어서 실제와 다를 수 있어요</InfoLine>}
-            </>
+            render(stats, {
+              days,
+              before,
+              past: days === 7 && to === todayKey() ? "지난주" : `그 전 ${days}일`,
+              manual,
+              note: manual > 0 && <InfoLine>직접 입력한 기록 기준 · 측정기 연결 시 더 정확</InfoLine>,
+            })
           )
         }
       </LoadState>
@@ -150,16 +170,19 @@ function BigValue({ value, unit }) {
   );
 }
 
+/** 덕이 한마디. 사용자는 맨 아래 노란 카드, 보호자는 덕이 위 말풍선 */
 function Talk({ children }) {
+  const { guardian } = useSubject();
+  if (guardian) return <ChatBubble>{children}</ChatBubble>;
   return (
-    <p className="flex items-center gap-md rounded-2xl bg-cream px-lg py-md text-sub font-medium text-ink">
-      <DeokiFace size={26} />
+    <p className="flex items-center gap-md rounded-2xl bg-cream px-lg py-md text-message text-ink">
+      <DeokiFace size={30} />
       <span className="min-w-0">{children}</span>
     </p>
   );
 }
 
-const Unit = ({ children }) => <span className="text-[0.75rem] font-medium text-muted">{children}</span>;
+const Unit = ({ children }) => <span className="text-mini font-medium text-muted">{children}</span>;
 const spoken = (values, text) => values.map((v, i) => `${WEEKDAYS[i]} ${v === null ? "기록 없음" : text(v)}`).join(", ");
 
 /* ── 평균 혈당 ── */
@@ -168,20 +191,21 @@ const averages = (readings) => {
   return all && { ...all, week: averageByWeekday(readings) };
 };
 
-export function CareAveragePage() {
+export function ReportAveragePage() {
   return (
     <PeriodReport
       current="average"
       compute={averages}
-      render={(stats, { days, before, past }) => (
+      render={(stats, { days, before, past, note, manual }) => (
         <>
           <Summary
-            title={`${days}일 평균`}
+            title={manual ? `${days}일 평균 · 직접 입력 ${manual}번` : `${days}일 평균`}
             value={stats.average}
             unit="mg/dL"
             status={careLevelOf(stats.average).status}
             sub={before && changeText(past, stats.average - before.average, "", ["높아요", "낮아요"])}
           />
+          {note}
           <Card title="요일별 평균 혈당" right={<Unit>목표 70~180</Unit>}>
             <WeekdayBars
               values={stats.week}
@@ -209,11 +233,12 @@ const targets = (readings) => {
   return all && { ...all, week: targetByWeekday(readings) };
 };
 
-export function CareTargetPage() {
+export function ReportTargetPage() {
   return (
     <PeriodReport
       current="target"
       compute={targets}
+      needsSensor="목표 범위 안 시간은 혈당측정기 연결 후 확인 가능"
       render={(stats, { days, before, past }) => {
         const { percents: p } = stats;
         // 매우 낮음 · 매우 높음은 위험(빨강), 낮음 · 높음은 주의(주황)
@@ -241,7 +266,7 @@ export function CareTargetPage() {
               </div>
               <ul className="flex flex-wrap gap-x-md gap-y-xs">
                 {parts.map(([name, percent, status]) => (
-                  <li key={name} className="flex items-center gap-xs text-[0.75rem] font-medium text-muted">
+                  <li key={name} className="flex items-center gap-xs text-mini font-medium text-muted">
                     <StatusMark status={status} />
                     {name} {percent}%
                   </li>
@@ -277,12 +302,12 @@ const COUNT = {
 };
 const SHOWN = 5;
 
-export function CareCountPage({ kind }) {
+export function ReportCountPage({ kind }) {
   return (
     <PeriodReport
       current={kind}
       compute={COUNT[kind].compute}
-      render={(stats, { days, before, past }) => <Counts kind={kind} stats={stats} days={days} before={before} past={past} />}
+      render={(stats, more) => <Counts kind={kind} stats={stats} {...more} />}
     />
   );
 }
@@ -292,9 +317,10 @@ function durationText(minutes) {
   return minutes % 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes / 60}시간`;
 }
 
-function Counts({ kind, stats, days, before, past }) {
+function Counts({ kind, stats, days, before, past, note, manual }) {
   const { limit, when, edge, name } = COUNT[kind];
   const [all, setAll] = useState(false);
+  const clock = useClock();
   const { list, weekdays } = stats;
   const severe = list.filter((e) => e.severe).length;
   // 요일 막대: 그 요일에 위험까지 간 적이 있으면 빨강
@@ -310,6 +336,7 @@ function Counts({ kind, stats, days, before, past }) {
         status={countStatus(list.length, severe)}
         sub={before && pastCount(past, before.list.length, list.length)}
       />
+      {note}
       <Card title="요일별 횟수" right={<Unit>번</Unit>}>
         <WeekdayBars
           values={weekdays}
@@ -327,10 +354,13 @@ function Counts({ kind, stats, days, before, past }) {
               <li key={e.at} className="flex items-center gap-md py-[10px]">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-body font-bold text-ink">
-                    {formatDateKey(dateKeyOf(e.at))} {clockText(e.at)}
+                    {formatDateKey(dateKeyOf(e.at))} <span className="whitespace-nowrap">{clock(e.at)}</span>
                   </span>
-                  <span className="text-[0.75rem] text-muted">
-                    {[e.value === null ? "측정 범위를 벗어남" : `${edge} ${e.value}`, e.minutes > 0 && durationText(e.minutes)]
+                  <span className="text-mini text-muted">
+                    {[
+                      e.value === null ? "측정 범위를 벗어남" : `${manual ? "기록" : edge} ${e.value}`,
+                      manual ? "직접 입력" : e.minutes > 0 && durationText(e.minutes),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
@@ -361,7 +391,7 @@ const HOURS = [1, 6, 24].map((h) => ({ value: h, label: `${h}시간` }));
 const FRESH_MS = 15 * 60 * 1000;
 
 /** 고른 날은 주소의 ?date=2026-12-16 에 둬요 */
-export function CareDailyPage() {
+export function ReportDailyPage() {
   const { linkId } = useSubject();
   const [params, setParams] = useSearchParams();
   const date = safeDateKey(params.get("date"));
@@ -382,18 +412,10 @@ export function CareDailyPage() {
     <Shell
       current="daily"
       bar={
-        <div className={BAR}>
-          <IconButton label="전날 보기" onClick={() => goTo(shiftDay(date, -1))}>
-            <ChevronLeft size={24} />
-          </IconButton>
-          <p className="flex-1 text-center text-body font-medium text-ink" aria-live="polite">
-            {formatDateKey(date)}
-            {isToday && " · 오늘"}
-          </p>
-          <IconButton label="다음 날 보기" disabled={isToday} onClick={() => goTo(shiftDay(date, 1))} className="disabled:cursor-default disabled:text-line-strong">
-            <ChevronRight size={24} />
-          </IconButton>
-        </div>
+        <DateBar onPrev={() => goTo(shiftDay(date, -1))} onNext={isToday ? null : () => goTo(shiftDay(date, 1))}>
+          {formatDateKey(date)}
+          {isToday && " · 오늘"}
+        </DateBar>
       }
     >
       <LoadState state={state}>{(data) => <Day key={date} {...data} date={date} isToday={isToday} />}</LoadState>
@@ -413,6 +435,8 @@ function Day({ readings, schedules, date, isToday }) {
         }),
     [schedules],
   );
+  const { guardian } = useSubject();
+  const clock = useClock();
   const [opened] = useState(() => Date.now());
   const [hours, setHours] = useState(24);
   const [away, setAway] = useState(false);
@@ -427,12 +451,13 @@ function Day({ readings, schedules, date, isToday }) {
   return (
     <>
       <Summary
-        title={fresh ? "지금 혈당" : `마지막 기록 · ${clockText(last.at)}`}
+        title={fresh ? "지금 혈당" : `마지막 기록 · ${clock(last.at)}`}
         value={last.value}
         unit="mg/dL"
         status={careLevelOf(last.value).status}
-        sub={`${isToday ? "오늘 " : ""}최고 ${Math.max(...values)} · 최저 ${Math.min(...values)}`}
+        sub={`${isToday ? "오늘 " : ""}${manual ? `${points.length}번 기록 · ` : ""}최고 ${Math.max(...values)} · 최저 ${Math.min(...values)}`}
       />
+      {manual && <InfoLine>직접 입력한 기록만 점으로 표시</InfoLine>}
       <Card className="gap-md">
         {!manual && <Segments label="보는 시간 폭" options={HOURS} value={hours} onChange={setHours} />}
         <DayChart
@@ -440,7 +465,7 @@ function Day({ readings, schedules, date, isToday }) {
           mode={manual ? "dots" : "line"}
           hours={hours}
           isToday={fresh}
-          guardian
+          guardian={guardian}
           marks={marks}
           onAway={setAway}
           backKey={backKey}
@@ -456,7 +481,16 @@ function Day({ readings, schedules, date, isToday }) {
           </button>
         )}
       </Card>
-      <Talk>{dayLine(points)}</Talk>
+      <Talk>{dayLine(points, clock)}</Talk>
     </>
+  );
+}
+
+/* ── 측정기 사용량 ── */
+export function ReportUsagePage() {
+  return (
+    <Shell current="usage">
+      <SensorUsage />
+    </Shell>
   );
 }

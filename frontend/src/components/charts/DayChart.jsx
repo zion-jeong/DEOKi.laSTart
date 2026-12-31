@@ -3,20 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import { clockText } from "../../pages/senior/dailyReport.js";
 import { levelText } from "../../pages/senior/glucoseText.js";
 import { careLevelOf } from "../../pages/caregiver/level.js";
-import { AXIS, BANDS, TARGET } from "./bands.js";
+import { AXIS, TARGET } from "./bands.js";
+import { spokenClock } from "./format.js";
 
 const HEIGHT = 330;
 const PAD = { top: 10, bottom: 28, left: 28 };
 const Y_MIN = 40;
 const Y_MAX = 300;
-const Y_TICKS = [50, 100, 150, 200, 250, 300];
-const SENIOR = { ticks: Y_TICKS, bands: BANDS, line: "var(--color-data)" };
-const CARE = { ticks: TARGET, bands: [[...TARGET, "var(--color-band-care)"]], line: "var(--color-brand-dark)" };
+const LINE = "var(--color-brand-dark)";
 const LEVEL_FILL = { ok: "var(--color-ok-text)", warn: "var(--color-warn)", danger: "var(--color-sos)" };
 const DAY = 24 * 60;
 const GAP_MINUTES = 15; // 기록이 15분 넘게 비면 선을 끊어요
 const EDGE = 14; // 24시 글자와 마지막 점이 잘리지 않게 오른쪽에 두는 여백
-const TICK_STEP = { 1: 15, 6: 60, 24: 360 };
+const TICK_STEP = { 1: 15, 6: 120, 24: 360 };
 
 const bottom = HEIGHT - PAD.bottom;
 const y = (value) => {
@@ -46,13 +45,14 @@ const tickText = (minute, hours) => {
 };
 
 /*
- * 하루 혈당 그래프 (라이브러리 없이 SVG, Figma: 하루 혈당 변화)
+ * 하루 혈당 그래프 (라이브러리 없이 SVG, Figma A′: 하루 혈당 변화)
+ * 목표 범위 띠 하나, 눈금 70 · 180, 가장 높은 값 표시, 아래 밀기 막대
  *
  * points  [{ minute, value, at }] (오래된 것부터)
  * mode    "line" 측정기 기록(꺾은선, 옆으로 넘겨 봐요) · "dots" 직접 입력(점)
  * hours   line에서 한 화면에 보일 시간 (1 · 6 · 24)
  * isToday 마지막 점 아래에 "현재 시각"
- * guardian 보호자 모양 (Figma A′): 목표 범위 띠 하나, 눈금 70 · 180, 가장 높은 값 표시, 아래 밀기 막대
+ * guardian 누른 점의 시각을 "13:00"으로, 상태를 보호자 말로 써요. 아니면 "오후 1시"
  * marks   [{ minute, label }] 세로선으로 보여줄 일정 (24시간일 때만)
  * onAway(boolean) 마지막 시각에서 멀리 넘겨 봤는지. backKey를 바꾸면 마지막 시각으로 돌아와요
  */
@@ -82,9 +82,8 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hours, view > 0, backKey]);
 
-  const look = guardian ? CARE : SENIOR;
   const wide = mode === "dots" || hours === 24;
-  const peak = guardian && wide ? peakOf(points) : null;
+  const peak = wide ? peakOf(points) : null;
   const lines = wide ? spread(marks, x) : [];
 
   const nearest = (event) => {
@@ -106,7 +105,7 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
 
   const mark = selected === null ? null : points[Math.min(selected, points.length - 1)];
   const scale = mode === "dots" ? 24 : hours;
-  const step = guardian && scale === 6 ? 120 : TICK_STEP[scale]; // 보호자는 글자가 겹치지 않게 2시간마다
+  const step = TICK_STEP[scale];
   const ticks = Array.from({ length: DAY / step + 1 }, (_, i) => i * step);
   const nowLabel = isToday && mode === "line" && hours !== 24;
 
@@ -114,7 +113,7 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
     <div>
     <div ref={box} className="relative flex" style={{ height: HEIGHT }}>
       <svg width={PAD.left} height={HEIGHT} className="shrink-0" aria-hidden>
-        {look.ticks.map((v) => (
+        {TARGET.map((v) => (
           <text key={v} x={PAD.left - 5} y={y(v) + 4} textAnchor="end" fontSize={AXIS} fill="var(--color-muted)">
             {v}
           </text>
@@ -139,12 +138,7 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
             onClick={nearest}
             onKeyDown={byKey}
           >
-            {look.bands.map(([from, to, color]) => (
-              <rect key={from} x={0} width={width} y={y(to)} height={Math.max(0, y(from) - y(to))} fill={color} />
-            ))}
-            {!guardian && TARGET.map((v) => (
-              <line key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} stroke="var(--color-ok-text)" strokeWidth="2" />
-            ))}
+            <rect x={0} width={width} y={y(TARGET[1])} height={y(TARGET[0]) - y(TARGET[1])} fill="var(--color-band-care)" />
             {lines.map((m) => (
               <g key={`${m.minute}${m.label}`}>
                 <line x1={x(m.minute)} x2={x(m.minute)} y1={PAD.top} y2={bottom} stroke="var(--color-card-line)" strokeWidth="1.5" />
@@ -154,7 +148,7 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
               </g>
             ))}
             {ticks.map((m) => {
-              const hidden = nowLabel && Math.abs(x(m) - lastX) < (guardian ? 72 : 50);
+              const hidden = nowLabel && Math.abs(x(m) - lastX) < 72;
               return hidden ? null : (
                 <text
                   key={m}
@@ -170,9 +164,9 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
             })}
             {nowLabel && (
               <text
-                x={guardian ? Math.max(lastX + 8, 52) : Math.min(Math.max(lastX, 26), width - 26)}
+                x={Math.max(lastX + 8, 52)}
                 y={HEIGHT - 8}
-                textAnchor={guardian ? "end" : "middle"}
+                textAnchor="end"
                 fontSize={AXIS}
                 fontWeight="700"
                 fill="var(--color-ink)"
@@ -185,28 +179,27 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
                 <path
                   d={linePath(points, x)}
                   fill="none"
-                  stroke={look.line}
+                  stroke={LINE}
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {guardian &&
-                  hours === 1 &&
+                {hours === 1 &&
                   points.map((p) => (
-                    <circle key={p.at} cx={x(p.minute)} cy={y(p.value)} r="3" fill={look.line} stroke="var(--color-page)" strokeWidth="1.5" />
+                    <circle key={p.at} cx={x(p.minute)} cy={y(p.value)} r="3" fill={LINE} stroke="var(--color-page)" strokeWidth="1.5" />
                   ))}
                 <circle
                   cx={lastX}
                   cy={y(last.value)}
                   r="6"
-                  fill={guardian ? LEVEL_FILL[careLevelOf(last.value).status] : look.line}
+                  fill={LEVEL_FILL[careLevelOf(last.value).status]}
                   stroke="var(--color-page)"
                   strokeWidth="2.5"
                 />
               </>
             ) : (
               points.map((p) => (
-                <circle key={p.at} cx={x(p.minute)} cy={y(p.value)} r="7" fill={look.line} stroke="var(--color-page)" strokeWidth="1.5" />
+                <circle key={p.at} cx={x(p.minute)} cy={y(p.value)} r="7" fill={dotFill(p.value)} stroke="var(--color-page)" strokeWidth="1.5" />
               ))
             )}
             {peak && !mark && <Peak cx={Math.min(x(peak.minute), width - 34)} cy={y(peak.value)} point={peak} />}
@@ -218,7 +211,7 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
         {mark ? `${clockText(mark.at)} ${mark.value} mg/dL ${levelText(mark.value, guardian)}` : ""}
       </p>
     </div>
-    {guardian && !wide && view > 0 && (
+    {!wide && view > 0 && (
       <div className="pl-[28px]" aria-hidden>
         <div className="relative h-[6px] rounded-full bg-card-line">
           <span
@@ -226,12 +219,17 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
             style={{ left: `${(left / width) * 100}%`, width: `${(view / width) * 100}%`, minWidth: 16 }}
           />
         </div>
-        <p className="mt-xs text-[0.6875rem] text-muted">그래프를 옆으로 밀어 보세요</p>
+        <p className="mt-xs text-[11px] text-muted">그래프를 옆으로 밀어 보세요</p>
       </div>
     )}
     </div>
   );
 }
+
+const dotFill = (value) => {
+  const { status } = careLevelOf(value);
+  return status === "ok" ? LINE : LEVEL_FILL[status];
+};
 
 /** 목표를 벗어난 가장 높은 값(없으면 가장 낮은 값). 목표 안에만 있었으면 null */
 function peakOf(points) {
@@ -263,7 +261,7 @@ function Peak({ cx, cy, point }) {
 
 /** 누른 점: 세로줄 · 동그라미 · 갈색 말풍선 */
 function Mark({ cx, cy, mark, width, guardian }) {
-  const w = 128;
+  const w = guardian ? 128 : 190;
   const h = 52;
   const right = cx + 12 + w < width;
   const left = right ? cx + 12 : Math.max(0, cx - w - 12);
@@ -274,7 +272,7 @@ function Mark({ cx, cy, mark, width, guardian }) {
       <circle cx={cx} cy={cy} r="7" fill="var(--color-page)" stroke="var(--color-data)" strokeWidth="3" />
       <rect x={left} y={top} width={w} height={h} rx="10" fill="var(--color-data)" />
       <text x={left + 12} y={top + 20} fontSize="13" fill="#fff">
-        {clockText(mark.at)} · {levelText(mark.value, guardian)}
+        {guardian ? clockText(mark.at) : spokenClock(clockText(mark.at))} · {levelText(mark.value, guardian)}
       </text>
       <text x={left + 12} y={top + 41} fontSize="17" fontWeight="700" fill="#fff">
         {mark.value} mg/dL

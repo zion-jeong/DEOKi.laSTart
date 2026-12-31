@@ -4,8 +4,6 @@
  * 날짜는 "2026-12-16" 같은 글자(날짜 키)로 주고받아요. 단위 mg/dL.
  */
 import { DAY_MS, KST_OFFSET_MS, toKst } from "./reportPeriod.js";
-import { timeInRange } from "./timeInRange.js";
-import { averageBySlot, countHighs, countLows, LIMITS } from "./timeSlots.js";
 
 const KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const pad = (n) => String(n).padStart(2, "0");
@@ -67,21 +65,6 @@ export const clockText = (measuredAt) => {
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 };
 
-/** 측정 시각 → "14시" (한국 시각) */
-export const hourText = (measuredAt) => `${Math.floor(minuteOfDay(measuredAt) / 60)}시`;
-
-/** 혈당 값 → 상태 문구 세 가지 중 하나 */
-export const STATES = {
-  target: "목표 범위 안",
-  high: "높음",
-  low: "낮음",
-};
-export function stateOf(value) {
-  if (value < LIMITS.low.limit) return "low";
-  if (value > LIMITS.high.limit) return "high";
-  return "target";
-}
-
 /**
  * 그래프에 찍을 점 (숫자가 있는 기록만, 오래된 것부터)
  * @returns {{ minute: number, value: number, at: string }[]}
@@ -91,47 +74,4 @@ export function dailyPoints(readings) {
     .filter((r) => r.value_mg_dl !== null && r.value_mg_dl !== undefined)
     .map((r) => ({ minute: minuteOfDay(r.measured_at), value: r.value_mg_dl, at: r.measured_at }))
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-}
-
-/** 가장 높은(또는 낮은) 기록. 같은 값이면 먼저 잰 것 */
-function extreme(points, pick) {
-  let best = null;
-  for (const p of points) if (!best || pick(p.value, best.value)) best = p;
-  return best && { value: best.value, at: best.at };
-}
-
-/**
- * 일일 리포트 숫자들.
- * 숫자가 있는 기록이 0건이면 null (화면은 빈 화면).
- * @returns {{
- *   average: number,
- *   highest: { value: number, at: string },
- *   lowest: { value: number, at: string },
- *   targetPercent: number, targetMinutes: number,
- *   lows: number, highs: number,
- *   summary: string,
- * } | null}
- */
-export function dailySummary(readings) {
-  const points = dailyPoints(readings);
-  if (points.length === 0) return null;
-
-  const tir = timeInRange(readings);
-  const result = {
-    average: averageBySlot(readings).average,
-    highest: extreme(points, (a, b) => a > b),
-    lowest: extreme(points, (a, b) => a < b),
-    targetPercent: tir.percents.target,
-    targetMinutes: tir.targetMinutesPerDay,
-    lows: countLows(readings)?.total ?? 0,
-    highs: countHighs(readings)?.total ?? 0,
-  };
-  return { ...result, summary: summaryText(result) };
-}
-
-/** 한 줄 요약 (안내 문구만) */
-export function summaryText({ targetPercent, highest }) {
-  let text = `하루의 ${targetPercent}%를 목표 범위에서 보냈어요.`;
-  if (highest.value > LIMITS.high.limit) text += ` ${hourText(highest.at)}쯤 혈당이 조금 높았어요.`;
-  return text;
 }

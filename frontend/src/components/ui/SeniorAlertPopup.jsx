@@ -71,7 +71,7 @@ function FallPopup({ onFine, onSos }) {
   return (
     <Frame title={"넘어짐을\n감지했어요"}>
       <p className="text-title2 font-medium whitespace-pre-line text-sos">
-        {progress > 0 ? `손을 떼지 마세요 · ${left}초 더` : "도움이 필요하면 SOS를\n3초 동안 꾹 누르세요"}
+        {progress > 0 ? `손을 떼지 마세요 · ${left}초 더` : "도움이 필요하면 응급 119를\n3초 동안 꾹 누르세요"}
       </p>
       {error && <Notice>{error}</Notice>}
       <div className="flex w-full items-center gap-sm">
@@ -88,7 +88,7 @@ function FallPopup({ onFine, onSos }) {
           }}
         >
           <Button variant="danger" className="touch-none select-none" {...handlers}>
-            SOS
+            응급 119
           </Button>
         </span>
       </div>

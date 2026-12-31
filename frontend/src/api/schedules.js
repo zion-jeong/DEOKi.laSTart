@@ -15,6 +15,7 @@ export const KINDS = [
   { value: "hospital", label: "내원", short: "내원", dot: "bg-kind-hospital", tag: "bg-kind-hospital-soft text-kind-hospital-text" },
   { value: "exercise", label: "운동", short: "운동", dot: "bg-kind-exercise", tag: "bg-kind-exercise-soft text-kind-exercise-text" },
   { value: "walk", label: "산책", short: "산책", dot: "bg-kind-walk", tag: "bg-kind-walk-soft text-kind-walk-text" },
+  { value: "other", label: "기타", short: "기타", dot: "bg-muted", tag: "bg-fill text-muted" },
 ];
 export const kindOf = (value) => KINDS.find((k) => k.value === value) ?? KINDS[0];
 

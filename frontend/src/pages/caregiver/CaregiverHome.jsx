@@ -20,7 +20,7 @@ import { dailyPoints, dayRange, minuteOfDay, readingsOfDay, todayKey } from "../
 import { trendOf } from "../senior/glucoseText.js";
 import { call119 } from "./call119.js";
 import { alertOf, byUrgency, careLine, careStatus, emergencyName } from "./care.js";
-import { STATUS_TEXT } from "./level.js";
+import { careLevelOf, STATUS_TEXT } from "./level.js";
 
 const RELOAD_MS = 60 * 1000;
 
@@ -56,7 +56,7 @@ export default function CaregiverHome() {
   const goTo = (i) => cards.current?.children[i]?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
 
   return (
-    <Page title={<span className="sr-only">홈</span>} tab="guardian" className="px-0!">
+    <Page title={<span className="sr-only">홈</span>} tab="guardian" chatbot={false} className="px-0!">
       {urgent && (
         <EmergencyBanner alert={urgent} seniors={care.seniors} onCall={setCalling} onConfirmed={reloadAlerts} />
       )}
@@ -69,7 +69,7 @@ export default function CaregiverHome() {
               <Stories seniors={seniors} alerts={alerts} onPick={goTo} />
               <div className="flex items-baseline justify-between px-lg">
                 <h2 className="text-title2 font-bold text-ink">오늘 한눈에</h2>
-                <p className="text-[0.75rem] text-muted">
+                <p className="text-mini text-muted">
                   {seniors.length > 1 ? `${shown + 1} / ${seniors.length}명 · 좌우로 보기` : "돌보는 분 1명"}
                 </p>
               </div>
@@ -122,8 +122,8 @@ function Stories({ seniors, alerts, onPick }) {
           <button key={s.link_id} type="button" onClick={() => onPick(i)} className={item} aria-label={`${s.name}님 ${level.text}, 카드 보기`}>
             <Face name={s.name} status={status} size={68} />
             <span className={`mt-xs max-w-full truncate text-sub text-ink ${status === "danger" ? "font-bold" : "font-medium"}`}>{s.name}</span>
-            <span className={`text-[0.75rem] leading-[1rem] font-bold ${last ? STATUS_TEXT[level.status] : "font-medium text-muted"}`}>
-              {last ? level.text : level.status === "none" ? "기록 없음" : s.relation}
+            <span className={`text-mini leading-[1rem] font-bold ${last ? STATUS_TEXT[level.status] : "font-medium text-muted"}`}>
+              {last ? level.text : level.status === "none" ? "기록 없음" : (s.relation ?? "")}
             </span>
           </button>
         );
@@ -153,7 +153,7 @@ function EmergencyBanner({ alert, seniors, onCall, onConfirmed }) {
     );
 
   return (
-    <section role="alert" className="-mt-lg flex flex-col gap-md bg-glucose-very-high px-lg py-lg text-white">
+    <section role="alert" className="-mt-lg flex flex-col gap-md bg-sos px-lg py-lg text-white">
       <Link to={`/g/emergency/${alert.alert_id}`} className="flex items-center gap-md">
         <Siren size={28} className="shrink-0" aria-hidden />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -202,8 +202,10 @@ const TREND = { up: [ArrowUp, "오르는 중"], down: [ArrowDown, "내려가는 
 
 function SeniorCard({ senior, alert, now, onCall }) {
   const { pick } = useCare();
+  const navigate = useNavigate();
   const { status, last } = careStatus(senior, alert);
-  const source = last ? sourceText(senior.readings, last, now) : "";
+  const manual = Boolean(last) && senior.readings.every((r) => r.reading_source === "manual");
+  const source = last && [sourceText(senior.readings, last, now), manual && senior.sensor_connected === false && "측정기 연결 안 됨"].filter(Boolean).join(" · ");
   const glucose = careStatus(senior).status;
   const [Trend, trendLabel] = TREND[trendOf(senior.readings ?? [])] ?? [];
 
@@ -243,9 +245,9 @@ function SeniorCard({ senior, alert, now, onCall }) {
             <span className={`text-title2 font-bold ${STATUS_TEXT[glucose]}`}>{last.value}</span>
             <span className="text-caption text-muted">mg/dL</span>
             {Trend && <Trend size={18} strokeWidth={2.5} className={STATUS_TEXT[glucose]} aria-label={trendLabel} />}
-            <span className="pl-xs text-[0.75rem] text-muted">{source}</span>
+            <span className="pl-xs text-mini text-muted">{source}</span>
           </p>
-          <MiniChart readings={senior.readings} status={glucose} now={now} />
+          <MiniChart readings={senior.readings} status={glucose} now={now} manual={manual} />
           <Link
             to="/g/report/daily"
             onClick={() => pick(senior.link_id)}
@@ -255,21 +257,36 @@ function SeniorCard({ senior, alert, now, onCall }) {
           </Link>
         </>
       )}
-      <p className="mt-auto flex items-center gap-md px-xs text-body font-medium text-ink">
+      <div className="mt-auto flex items-center gap-md px-xs text-body font-medium text-ink">
         <DeokiFace size={26} />
-        <span className="min-w-0 whitespace-pre-line">{careLine(senior, alert)}</span>
-      </p>
+        <span className="min-w-0 flex-1 whitespace-pre-line">{careLine(senior, alert)}</span>
+        <button
+          type="button"
+          aria-label={`${senior.name}님에 대해 덕이와 채팅하기`}
+          onClick={() => {
+            pick(senior.link_id);
+            navigate("/g/talk");
+          }}
+          className="flex size-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand-soft text-brand active:bg-brand-pressed"
+        >
+          <MessageSquare size={20} aria-hidden />
+        </button>
+      </div>
     </section>
   );
 }
 
 const LINE = { ok: "var(--color-ok)", warn: "var(--color-glucose-high)", danger: "var(--color-glucose-very-high)" };
+const dotColor = (value) => {
+  const { status } = careLevelOf(value);
+  return status === "ok" ? "var(--color-brand-dark)" : LINE[status];
+};
 const HOUR = 60 * 60 * 1000;
 const [TOP, BOTTOM] = [300, 40];
 const yOf = (value) => ((TOP - Math.min(TOP, Math.max(BOTTOM, value))) / (TOP - BOTTOM)) * 100;
 
-/** 오늘 아침부터 지금까지 작은 선 그래프 */
-function MiniChart({ readings, status, now }) {
+/** 오늘 아침부터 지금까지 작은 그래프. 측정기 기록은 선, 직접 입력은 점 */
+function MiniChart({ readings, status, now, manual }) {
   const { points, from, to } = useMemo(() => {
     const today = dailyPoints(readingsOfDay(readings, todayKey()));
     const midnight = dayRange(todayKey()).start.getTime();
@@ -286,26 +303,46 @@ function MiniChart({ readings, status, now }) {
           className="absolute inset-x-0 rounded-sm bg-ok-subtle"
           style={{ top: `${yOf(TARGET[1])}%`, height: `${yOf(TARGET[0]) - yOf(TARGET[1])}%` }}
         />
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-          <polyline
-            points={xy.map((p) => p.join(",")).join(" ")}
-            fill="none"
-            stroke={LINE[status]}
-            strokeWidth="2"
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        {end && (
-          <span
-            className="absolute size-[6px] -translate-1/2 rounded-full"
-            style={{ left: `${end[0]}%`, top: `${end[1]}%`, background: LINE[status] }}
-          />
+        {manual ? (
+          points.map((p, i) => (
+            <span
+              key={p.at}
+              className="absolute size-[8px] -translate-1/2 rounded-full"
+              style={{ left: `${xy[i][0]}%`, top: `${xy[i][1]}%`, background: dotColor(p.value) }}
+            />
+          ))
+        ) : (
+          <>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+              <polyline
+                points={xy.map((p) => p.join(",")).join(" ")}
+                fill="none"
+                stroke={LINE[status]}
+                strokeWidth="2"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            {end && (
+              <span
+                className="absolute size-[6px] -translate-1/2 rounded-full"
+                style={{ left: `${end[0]}%`, top: `${end[1]}%`, background: LINE[status] }}
+              />
+            )}
+          </>
         )}
       </div>
       <figcaption className="mt-xs flex justify-between text-[12px] text-muted">
-        <span>{minuteOfDay(from) === 0 ? "밤 12시" : "오전 6시"}</span>
-        <span>연한 초록 = 목표 범위</span>
+        <span>{minuteOfDay(from) === 0 ? "00:00" : "06:00"}</span>
+        <span className="flex items-center gap-xs">
+          {manual ? (
+            "점 = 직접 입력한 기록"
+          ) : (
+            <>
+              <span className="size-[11px] border border-tone-ok bg-ok-subtle" aria-hidden /> = 목표 범위
+            </>
+          )}
+        </span>
         <span>지금</span>
       </figcaption>
     </figure>
@@ -343,7 +380,7 @@ function Upcoming({ senior }) {
         {days.length === 0 && <span className="my-auto text-caption text-muted">다가오는 일정이 없어요</span>}
         {days.map((key) => (
           <span key={key} className="flex flex-col gap-xs">
-            <span className="text-[0.75rem] font-bold text-muted">
+            <span className="text-mini font-bold text-muted">
               {weekday(key)} · {Number(key.slice(5, 7))}월 {Number(key.slice(8))}일
             </span>
             {next

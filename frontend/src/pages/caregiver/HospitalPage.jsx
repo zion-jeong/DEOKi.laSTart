@@ -88,7 +88,7 @@ export default function HospitalPage() {
               PDF 저장 · 공유
             </Button>
           </ButtonPair>
-          <p className="text-[0.75rem] text-muted">앱에 모인 기록으로 만든 진료 참고용 자료예요.</p>
+          <p className="text-mini text-muted">앱에 모인 기록으로 만든 진료 참고용 자료예요.</p>
         </>
       )}
       {/* 인쇄할 때는 이 종이만 나와요 (index.css의 @media print) */}
@@ -109,15 +109,15 @@ function Summary({ report }) {
       <dl className="grid grid-cols-2 gap-[10px]">
         {tiles.map(([name, value, sub, status]) => (
           <div key={name} className="flex flex-col rounded-2xl border border-card-line bg-page p-[14px]">
-            <dt className="flex flex-wrap items-center justify-between gap-xs text-[0.75rem] text-muted">
+            <dt className="flex flex-wrap items-center justify-between gap-xs text-mini text-muted">
               {name} <StatusChip status={status} />
             </dt>
             <dd className="text-large font-bold text-ink">{value}</dd>
-            <dd className="text-[0.75rem] text-muted">{sub}</dd>
+            <dd className="text-mini text-muted">{sub}</dd>
           </div>
         ))}
       </dl>
-      <Card title="PDF 미리보기" right={<span className="text-[0.75rem] text-muted">A4 세로</span>}>
+      <Card title="PDF 미리보기" right={<span className="text-mini text-muted">A4 세로</span>}>
         <div className="flex justify-center gap-md" aria-hidden>
           <Paper title="요약">
             <span className="h-[8px] rounded-[2px] bg-tone-danger" />

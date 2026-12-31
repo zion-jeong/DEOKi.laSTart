@@ -43,9 +43,12 @@ export const reissueLinkCode = () => request("/api/links/code/", { method: "POST
  */
 export const fetchLinks = () => request("/api/links/");
 
-/** 보호자가 코드 · 관계로 연결 → { link } (시간 안의 코드면 approved: true로 바로 연결. 지금 서버는 승인을 기다려요) */
-export const requestLink = (code, relation) =>
-  request("/api/links/", { method: "POST", body: { code, relation } });
+/** 보호자가 코드로 연결 → { link } (시간 안의 코드면 approved: true로 바로 연결. 지금 서버는 승인을 기다려요) */
+export const requestLink = (code) => request("/api/links/", { method: "POST", body: { code } });
+
+/** [서버 준비 필요] 연결한 뒤 관계(딸 · 아들 …) 저장 → { link } */
+export const saveRelation = (linkId, relation) =>
+  request(`/api/links/${linkId}/`, { method: "PATCH", body: { relation } });
 
 /** 사용자가 요청을 승인 → { link } (처음 승인한 보호자가 주보호자) */
 export const approveLink = (linkId) => request(`/api/links/${linkId}/approve/`, { method: "POST" });

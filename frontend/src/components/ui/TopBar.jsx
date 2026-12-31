@@ -1,17 +1,16 @@
 import { Bell, ChevronLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { isGuardian, isSenior, useAuth } from "../../hooks/useAuth.js";
+import { isSenior, useAuth } from "../../hooks/useAuth.js";
 
 /*
  * Figma: TopBar (3:44)
  * 왼쪽: 뒤로가기 · 사람 바꾸기(left) / 가운데: 제목 / 오른쪽: 알림 벨
- * 보호자는 뒤로가기가 있는 화면에 벨이 없어요. 바탕(bg-bar)은 사용자만 흰색이에요.
+ * 뒤로가기가 있는 화면에는 벨이 없어요.
  */
 export default function TopBar({ title, back = false, onBack, left, bell = false }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const showBell = bell && !(back && isGuardian(user));
+  const showBell = bell && !back;
   const slot = "flex size-[40px] shrink-0 items-center justify-center";
   return (
     <header className="sticky top-0 z-20 flex h-[56px] shrink-0 items-center gap-xs border-b border-line-strong bg-bar px-md">

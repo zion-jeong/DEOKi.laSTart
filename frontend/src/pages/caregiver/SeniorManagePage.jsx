@@ -77,7 +77,7 @@ export default function SeniorManagePage() {
       {picked && step === "menu" && (
         <BottomSheet onClose={close} label={`${picked.name}님`}>
           <h2 className="text-center text-title1 font-bold text-ink">
-            {picked.name}님 ({picked.relation})
+            {picked.name}님{picked.relation && ` (${picked.relation})`}
           </h2>
           <p className="mt-xs mb-md text-center text-caption text-muted">주보호자는 일정 · 설정 바꾸기, 일반은 읽기만</p>
           {picked.level === "primary" && <SheetAction title="주보호자 넘기기" onClick={() => setStep("hand")} />}

@@ -12,7 +12,7 @@ export default function BottomSheet({ open = true, onClose, children, label }) {
       aria-label={label}
     >
       <div className="absolute inset-0 bg-dim" onClick={onClose} />
-      <div className="relative max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-page px-xl pt-md pb-safe">
+      <div className="relative max-h-[90dvh] overflow-y-auto rounded-t-[20px] bg-page px-xl pt-md pb-safe">
         <div className="mx-auto mb-lg h-[4px] w-[40px] rounded-full bg-line-strong" />
         {children}
       </div>

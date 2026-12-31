@@ -103,7 +103,7 @@ function Detail({ alert, alerts, reload }) {
       <main className="flex flex-1 flex-col gap-lg p-lg">
         <dl className="flex flex-col gap-md rounded-2xl border border-card-line p-xl">
           <Fact label="돌보는 분">
-            <b className="text-title2">{person ? `${person.name} (${person.relation})` : alert.message}</b>
+            <b className="text-title2">{person ? `${person.name}${person.relation ? ` (${person.relation})` : ""}` : alert.message}</b>
           </Fact>
           {alert.place && <Fact label="위치">{alert.place}</Fact>}
           <Fact label="상태">

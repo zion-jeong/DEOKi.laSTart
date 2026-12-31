@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { cancelSos, fetchSosProgress, sendSos } from "../../api/alerts.js";
-import { formatTime } from "../../components/charts/format.js";
+import { spokenTime } from "../../components/charts/format.js";
 import Button from "../../components/ui/Button.jsx";
 import Notice from "../../components/ui/Notice.jsx";
 import { useHold } from "../../hooks/useHold.js";
@@ -12,7 +12,7 @@ const PROGRESS_MS = 5000;
 /*
  * 응급 신고 (Figma: USR_쉬운 응급 신고 647:1242 · 1246 / 쉬운 SOS 진행 647:1250)
  * 3초 누르면 서버로 보내고, 연결된 보호자 모두에게 알림이 저장돼요.
- * "119에 신고문자가 접수되었습니다"는 서버가 접수했다고 알려 줄 때만 보여요.
+ * "119에 신고 문자가 접수됐어요"는 서버가 접수했다고 알려 줄 때만 보여요.
  */
 export default function SosPage() {
   const [params] = useSearchParams();
@@ -104,17 +104,16 @@ function HoldScreen({ onSend, onBack }) {
       </p>
       <button
         type="button"
-        aria-label="응급 신고, 3초 동안 누르세요"
+        aria-label="응급 119, 3초 동안 누르세요"
         className="flex size-[300px] cursor-pointer touch-none items-center justify-center rounded-full select-none"
         style={{
           background: `conic-gradient(var(--color-sos-ring) ${progress * 360}deg, var(--color-sos-soft) ${progress * 360}deg)`,
         }}
         {...handlers}
       >
-        <span className="flex size-[250px] items-center justify-center rounded-full bg-sos text-[48px] leading-[56px] font-bold text-white">
-          응급
-          <br />
-          신고
+        <span className="flex size-[250px] items-center justify-center flex-col rounded-full bg-sos font-bold text-white">
+          <span className="text-[36px] leading-[44px]">응급</span>
+          <span className="text-[72px] leading-[76px]">119</span>
         </span>
       </button>
       <BackButton onClick={onBack} />
@@ -183,7 +182,7 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
       <header className="flex min-h-[222px] flex-col items-center justify-center gap-sm bg-sos px-lg py-2xl text-center text-white">
         <h1 className="text-display font-bold">응급 신고</h1>
         <p className="text-title1 font-bold" aria-live="polite">
-          {progress?.reported_119 ? "119에 신고문자가 접수되었습니다" : told}
+          {progress?.reported_119 ? "119에 신고 문자가 접수됐어요" : told}
         </p>
       </header>
       <div className="flex flex-1 flex-col gap-xl px-2xl py-xl">
@@ -195,7 +194,7 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
               <p key={g.name} className="text-large text-ink">
                 <span className="block font-bold">{g.name}</span>
                 {g.confirmed_at ? (
-                  <span className="block text-title1 font-bold text-ok-text">확인했어요 {formatTime(g.confirmed_at)}</span>
+                  <span className="block text-title1 font-bold text-ok-text">확인했어요 {spokenTime(g.confirmed_at)}</span>
                 ) : (
                   <span className="block text-title1 text-muted">확인 기다리는 중</span>
                 )}
@@ -207,9 +206,9 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
           type="button"
           disabled={busy}
           onClick={onCancel}
-          className="mx-auto mt-auto flex h-[140px] w-[220px] cursor-pointer items-center justify-center rounded-3xl bg-sos-soft text-display font-bold text-sos disabled:opacity-40"
+          className="mx-auto mt-auto flex min-h-[140px] w-[220px] cursor-pointer items-center justify-center rounded-3xl bg-sos-soft text-display font-bold text-sos disabled:opacity-40"
         >
-          취소
+          신고 취소
         </button>
       </div>
     </main>

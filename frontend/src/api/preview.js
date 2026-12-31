@@ -3,6 +3,7 @@
  * 서버 없이 휴대폰에서 화면 흐름과 디자인을 확인할 때 써요. 보통 빌드(npm run build)에는 들어가지 않아요.
  * 값은 모두 지어낸 것이고, 화면을 새로 열면 처음으로 돌아가요.
  */
+import { ageOf } from "../pages/age.js";
 import { clockText, dateKeyOf, shiftDay, todayKey } from "../pages/senior/dailyReport.js";
 import { ApiError } from "./client.js";
 
@@ -14,9 +15,9 @@ const OPENED = Date.now();
 const iso = (t) => new Date(t).toISOString();
 
 const PEOPLE = {
-  1: { link_id: 1, name: "김영희", relation: "할머니", level: "primary", phone: "010-1111-2222", age: 84, now: 128, base: 98 },
-  2: { link_id: 2, name: "박순자", relation: "어머니", level: "general", phone: "010-3333-4444", age: 79, now: 52, base: 92 },
-  3: { link_id: 3, name: "이말순", relation: "이모", level: "primary", phone: "010-5555-6666", age: 71, now: 245, base: 125 },
+  1: { link_id: 1, name: "김영희", relation: "할머니", level: "primary", phone: "010-1111-2222", birth_date: "1942-04-02", now: 128, base: 98 },
+  2: { link_id: 2, name: "박순자", relation: "어머니", level: "general", phone: "010-3333-4444", birth_date: "1948-03-15", now: 52, base: 92 },
+  3: { link_id: 3, name: "이말순", relation: "이모", level: "primary", phone: "010-5555-6666", birth_date: "1955-09-21", now: 245, base: 125 },
 };
 
 /**
@@ -68,7 +69,7 @@ export function resetPreview(change) {
         .map((s) => `${s.schedule_id}:${todayKey()}`),
     ),
     alerts: baseAlerts(),
-    alertSettings: { mute: false, volume: 1, night_off: false },
+    alertSettings: { all_off: false, night_off: false },
     careAlerts: { mine: { glucose: true, hospital: true, missed: true }, senior: { schedule: true, measure: false } },
     robot: scene.sensor ? { connected: true, battery: 82, volume: 60 } : null,
     sensor: scene.sensor ? sensorSample(scene.waiting) : null,
@@ -76,7 +77,7 @@ export function resetPreview(change) {
       gender: "female",
       height_cm: 158,
       weight_kg: 56,
-      age: 79,
+      birth_date: "1948-03-15",
       diabetes_type: "type2",
       very_high: 250,
       target_high: 180,
@@ -85,6 +86,7 @@ export function resetPreview(change) {
     },
     profile: { phone: scene.role === "guardian" ? "010-9876-1234" : "010-1111-2222", email: "" },
     sos: null,
+    chat: [],
   };
 }
 
@@ -183,6 +185,21 @@ function valueAt(person, t) {
   return Math.round(Math.min(330, Math.max(45, value)));
 }
 
+const JOURNAL = [
+  [0.4, "patrol", "거실을 둘러봤어요. 이상 없어요"],
+  [2, "medicine", "점심 약 드실 시간이라고 알려 드렸어요"],
+  [3, "missed", "아침 약을 놓치신 것 같아 다시 알려 드렸어요"],
+  [5, "glucose", "혈당 재실 시간이라고 알려 드렸어요"],
+  [25, "summary", "하루 동안 있었던 일을 정리했어요"],
+  [27, "walk", "산책 가실 시간이라고 알려 드렸어요"],
+  [30, "medicine", "저녁 약 드실 시간이라고 알려 드렸어요"],
+];
+/** 두 쪽으로 나눠서 줘요 (더 보기 확인용) */
+function journal(before) {
+  const rows = JOURNAL.map(([hours, kind, text], i) => ({ log_id: i + 1, kind, text, at: iso(OPENED - hours * HOUR) }));
+  return before ? { items: rows.slice(4), next_cursor: null } : { items: rows.slice(0, 4), next_cursor: "4" };
+}
+
 function readings(person, query) {
   const end = Math.min(query.get("end") ? Date.parse(query.get("end")) : OPENED + 1, OPENED + 1);
   const start = query.get("start") ? Date.parse(query.get("start")) : end - 2 * DAY;
@@ -266,6 +283,7 @@ const ROUTES = [
       memory.name = body.name;
       memory.profile = { phone: body.phone, email: body.email };
       memory.health = null;
+      memory.birth = body.birth_date;
       return me();
     },
   ],
@@ -294,10 +312,19 @@ const ROUTES = [
   [
     "POST",
     "/api/links/",
-    ({ body }) => {
-      const link = { link_id: 90 + memory.seniors.length, name: "김영희", relation: body.relation, level: "primary", approved: true };
+    () => {
+      const link = { link_id: 90 + memory.seniors.length, name: "김영희", relation: "", level: "primary", approved: true };
       PEOPLE[link.link_id] = { ...PEOPLE[1], ...link, phone: "010-7777-8888", now: 118 };
       memory.seniors.push(link);
+      return { link };
+    },
+  ],
+  [
+    "PATCH",
+    "/api/links/(\\d+)/",
+    ({ args: [id], body }) => {
+      const link = memory.seniors.find((s) => s.link_id === id);
+      Object.assign(link, body);
       return { link };
     },
   ],
@@ -339,6 +366,7 @@ const ROUTES = [
         .filter((s) => s.approved)
         .map((s) => ({
           ...PEOPLE[s.link_id],
+          age: ageOf(PEOPLE[s.link_id].birth_date),
           ...s,
           readings: readings(PEOPLE[s.link_id], new URLSearchParams()).readings.filter((r) => dateKeyOf(r.measured_at) === todayKey()),
           schedules: schedules(todayKey(), shiftDay(todayKey(), 6)).schedules,
@@ -406,8 +434,23 @@ const ROUTES = [
   ["GET", "/api(?:/care/(\\d+))?/robot/", () => memory.robot],
   ["PATCH", "/api(?:/care/(\\d+))?/robot/", ({ body }) => Object.assign(memory.robot, body)],
   ["POST", "/api/robot/(?:reconnect/)?", () => (memory.robot = { connected: true, battery: 82, volume: 60 })],
-  ["GET", "/api(?:/care/(\\d+))?/health/", ({ args: [id] }) => (id ? { ...memory.health, age: PEOPLE[id].age } : memory.health)],
-  ["PUT", "/api(?:/care/(\\d+))?/health/", ({ body }) => (memory.health = body)],
+  ["GET", "/api/health-info/", () => memory.health],
+  ["PUT", "/api/health-info/", ({ body }) => (memory.health = { birth_date: memory.birth, ...memory.health, ...body })],
+  ["GET", "/api/care/(\\d+)/health/", ({ args: [id] }) => ({ ...memory.health, birth_date: PEOPLE[id].birth_date })],
+  ["PUT", "/api/care/(\\d+)/health/", ({ body }) => (memory.health = { ...memory.health, ...body })],
+  ["GET", "/api/care/(\\d+)/journal/", ({ query }) => journal(query.get("before"))],
+  ["GET", "/api/chat/", () => ({ messages: memory.chat, next_cursor: null })],
+  // 확인용 앱에는 답하는 서버가 없어서, 예시라고 밝힌 답만 보여줘요
+  [
+    "POST",
+    "/api/chat/",
+    ({ body }) => {
+      const text = "확인용 앱의 예시 답이에요.\n실제 답은 서버가 준비되면 나와요.";
+      const reply = { message_id: Date.now(), role: "deoki", text, at: iso(Date.now()) };
+      memory.chat.push({ message_id: reply.message_id - 1, role: "me", text: body.message, at: reply.at }, reply);
+      return { reply };
+    },
+  ],
 
   ["GET", "/api(?:/care/(\\d+))?/schedules/", ({ query }) => schedules(query.get("from"), query.get("to"))],
   [

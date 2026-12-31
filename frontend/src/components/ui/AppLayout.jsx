@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth.js";
 import { CareProvider } from "../../hooks/useCare.js";
+import { SensorProvider } from "../../hooks/useSensor.js";
 import { useAlertWatch } from "../../hooks/useAlertWatch.js";
 import SeniorAlertPopup from "./SeniorAlertPopup.jsx";
 import { GuardianTabBar, SeniorTabBar } from "./TabBar.jsx";
@@ -30,16 +31,18 @@ export default function AppLayout({ role }) {
   if (!senior) {
     return (
       <CareProvider>
-        <Outlet context={watch} />
+        <SensorProvider>
+          <Outlet context={watch} />
+        </SensorProvider>
         {tabs && <GuardianTabBar />}
       </CareProvider>
     );
   }
   return (
-    <>
+    <SensorProvider>
       <Outlet context={watch} />
       {tabs && <SeniorTabBar />}
       {pathname !== "/sos" && <SeniorAlertPopup {...watch} />}
-    </>
+    </SensorProvider>
   );
 }

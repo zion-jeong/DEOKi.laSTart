@@ -6,8 +6,6 @@ import { toKst } from "./reportPeriod.js";
 
 export const SLOT_HOURS = 3;
 export const SLOT_COUNT = 24 / SLOT_HOURS; // 8칸
-/** 아래 눈금 0, 3, 6 … 24 */
-export const SLOT_TICKS = Array.from({ length: SLOT_COUNT + 1 }, (_, i) => i * SLOT_HOURS);
 /** 칸 이름 "0시~3시" (화면 읽기 프로그램용) */
 export const slotLabel = (i) => `${i * SLOT_HOURS}시~${(i + 1) * SLOT_HOURS}시`;
 

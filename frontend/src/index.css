@@ -41,14 +41,20 @@
   --color-ok-text: #16a34a;
   --color-ok-subtle: #f0fdf4;
   --color-ok-soft: #dcfce7;
+  --color-ok-solid: #16a34a; /* 흰 글씨를 올리는 정상 카드. 야간 모드에서도 그대로 */
+  --color-now: #86efac; /* 지금 할 일 테두리 */
+  --color-missed: #fdba74; /* 놓친 일 테두리 */
   --color-warn: #f97316;
   --color-warn-subtle: #fff7ed;
   --color-warn-text: #c2410c;
   --color-warn-solid: #c2570c; /* 흰 글씨를 올리는 주의 카드 */
   --color-avatar: #edf1f5; /* 사진 없는 사람 자리 */
   --color-on-brand: #111827; /* 진한 노랑(brand) 위에 올리는 글씨 */
-  /* 보호자 화면 A′ (Figma 02 페이지) */
-  --color-bar: #f5eee8; /* 상단바 · 하단 탭 · 기간 고르기 바탕. 사용자 화면은 흰색 (아래 data-app) */
+  /* A′ 화면 (Figma 01 · 02 페이지) */
+  --color-bar: #f5eee8; /* 상단바 · 하단 탭 · 기간 고르기 바탕 */
+  --color-sensor-off: #c4c0ba; /* 연결 안 된 측정기: 아이콘 · 바탕 · 테두리 */
+  --color-off: #f5f4f2;
+  --color-off-line: #d6d2cc;
   --color-cream: #fbf1df; /* 얼굴 동그라미 · 덕이 한마디 바탕 */
   --color-card-line: #eae3da; /* 카드 테두리 */
   --color-share: #fff2b2; /* 병원 리포트 만들기 · PDF 저장만 */
@@ -68,10 +74,6 @@
   --color-glucose-very-high: #ef4444;
   --color-glucose-high: #f97316;
   --color-glucose-low: #f59e0b;
-  /* 그래프 바탕 띠: 매우 높음·매우 낮음 / 높음·낮음 / 목표 */
-  --color-band-danger: #ffd4d4;
-  --color-band-warn: #ffe5c2;
-  --color-band-ok: #caf1d5;
   /* 일정 종류 */
   --color-kind-glucose: #22c55e;
   --color-kind-meal: #ca8a04;
@@ -120,6 +122,12 @@
   --text-sub--line-height: 1.375rem;
   --text-caption: 0.8125rem; /* 13/18 */
   --text-caption--line-height: 1.125rem;
+  --text-mini: 0.75rem; /* 상태 이름표 · 단위 12/16 */
+  --text-mini--line-height: 1rem;
+  --text-button: 1.125rem; /* 큰 버튼 18/26. 사용자는 22 */
+  --text-button--line-height: 1.625rem;
+  --text-option: 1.125rem; /* 두 칸 고르기 버튼 18/26. 사용자는 20 */
+  --text-option--line-height: 1.625rem;
   --text-tab: 0.6875rem; /* 11/14 */
   --text-tab--line-height: 0.875rem;
   /* 역할이 정해진 글자. 굵기까지 들어 있어서 font-bold를 붙이지 않아요 (DESIGN.md 3번) */
@@ -135,12 +143,22 @@
   --text-status: 0.9375rem; /* 보호자 상태 문구 15/22 */
   --text-status--line-height: 1.375rem;
   --text-status--font-weight: 700;
-  --text-message: 1.1875rem; /* 사용자 덕이 한마디 19/27 */
+  --text-message: 1.25rem; /* 사용자 덕이 한마디 20/27 */
   --text-message--line-height: 1.6875rem;
   --text-message--font-weight: 500;
 
   --animate-coin: coin 1.5s ease-in-out infinite;
   --animate-dot: dot 1.2s ease-in-out infinite;
+  --animate-glow: glow 1.8s ease-in-out infinite; /* 지금 할 일 카드 */
+  --animate-wave: wave 0.9s ease-in-out infinite; /* 듣는 중 소리 막대 */
+  @keyframes glow {
+    0%, 100% { border-color: var(--color-now); }
+    50% { border-color: var(--color-ok-solid); }
+  }
+  @keyframes wave {
+    0%, 100% { transform: scaleY(0.45); }
+    50% { transform: scaleY(1); }
+  }
   @keyframes coin {
     0% { transform: rotateY(0deg); }
     45%, 55% { transform: rotateY(180deg); }
@@ -154,10 +172,20 @@
 
 /*
  * html의 data-app: "senior"면 사용자 화면, "guardian"이면 보호자 화면 (hooks/useDisplay.js).
- * 역할마다 다른 색만 여기서 바꿔요.
+ * 역할마다 다른 글자 크기와 색만 여기서 바꿔요.
  */
+/* 사용자 화면에서는 16px보다 작은 글씨를 쓰지 않고, 버튼 글씨가 커요 */
 :root[data-app="senior"] {
-  --color-bar: #ffffff;
+  --text-mini: 1rem;
+  --text-mini--line-height: 1.375rem;
+  --text-caption: 1rem;
+  --text-caption--line-height: 1.5rem;
+  --text-sub: 1rem;
+  --text-sub--line-height: 1.5rem;
+  --text-button: 1.375rem;
+  --text-button--line-height: 1.75rem;
+  --text-option: 1.25rem;
+  --text-option--line-height: 1.75rem;
 }
 /* 보호자 달력: 상태 색(초록 · 주황)과 헷갈리지 않는 색 */
 :root[data-app="guardian"] {
@@ -177,7 +205,7 @@
   --color-kind-walk-soft: #ccfbf1;
   --color-kind-walk-text: #0f766e;
 }
-/* 야간 모드 (보호자 설정 > 화면) */
+/* 야간 모드 (설정 > 화면) */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --color-canvas: #0c0a09;
@@ -191,6 +219,9 @@
   --color-line-strong: #57514b;
   --color-card-line: #3f3934;
   --color-bar: #292421;
+  --color-sensor-off: #6f6862;
+  --color-off: #25211e;
+  --color-off-line: #57514b;
   --color-cream: #3a3024;
   --color-avatar: #35302c;
   --color-brand-dark: #f6d9a8;
@@ -209,6 +240,8 @@
   --color-ok-deep: #86efac;
   --color-ok-subtle: #16291d;
   --color-ok-soft: #1b3a27;
+  --color-now: #2f7d50;
+  --color-missed: #a8602c;
   --color-warn-text: #fdba74;
   --color-warn-subtle: #38251a;
   --color-warn-soft: #4a2e18;

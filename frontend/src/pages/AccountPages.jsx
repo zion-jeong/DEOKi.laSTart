@@ -25,6 +25,7 @@ export function AccountPage() {
     <Page title="개인정보 관리" back className="pt-md!">
       <Section>
         <Row to="/my/profile/edit" label="개인정보 수정" />
+        <Row to="/my/health" label="건강 정보 수정" />
         <Row to="/my/profile/password" label="비밀번호 변경" />
         <Row to="/my/profile/withdraw" label="회원 탈퇴" muted />
       </Section>

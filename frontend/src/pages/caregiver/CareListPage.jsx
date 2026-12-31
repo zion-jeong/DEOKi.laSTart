@@ -38,7 +38,7 @@ export default function CareListPage() {
                   <Face name={s.name} status={status} size={52} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-title2 font-bold text-ink">{s.name}님</span>
-                    <span className="text-caption text-muted">{text === s.relation ? text : `${s.relation} · ${text}`}</span>
+                    <span className="text-caption text-muted">{[...new Set([s.relation, text])].filter(Boolean).join(" · ")}</span>
                   </span>
                   <StatusChip status={status} />
                   <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />

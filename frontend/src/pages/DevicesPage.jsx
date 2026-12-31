@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchRobot, saveRobotVolume } from "../api/robot.js";
 import { fetchSensor } from "../api/sensor.js";
-import { formatDateTime } from "../components/charts/format.js";
+import { formatDateTime, formatTime, spokenTime } from "../components/charts/format.js";
 import { DeokiFace } from "../components/ui/Art.jsx";
 import { VolumeSlider } from "../components/ui/controls.jsx";
 import { Connected, Row, Section } from "../components/ui/list.jsx";
@@ -11,7 +11,7 @@ import { Page } from "../components/ui/Screen.jsx";
 import { InfoLine, Loading, LoadState, NotReady } from "../components/ui/States.jsx";
 import { useSubject } from "../hooks/useCare.js";
 import { useLoad } from "../hooks/useLoad.js";
-import { Setting } from "./DisplayPage.jsx";
+import { dateKeyOf, todayKey } from "./senior/dailyReport.js";
 import { formatDateKey, sensorUsage } from "./senior/sensorUsage.js";
 
 /* 기기 연결 관리 (사용자) · 기기 관리 (보호자가 보는 돌보는 분의 기기) */
@@ -87,11 +87,22 @@ export function RobotVolume({ volume, linkId, disabled }) {
   };
 
   return (
-    <Setting title="로봇 소리 크기" right={<InfoLine>응급 상황에는 적용되지 않아요</InfoLine>}>
+    <section className="flex flex-col gap-md border-b border-line px-xs py-xl">
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <h3 className="text-body font-medium text-ink">로봇 소리 크기</h3>
+        <InfoLine>응급 상황에는 적용되지 않아요</InfoLine>
+      </div>
       <VolumeSlider label="로봇 소리 크기" value={value} onChange={change} disabled={disabled} />
       {error && <Notice>{error}</Notice>}
-    </Setting>
+    </section>
   );
+}
+
+/** 오늘이면 시각만, 아니면 날짜도 */
+function receivedText(at, guardian) {
+  const today = dateKeyOf(at) === todayKey();
+  if (guardian) return today ? formatTime(at) : formatDateTime(at);
+  return today ? spokenTime(at) : `${formatDateKey(dateKeyOf(at))} ${spokenTime(at)}`;
 }
 
 function Sensor({ sensor, base, guardian, dim }) {
@@ -111,7 +122,7 @@ function Sensor({ sensor, base, guardian, dim }) {
       <Row label="혈당측정기 연결">
         <Connected on={sensor.connected} />
       </Row>
-      <Row label="마지막 수신">{sensor.last_received_at ? formatDateTime(sensor.last_received_at) : "아직 없음"}</Row>
+      <Row label="마지막 수신">{sensor.last_received_at ? receivedText(sensor.last_received_at, guardian) : "아직 없음"}</Row>
       <Row
         to={`${base}/usage`}
         dim={dim}

@@ -66,12 +66,3 @@ export function timeInRange(readings) {
   const targetMinutesPerDay = Math.round((counts.target / total) * 24 * 60);
   return { total, percents, targetMinutesPerDay };
 }
-
-/** 1008 → "16시간 48분" */
-export function formatMinutes(minutes) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m}분`;
-  if (m === 0) return `${h}시간`;
-  return `${h}시간 ${m}분`;
-}

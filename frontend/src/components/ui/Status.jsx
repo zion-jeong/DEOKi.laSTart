@@ -21,7 +21,7 @@ export function StatusMark({ status, size = 10 }) {
 export function StatusChip({ status, children }) {
   if (!NAME[status]) return null;
   return (
-    <span className={`flex shrink-0 items-center gap-xs rounded-full py-[3px] pr-[10px] pl-sm text-[0.75rem] leading-[1rem] font-bold ${CHIP[status]}`}>
+    <span className={`flex shrink-0 items-center gap-xs rounded-full py-[3px] pr-[10px] pl-sm text-mini font-bold ${CHIP[status]}`}>
       <StatusMark status={status} size={9} />
       {children ?? NAME[status]}
     </span>

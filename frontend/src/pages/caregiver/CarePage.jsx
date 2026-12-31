@@ -7,13 +7,12 @@ import { fetchHealth } from "../../api/profile.js";
 import { DeokiFace } from "../../components/ui/Art.jsx";
 import Button from "../../components/ui/Button.jsx";
 import ConfirmDialog from "../../components/ui/ConfirmDialog.jsx";
-import { Card, Face, Fact, MenuRow } from "../../components/ui/list.jsx";
+import HealthCard from "../../components/ui/HealthCard.jsx";
+import { Card, Face, MenuRow } from "../../components/ui/list.jsx";
 import { Page } from "../../components/ui/Screen.jsx";
-import { LoadState } from "../../components/ui/States.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
 import { useCare, useSubject } from "../../hooks/useCare.js";
 import { useLoad } from "../../hooks/useLoad.js";
-import { DIABETES_TYPES } from "../HealthPage.jsx";
 import { alertOf, careStatus } from "./care.js";
 import { RoleSheet } from "./HandOver.jsx";
 
@@ -38,8 +37,7 @@ export default function CarePage() {
         <span className="flex min-w-0 flex-col">
           <span className="text-title1 font-bold text-ink">{senior.name}님</span>
           <span className="text-sub text-muted">
-            {senior.relation}
-            {senior.age ? ` · 만 ${senior.age}세` : ""}
+            {[senior.relation, senior.age && `만 ${senior.age}세`].filter(Boolean).join(" · ")}
           </span>
         </span>
       </section>
@@ -47,27 +45,14 @@ export default function CarePage() {
         <DeviceChip to={`${base}/devices`} name="덕이 로봇" on={senior.robot_connected} face />
         <DeviceChip to={`${base}/devices`} name="혈당측정기" on={senior.sensor_connected} />
       </div>
-      <Card
-        title="건강 정보"
-        right={
-          canEdit &&
-          !health.error && (
-            <Link to={`${base}/health`} className="-my-md px-xs py-md text-sub font-medium text-muted">
-              수정
-            </Link>
-          )
-        }
-      >
-        <LoadState state={health} notReady={<p className="text-body text-muted">서버가 준비되면 보여 드려요</p>}>
-          {(data) => <Health data={data} />}
-        </LoadState>
-      </Card>
+      <HealthCard state={health} onEdit={canEdit ? () => navigate(`${base}/health`) : undefined} />
       <Button variant="share" size="md" className="font-bold!" onClick={() => navigate(`${base}/hospital`)}>
         <Share2 size={18} aria-hidden /> 병원 제출용 리포트 만들기
       </Button>
       <Card className="divide-y divide-line py-0!">
         <MenuRow to={`${base}/devices`} label="기기 관리" note={note} />
         <MenuRow to={`${base}/calendar`} label="일정 관리" note={note} />
+        <MenuRow to={`${base}/journal`} label="덕이 일지" />
         <MenuRow to={`${base}/alerts`} label="알림 설정" note={note} />
         {canEdit && <MenuRow label="권한 변경" onClick={() => setSheet("role")} />}
       </Card>
@@ -121,23 +106,5 @@ function DeviceChip({ to, name, on, face = false }) {
         </span>
       )}
     </Link>
-  );
-}
-
-function Health({ data }) {
-  if (!data) return <p className="text-body text-muted">아직 적지 않았어요</p>;
-  return (
-    <dl className="flex flex-col gap-sm">
-      <Fact label="나이">
-        만 {data.age}세 · {data.gender === "male" ? "남성" : "여성"}
-      </Fact>
-      <Fact label="키 · 몸무게">
-        {data.height_cm} cm · {data.weight_kg} kg
-      </Fact>
-      <Fact label="진단 유형">{DIABETES_TYPES.find((t) => t.value === data.diabetes_type)?.label}</Fact>
-      <Fact label="목표 범위">
-        {data.target_low} ~ {data.target_high} mg/dL
-      </Fact>
-    </dl>
   );
 }

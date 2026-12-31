@@ -34,3 +34,12 @@ export function DeokiLogo({ spin = false }) {
 export function IntroArt({ index }) {
   return <img src={src(`intro-${index + 1}.webp`)} alt="" className="size-[250px]" />;
 }
+
+/** 말하는 사람 옆얼굴 (Figma: Icon/말하기). 덕이와 대화하기에만 써요 */
+export function SpeakIcon({ size = 24 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5.8 10C5.8 4.8 7.8 1 11 1C13.6 1.2 15.4 3 15.8 6C15.9 6.8 15.7 7.4 15.9 7.9L17.8 11C18 11.4 17.7 11.8 17.2 11.8L16.1 11.9L16.3 13.2C16.8 13.3 17 13.7 16.8 14L15.2 14.8L16.8 15.6C17 16 16.7 16.5 16.1 16.7C16.4 17.4 16.4 18.2 15.8 18.8C15.2 19.4 14.2 19.6 13 19.6L12 19.8V23M19.6 12.6L21.6 11.6M20 14.8H22.8M19.6 17L21.6 18" />
+    </svg>
+  );
+}

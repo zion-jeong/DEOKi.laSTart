@@ -25,11 +25,11 @@ const ROW = "flex min-h-[57px] w-full items-center gap-md border-b border-line p
 export function Row({ label, desc, children, to, onClick, muted = false, dim = false }) {
   const body = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className={`flex flex-col ${children ? "shrink-0" : "min-w-0"} grow`}>
         <span className={`text-body font-medium ${dim ? "text-ink-disabled" : muted ? "text-muted" : "text-ink"}`}>{label}</span>
         {desc && <span className={`text-caption ${dim ? "text-ink-disabled" : "text-muted"}`}>{desc}</span>}
       </span>
-      {children && <span className={`flex shrink-0 items-center text-body font-medium ${dim ? "text-ink-disabled" : "text-muted"}`}>{children}</span>}
+      {children && <span className={`flex min-w-0 items-center justify-end text-right text-body font-medium ${dim ? "text-ink-disabled" : "text-muted"}`}>{children}</span>}
       {(to || onClick) && <ChevronRight size={20} className="shrink-0 text-ink" aria-hidden />}
     </>
   );
@@ -126,7 +126,7 @@ export function DeokiProfile({ size = 56 }) {
   );
 }
 
-/** 테두리 카드 (보호자 화면). title을 주면 카드 위에 제목이 붙어요 */
+/** 테두리 카드. title을 주면 카드 위에 제목이 붙어요 */
 export function Card({ title, right, children, className = "" }) {
   return (
     <section className={`flex flex-col rounded-2xl border border-card-line bg-page p-lg ${className}`}>
@@ -141,21 +141,25 @@ export function Card({ title, right, children, className = "" }) {
   );
 }
 
-/** 카드 안 메뉴 한 줄. note는 화살표 옆 회색 글 (예: 읽기만) */
+/** 카드 안 메뉴 한 줄. note는 화살표 옆 회색 글 (예: 읽기만, 1.0.0). to나 onClick이 없으면 보기만 하는 줄 */
 export function MenuRow({ label, to, onClick, note, muted = false, arrow = true }) {
   const className = "flex min-h-[52px] w-full cursor-pointer items-center gap-xs py-sm text-left active:bg-subtle";
   const body = (
     <>
       <span className={`min-w-0 flex-1 text-body font-medium ${muted ? "text-muted" : "text-ink"}`}>{label}</span>
-      {note && <span className="shrink-0 text-caption text-ink-disabled">{note}</span>}
-      {arrow && <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />}
+      {note && <span className="shrink-0 text-caption text-muted">{note}</span>}
+      {arrow && (to || onClick) && <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />}
     </>
   );
-  return to ? (
-    <Link to={to} className={className}>
-      {body}
-    </Link>
-  ) : (
+  if (to) {
+    return (
+      <Link to={to} className={className}>
+        {body}
+      </Link>
+    );
+  }
+  if (!onClick) return <div className={className.replace("cursor-pointer", "")}>{body}</div>;
+  return (
     <button type="button" onClick={onClick} className={className}>
       {body}
     </button>
