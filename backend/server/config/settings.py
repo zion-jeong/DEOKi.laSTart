@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.alerts",
     "apps.devices",
     "apps.schedules",
+    "apps.commands",
 ]
 
 MIDDLEWARE = [

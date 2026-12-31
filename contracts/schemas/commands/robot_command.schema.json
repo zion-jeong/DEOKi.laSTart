@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deoki.kr/contracts/commands/robot_command.schema.json",
+  "title": "로봇 명령",
+  "description": "앱 요청으로 서버(apps/commands)가 만들고 게이트웨이(command_guard.py)가 검증한 뒤 AI BOX로 보내는 명령. 허용 명령과 값 범위의 단일 기준.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["command_id", "robot_id", "command_type", "params", "requested_at"],
+  "properties": {
+    "command_id": {"type": "integer", "minimum": 1, "description": "서버 명령 이력 번호"},
+    "robot_id": {"type": "integer", "minimum": 1},
+    "command_type": {"enum": ["set_volume", "reconnect"]},
+    "params": {"type": "object"},
+    "requested_at": {"type": "string", "format": "date-time"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"command_type": {"const": "set_volume"}}},
+      "then": {
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["volume"],
+            "properties": {"volume": {"type": "integer", "minimum": 0, "maximum": 100}}
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"command_type": {"const": "reconnect"}}},
+      "then": {"properties": {"params": {"type": "object", "additionalProperties": false, "maxProperties": 0}}}
+    }
+  ]
+}
