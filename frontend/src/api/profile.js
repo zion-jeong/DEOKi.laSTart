@@ -4,7 +4,7 @@ import { request } from "./client.js";
 /* 내 정보 · 건강 정보 · 알림 설정. [서버 준비 필요] (지금 서버에는 내 정보 보기 GET /api/auth/me/ 만 있어요) */
 
 /**
- * 개인정보 → { username, name, phone, email, birth_date, address: { road, detail } | null }
+ * 개인정보 → { username, name, phone, email, birth_date, address: { postcode, road, detail } | null }
  * 보호자 본인은 birth_date와 address가 없어요. linkId가 있으면 돌보는 분의 개인정보예요 (주보호자만).
  * 주소는 119 신고 때 위치로 쓰려고 받아요.
  */

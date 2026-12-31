@@ -86,7 +86,7 @@ export function resetPreview(change) {
     profile:
       scene.role === "guardian"
         ? { phone: "010-9876-1234", email: "" }
-        : { phone: "010-1111-2222", email: "", birth_date: "1948-03-15", address: { road: "서울시 마포구 월드컵로 12", detail: "101동 1001호" } },
+        : { phone: "010-1111-2222", email: "", birth_date: "1948-03-15", address: { postcode: "03992", road: "서울 마포구 월드컵로 12 (서교동)", detail: "101동 1001호" } },
     sos: null,
     chat: [],
   };
@@ -291,7 +291,7 @@ const me = () => {
 };
 
 const profileOf = (id) => {
-  const { name, birth_date, phone, address = { road: "서울시 마포구 월드컵로 12", detail: "101동 1001호" } } = PEOPLE[id];
+  const { name, birth_date, phone, address = { postcode: "03992", road: "서울 마포구 월드컵로 12 (서교동)", detail: "101동 1001호" } } = PEOPLE[id];
   return { name, birth_date, phone, address };
 };
 
@@ -573,7 +573,7 @@ const ROUTES = [
       return {
         reported_119: scene.alert === "sos119",
         // 119에 보낸 주소는 주보호자에게만
-        report: mine?.report ? { ...mine.report, address: primary ? "서울시 마포구 월드컵로 12, 101동 1001호" : null } : null,
+        report: mine?.report ? { ...mine.report, address: primary ? "서울 마포구 월드컵로 12 (서교동), 101동 1001호" : null } : null,
         guardians: [
           { name: "김철수", level: primary ? "primary" : "general", confirmed_at: mine?.confirmed_at ?? null },
           { name: "김민수", level: primary ? "general" : "primary", confirmed_at: seen },

@@ -103,7 +103,7 @@ function ProfileForm({ title, linkId, profile, onSaved }) {
     if (senior) {
       const road = form.address?.road?.trim() ?? "";
       change.birth_date = form.birth_date;
-      change.address = road ? { road, detail: form.address.detail?.trim() ?? "" } : null;
+      change.address = road ? { postcode: form.address.postcode ?? "", road, detail: form.address.detail?.trim() ?? "" } : null;
     }
     try {
       const saved = await saveProfile(change, linkId);

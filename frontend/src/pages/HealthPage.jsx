@@ -401,14 +401,14 @@ function Result({ type, onBack, onDone }) {
 
 /** 3/3 주소. 비워 두고 "나중에 하기"로 넘어갈 수 있고, 개인정보 관리에서 적을 수 있어요 */
 function AddressStep({ onBack, onDone }) {
-  const [address, setAddress] = useState({ road: "", detail: "" });
+  const [address, setAddress] = useState({ postcode: "", road: "", detail: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const save = async () => {
     setBusy(true);
     setError("");
     try {
-      await saveProfile({ address: { road: address.road.trim(), detail: address.detail.trim() } });
+      await saveProfile({ address: { postcode: address.postcode, road: address.road.trim(), detail: address.detail.trim() } });
       onDone();
     } catch (failure) {
       setError(failure.message);

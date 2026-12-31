@@ -65,6 +65,7 @@ VITE_EMERGENCY_TEL=팀원번호
 ## 화면 흐름 (Figma 01_1 사용자 · 02_1 보호자)
 - 처음 실행 → 소개 4장(한 번만) → 홈 화면에 추가 · 알림 허용 안내 → 시작 화면 → 로그인 · 회원가입
 - 사용자 가입: 역할 고르기 → 내 정보(이름 · 생년월일 · 아이디 · 비밀번호 · 휴대폰 · 이메일)와 동의 → 환영 → 보호자 연결 코드 → 1/3 건강 정보 → 2/3 건강 설문 → 3/3 주소 입력("나중에 하기"도 돼요). 앞의 가입 화면에는 진행 막대가 없어요
+- 주소 찾기: 카카오 우편번호 서비스(`src/api/postcode.js`, 키 필요 없음). 못 불러오면 직접 적어요. 확인용 앱은 바깥 스크립트가 막혀서 예시 주소로 보여줘요
 - 보호자 가입: 역할 고르기 → 내 정보 → 환영 → 돌보는 분 연결(코드 6자리) → 3분 안에 입력하면 승인 없이 바로 연결 → 관계 고르기("나중에 하기"도 돼요)
 - 사용자(`/home`, `/report/…`, `/my/…`, `/settings/…`, `/talk`, `/sos`): Figma `01` 페이지 A′ 디자인이에요. 하단 탭 가운데 `응급 119`를 3초 누르면 보호자에게 알림. 홈의 말하는 사람 아이콘 → `AI와 대화하기` → 덕이와 대화
 - 보호자(`/g/home`, `/g/report/…`, `/g/care/…`, `/g/settings/…`, `/g/emergency/…`): Figma `02` 페이지 A′ 디자인이에요. 돌봄 탭은 목록(`/g/care`) → 한 분(`/g/care/번호`) 순서이고, 보고서는 왼쪽 위 동그라미로 볼 사람을 바꿔요. 일반 보호자는 읽기만, 주보호자는 일정 · 설정까지. 왼쪽 아래 덕이 동그라미를 누르면 덕이와 대화(`/g/talk`), 돌봄 → 덕이 일지(`/g/care/번호/journal`). 역할 바꾸기는 설정 → 보호자 권한 설정(`/g/settings/roles`)
@@ -128,7 +129,7 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 |---|---|
 | **회원가입 (지금은 실패해요)** | 화면은 `birth_date`(사용자) · `email`(선택)을 보내고 출생연도 · 성별은 안 보내요. `POST /api/auth/signup/`에서 `birth_year` · `gender` 필수를 풀고, 아이디 형식과 비밀번호 규칙을 화면(형식 없음, 4글자 이상)과 맞추고, `email`을 저장해야 해요 |
 | **보호자 연결 (지금은 실패해요)** | 화면을 6자리 · 3분 제한 · 승인 없이 바로 연결로 바꿨어요. ① `GET · POST /api/links/code/`가 `{ code, expires_in }`(남은 초, 처음 180)을 주고, 시간이 지난 코드로 `GET`하면 새 코드를 줘요 ② `POST /api/links/`는 `senior_name` 없이 `{ code }`만 받고(관계는 연결한 뒤 `PATCH /api/links/{link_id}/` `{ relation }`로 저장), 시간 안의 코드면 바로 연결하고 `approved: true`를 줘요. 첫 보호자가 주보호자예요 ③ 지난 코드 · 틀린 코드는 400과 `detail` 문구 ④ 6자리는 맞혀 볼 수 있으니 틀린 횟수를 꼭 제한하고, 연결되면 사용자에게 알림을 보내요 ⑤ 서버 `apps/accounts/services.py`의 `LINK_CODE_LENGTH`를 10에서 6으로 바꾸고, 이미 가입한 사용자는 코드를 재발급받아야 해요 |
-| 개인정보 수정 · 비밀번호 변경 · 탈퇴 | `GET · PATCH /api/auth/profile/` `{ username, name, phone, email, birth_date, address: { road, detail } }`(생년월일과 주소는 사용자만), `POST /api/auth/password-change/`, `POST /api/auth/withdraw/` |
+| 개인정보 수정 · 비밀번호 변경 · 탈퇴 | `GET · PATCH /api/auth/profile/` `{ username, name, phone, email, birth_date, address: { postcode, road, detail } }`(생년월일과 주소는 사용자만), `POST /api/auth/password-change/`, `POST /api/auth/withdraw/` |
 | 건강 정보 | `GET · PUT /api/health-info/` (`/api/health/`는 서버 상태 확인이 이미 써요). 생년월일은 개인정보에 있고, `age`는 서버가 계산해서 줘요 |
 | 오늘 할 일 · 일정 | `GET · POST /api/schedules/?from=&to=`, `PATCH · DELETE /api/schedules/{id}/`, `POST /api/schedules/{id}/done/` |
 | 알림 끄기 · 야간 알림 끄기 | `GET · PATCH /api/settings/alerts/` `{ all_off, night_off }`. 위급 알림은 끄지 않아요 |
