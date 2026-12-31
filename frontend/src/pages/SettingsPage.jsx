@@ -65,7 +65,6 @@ export default function SettingsPage({ guardian = false }) {
       <Title>앱 정보</Title>
       <Card className="py-xs!">
         <MenuRow label="앱 버전" note={APP_VERSION} />
-        <MenuRow to={guardian ? "/g/settings/help" : "/settings/help"} label="도움말" />
         <MenuRow label="로그아웃" muted arrow={false} onClick={() => setAsking(true)} />
       </Card>
       {asking && <LogoutDialog guardian={guardian} onClose={() => setAsking(false)} />}

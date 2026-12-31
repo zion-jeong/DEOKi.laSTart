@@ -32,7 +32,6 @@ import JournalPage from "./pages/caregiver/JournalPage.jsx";
 import SeniorManagePage from "./pages/caregiver/SeniorManagePage.jsx";
 import DevicesPage from "./pages/DevicesPage.jsx";
 import HealthPage from "./pages/HealthPage.jsx";
-import { HelpPage, HelpTopicPage } from "./pages/HelpPages.jsx";
 import {
   ReportAveragePage,
   ReportCountPage,
@@ -202,8 +201,6 @@ export default function App() {
           <Route path="/settings/devices/usage" element={<SensorUsagePage />} />
           <Route path="/settings/devices/connect" element={<SensorConnectPage />} />
           <Route path="/settings/devices/robot" element={<RobotPage />} />
-          <Route path="/settings/help" element={<HelpPage />} />
-          <Route path="/settings/help/:topic" element={<HelpTopicPage />} />
           {/* 예전 주소. 서버가 측정기 연동 뒤 돌려보내는 주소로도 쓰여요 */}
           <Route path="/settings/glucose-meter" element={<SensorConnectPage />} />
         </Route>
@@ -242,8 +239,6 @@ export default function App() {
           <Route path="/g/settings" element={<SettingsPage guardian />} />
           <Route path="/g/settings/account">{ACCOUNT}</Route>
           <Route path="/g/settings/roles" element={<SeniorManagePage />} />
-          <Route path="/g/settings/help" element={<HelpPage guardian />} />
-          <Route path="/g/settings/help/:topic" element={<HelpTopicPage guardian />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

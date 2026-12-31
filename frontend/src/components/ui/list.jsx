@@ -60,7 +60,7 @@ export function Fact({ label, children }) {
   );
 }
 
-/** 테두리 있는 카드 줄 (도움말 · 측정기 고르기 · 리포트) */
+/** 테두리 있는 카드 줄 (측정기 고르기 · 리포트) */
 export function CardRow({ icon: Icon, title, desc, to, onClick }) {
   const className =
     "flex min-h-[56px] w-full cursor-pointer items-center gap-md rounded-2xl border border-line bg-page p-md text-left active:bg-subtle";
