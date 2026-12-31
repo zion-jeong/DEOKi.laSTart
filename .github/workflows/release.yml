@@ -1,0 +1,31 @@
+# main에 병합되면 버전 태그와 GitHub Release를 자동으로 만듦 (docs/GIT_WORKFLOW.md 9번)
+# main 브랜치에는 커밋하지 않고 태그만 붙임
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 태그·Release 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(jq -r .version frontend/package.json)"
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            echo "$v 태그가 이미 있어 건너뜀"
+            exit 0
+          fi
+          # CHANGELOG에서 이번 버전 항목만 꺼내 Release 본문으로 씀
+          awk -v h="## $v " 'index($0,h)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          gh release create "$v" --target "$GITHUB_SHA" --title "$v" --notes-file notes.md

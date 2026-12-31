@@ -1,0 +1,33 @@
+# main으로 가는 PR에서 버전을 올렸는지 검사 (docs/GIT_WORKFLOW.md 9번)
+name: version-check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 버전 비교, CHANGELOG 확인
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          new=$(jq -r .version frontend/package.json)
+          old=$(git show "origin/$BASE_REF:frontend/package.json" | jq -r .version)
+          echo "main: $old / 이번 PR: $new"
+          if [ "$new" = "$old" ] || [ "$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -1)" != "$new" ]; then
+            echo "::error::frontend/package.json 버전을 $old 보다 높게 올려 주세요"
+            exit 1
+          fi
+          if ! grep -q "^## v$new " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md에 '## v$new (날짜)' 항목을 추가해 주세요"
+            exit 1
+          fi
