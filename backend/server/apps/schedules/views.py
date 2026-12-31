@@ -48,8 +48,13 @@ def occurs_on(schedule, day):
 
 def expand(member, start, end):
     """start~end(둘 다 포함) 일정을 날짜마다 한 줄씩 → 날짜 · 시간 순."""
+    return expand_many([member.pk], start, end)[member.pk]
+
+
+def expand_many(member_ids, start, end):
+    """여러 사람의 일정을 쿼리 2번으로 펼친다 → {회원번호: [한 줄, ...]}. 보호자 홈 카드용."""
     schedules = list(
-        Schedule.objects.filter(member=member, date__lte=end)
+        Schedule.objects.filter(member_id__in=member_ids, date__lte=end)
         .filter(Q(end_date__isnull=True) | Q(end_date__gte=start))
         .exclude(repeat=Schedule.Repeat.NONE, date__lt=start)
     )
@@ -58,13 +63,15 @@ def expand(member, start, end):
             "schedule_id", "done_on"
         )
     )
-    rows = []
+    rows = {member_id: [] for member_id in member_ids}
     for offset in range((end - start).days + 1):
         day = start + timedelta(days=offset)
-        rows += [
-            _row(item, day, (item.schedule_id, day) in done) for item in schedules if occurs_on(item, day)
-        ]
-    return sorted(rows, key=lambda row: (row["date"], row["time"], row["schedule_id"]))
+        for item in schedules:
+            if occurs_on(item, day):
+                rows[item.member_id].append(_row(item, day, (item.schedule_id, day) in done))
+    for items in rows.values():
+        items.sort(key=lambda row: (row["date"], row["time"], row["schedule_id"]))
+    return rows
 
 
 def _row(item, day, done):

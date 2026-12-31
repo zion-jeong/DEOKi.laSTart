@@ -2,9 +2,10 @@
 
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from apps.accounts.views import _json, _message
+from apps.accounts.models import AlertSetting
+from apps.accounts.views import _body, _json, _message
 
 from .models import Alert
 
@@ -58,3 +59,21 @@ def confirm(request, alert_id):
         alert.confirmed_at = timezone.now()
         alert.save(update_fields=["confirmed_at"])
     return _json({"alert": _alert_data(alert)})
+
+
+@never_cache
+@require_http_methods(["GET", "PATCH"])
+def my_settings(request):
+    """GET · PATCH /api/settings/alerts/ → {all_off, night_off}. 켜도 위급 · 응급 119는 울린다."""
+    if denied := _login_required(request):
+        return denied
+    setting, _ = AlertSetting.objects.get_or_create(member=request.user)
+    if request.method == "PATCH":
+        payload = _body(request)
+        fields = ("all_off", "night_off")
+        if not payload or any(key not in fields or type(value) is not bool for key, value in payload.items()):
+            return _message("알림 설정 값을 다시 확인해 주세요.", 400)
+        for key, value in payload.items():
+            setattr(setting, key, value)
+        setting.save(update_fields=list(payload))
+    return _json({"all_off": setting.all_off, "night_off": setting.night_off})

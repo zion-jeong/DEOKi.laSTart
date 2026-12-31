@@ -194,21 +194,22 @@ class HealthInfo(models.Model):
 
 
 class AlertSetting(models.Model):
-    """내 알림 설정. 회원마다 하나. 일정·측정 알림은 사용자(덕이가 알려 주는 알림)만 쓴다."""
+    """내 알림 설정. 회원마다 하나. 일정·측정 알림은 사용자(덕이가 알려 주는 알림)만 쓴다.
+
+    모두 끄기 · 밤에 끄기를 켜도 위급(emergency) · 응급 119(sos)는 보낸다. 끈 알림도 목록에는 남고 푸시만 안 간다.
+    """
 
     member = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="alert_setting",
         verbose_name="회원번호",
     )
-    mute = models.BooleanField("무음", default=False)
-    volume = models.PositiveSmallIntegerField("소리 크기(0 작게~2 크게)", default=1)
-    night_off = models.BooleanField("밤에 끄기", default=False)
+    all_off = models.BooleanField("알림 모두 끄기", default=False)
+    night_off = models.BooleanField("밤에 끄기(22시~7시)", default=False)
     schedule_alarm = models.BooleanField("식사·복약 알림", default=True)
-    measure_alarm = models.BooleanField("혈당 측정 알림", default=False)
+    measure_alarm = models.BooleanField("혈당 측정 알림", default=True)
 
     class Meta:
         verbose_name = verbose_name_plural = "알림 설정"
-        constraints = [models.CheckConstraint(condition=Q(volume__lte=2), name="alert_setting_volume_check")]
 
     def __str__(self):
         return f"{self.member_id} 알림 설정"

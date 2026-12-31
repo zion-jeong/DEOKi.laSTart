@@ -38,12 +38,10 @@ def test_health_rejects_unknown_type_and_crossed_ranges(senior):
     )
 
 
-def test_alert_setting_defaults_and_volume_range(senior):
+def test_alert_setting_defaults(senior):
     setting = AlertSetting.objects.create(member=senior)
-    assert (setting.mute, setting.volume, setting.night_off) == (False, 1, False)
-    assert (setting.schedule_alarm, setting.measure_alarm) == (True, False)
-    setting.delete()
-    assert broken(lambda: AlertSetting.objects.create(member=senior, volume=3))
+    assert (setting.all_off, setting.night_off) == (False, False)
+    assert (setting.schedule_alarm, setting.measure_alarm) == (True, True)
 
 
 def test_care_alert_setting_follows_link(senior, django_user_model):
