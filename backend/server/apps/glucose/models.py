@@ -108,3 +108,24 @@ class GlucoseReading(models.Model):
 
     def __str__(self):
         return f"{self.member_id} {self.measured_at:%Y-%m-%d %H:%M} {self.value_mg_dl}"
+
+
+class SensorReminder(models.Model):
+    """센서 교체 알림을 보냈다는 표시. 같은 알림이 두 번 가지 않게 한다."""
+
+    class Kind(models.TextChoices):
+        BEFORE = "before", "2일 전"
+        MISSED = "missed", "당일 저녁까지 교체 안 함"
+
+    reminder_id = models.BigAutoField("교체알림번호", primary_key=True)
+    sensor = models.ForeignKey(CgmSensor, on_delete=models.CASCADE, related_name="reminders", verbose_name="측정기번호")
+    kind = models.CharField("종류", max_length=10, choices=Kind.choices)
+    replace_on = models.DateField("바꿀 날")
+    sent_at = models.DateTimeField("보낸 시각", auto_now_add=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "센서 교체 알림"
+        constraints = [
+            models.UniqueConstraint(fields=["sensor", "kind", "replace_on"], name="sensor_reminder_once"),
+            models.CheckConstraint(condition=models.Q(kind__in=["before", "missed"]), name="sensor_reminder_kind_check"),
+        ]

@@ -40,6 +40,8 @@ class Alert(models.Model):
     message = models.CharField("알림 내용", max_length=200)
     sent_at = models.DateTimeField("보낸 시각")
     confirmed_at = models.DateTimeField("확인 시각", null=True, blank=True)
+    # 위급 · 응급 119는 확인 · 취소 · 처리 완료 전까지 1분마다 다시 보낸다
+    pushed_at = models.DateTimeField("마지막 푸시 시각", null=True, blank=True)
 
     class Meta:
         verbose_name = verbose_name_plural = "알림"

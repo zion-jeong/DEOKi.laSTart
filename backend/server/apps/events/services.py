@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Guardianship, User
 from apps.alerts.models import Alert
+from apps.alerts.push import push_later
 from apps.alerts.services import notify_guardians
 
 from . import emergency
@@ -52,10 +53,11 @@ def report_robot_emergency(member, event_type, occurred_at, *, location=None, su
         notify_guardians(
             member, Alert.Type.EMERGENCY, f"{member.display_name}님 {state}을 감지해 119에 신고했어요", event=event
         )
-        Alert.objects.create(
+        notice = Alert.objects.create(
             member=member, event=event, alert_type=Alert.Type.AUTO_REPORT,
             message=f"{state}을 감지해 119에 신고했어요", sent_at=timezone.now(),
         )
+        push_later([notice])
     return event, True
 
 
@@ -93,10 +95,11 @@ def cancel(event, who):
         .values_list("guardian_id", flat=True)
     )
     receivers = guardian_ids + ([] if by_user else [senior.pk])
-    Alert.objects.bulk_create(
+    notices = Alert.objects.bulk_create(
         Alert(member_id=member_id, event=event, alert_type=Alert.Type.SOS_CANCELED, message=text, sent_at=now)
         for member_id in receivers
     )
+    push_later(notices)
     return len(guardian_ids)
 
 

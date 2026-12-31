@@ -20,7 +20,7 @@ services:
   server:
     build: ../backend/server
     restart: unless-stopped
-    environment:
+    environment: &server-env
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?infra/.env에 DJANGO_SECRET_KEY가 필요합니다}
       DJANGO_DEBUG: "false"
       DJANGO_BEHIND_PROXY: "true"
@@ -38,6 +38,9 @@ services:
       SOLAPI_API_SECRET: ${SOLAPI_API_SECRET:-}
       SMS_FROM: ${SMS_FROM:-}
       SMS_EMERGENCY_TO: ${SMS_EMERGENCY_TO:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     depends_on:
       db:
         condition: service_healthy
@@ -47,6 +50,17 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+  # 1분마다 도는 일: 위급 푸시 다시 보내기, 센서 교체 알림. 서버와 같은 이미지 · 설정을 쓴다
+  worker:
+    build: ../backend/server
+    restart: unless-stopped
+    command: ["python", "manage.py", "run_jobs"]
+    environment: *server-env
+    depends_on:
+      # 서버가 켜질 때 DB 표를 맞춘(migrate) 뒤 시작한다
+      server:
+        condition: service_healthy
 
   web:
     build: ../frontend

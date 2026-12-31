@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from apps.accounts.profile import health_info
-from apps.alerts.views import my_settings
+from apps.alerts.views import my_settings, push_key, push_subscriptions
 from apps.glucose.views import reading_detail, readings, sensor
 
 from .views import health
@@ -19,6 +19,8 @@ urlpatterns = [
     path("api/health-info/", health_info, name="health-info"),
     path("api/schedules/", include("apps.schedules.urls")),
     path("api/settings/alerts/", my_settings, name="settings-alerts"),
+    path("api/push/key/", push_key, name="push-key"),
+    path("api/push/subscriptions/", push_subscriptions, name="push-subscriptions"),
     path("api/care/", include("apps.accounts.care_urls")),
     path("api/events/", include("apps.events.urls")),
     path("api/alerts/", include("apps.alerts.urls")),

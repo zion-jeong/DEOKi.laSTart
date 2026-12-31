@@ -1,5 +1,6 @@
 """내 알림 목록과 확인, 내 기기 알림 설정."""
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -14,7 +15,7 @@ from apps.events.views import log_data
 from apps.glucose.models import GlucoseReading
 from apps.accounts.views import _body, _json, _message
 
-from .models import Alert
+from .models import Alert, PushSubscription
 
 LIST_LIMIT = 100
 
@@ -139,3 +140,37 @@ def my_settings(request):
             setattr(setting, key, value)
         setting.save(update_fields=list(payload))
     return _json({"all_off": setting.all_off, "night_off": setting.night_off})
+
+
+@never_cache
+@require_GET
+def push_key(request):
+    """앱이 구독할 때 쓰는 VAPID 공개키 → {public_key}. 키가 없으면 null (앱은 구독하지 않는다)."""
+    return _json({"public_key": settings.VAPID_PUBLIC_KEY or None})
+
+
+@never_cache
+@require_http_methods(["POST", "DELETE"])
+def push_subscriptions(request):
+    """POST: 이 기기 구독 저장 {endpoint, keys: {p256dh, auth}} (브라우저 PushSubscription.toJSON() 그대로).
+    DELETE: 구독 끊기 {endpoint}. 로그아웃 전에 부른다.
+    """
+    if denied := _login_required(request):
+        return denied
+    payload = _body(request) or {}
+    endpoint = payload.get("endpoint")
+    if not isinstance(endpoint, str) or not endpoint.startswith("https://") or len(endpoint) > 500:
+        return _message("구독 정보를 다시 확인해 주세요.", 400)
+    if request.method == "DELETE":
+        PushSubscription.objects.filter(endpoint=endpoint, member=request.user).delete()
+        return _message("알림 구독을 끊었어요.")
+    keys = payload.get("keys")
+    if not isinstance(keys, dict) or not all(isinstance(keys.get(k), str) and 0 < len(keys[k]) <= 200 for k in ("p256dh", "auth")):
+        return _message("구독 정보를 다시 확인해 주세요.", 400)
+    # 같은 기기에서 다른 계정으로 로그인하면 그 계정으로 옮긴다
+    PushSubscription.objects.update_or_create(
+        endpoint=endpoint, defaults={"member": request.user, "p256dh": keys["p256dh"], "auth": keys["auth"]}
+    )
+    response = _message("알림을 받을게요.")
+    response.status_code = 201
+    return response

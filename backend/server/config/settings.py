@@ -124,3 +124,8 @@ SOLAPI_API_KEY = os.environ.get("SOLAPI_API_KEY", "")
 SOLAPI_API_SECRET = os.environ.get("SOLAPI_API_SECRET", "")
 SMS_FROM = os.environ.get("SMS_FROM", "")
 SMS_EMERGENCY_TO = os.environ.get("SMS_EMERGENCY_TO", "")
+
+# 웹 푸시 VAPID 키. 비어 있으면 푸시를 보내지 않는다 (알림 목록에는 남는다). 만드는 법은 infra/README.md
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "")

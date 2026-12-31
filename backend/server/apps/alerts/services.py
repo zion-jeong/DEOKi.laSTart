@@ -15,9 +15,7 @@ from apps.accounts.models import Guardianship
 from apps.glucose.models import GlucoseReading
 
 from .models import Alert
-
-# 확인할 때까지 1분마다 다시 보내는 종류 (12-23 결정). 나머지는 한 번만 보낸다.
-RESEND_TYPES = frozenset({Alert.Type.EMERGENCY, Alert.Type.SOS})
+from .push import RESEND_TYPES, push_later  # noqa: F401  확인할 때까지 1분마다 다시 보내는 종류 (12-23 결정)
 
 Level = GlucoseReading.Level
 VERY_LOW_STAGE = frozenset({Level.VERY_LOW, Level.OUT_LOW})
@@ -42,6 +40,7 @@ def notify_guardians(senior, alert_type, message, *, event=None, reading=None):
         for guardian_id in guardian_ids
     ]
     Alert.objects.bulk_create(alerts)
+    push_later(alerts)
     return len(alerts)
 
 
@@ -50,12 +49,13 @@ def notify_guardians(senior, alert_type, message, *, event=None, reading=None):
 
 def notify_linked(link):
     """보호자가 코드로 연결하면 사용자에게 알린다. 앱은 이 알림을 누르면 보호자 연결 관리로 간다."""
-    Alert.objects.create(
+    alert = Alert.objects.create(
         member=link.senior,
         alert_type=Alert.Type.LINK_REQUEST,
         message=f"{link.guardian.display_name}님이 보호자로 연결됐어요",
         sent_at=timezone.now(),
     )
+    push_later([alert])
 
 
 def settle_link_requests(senior):
@@ -112,9 +112,10 @@ def glucose_alerts(member, readings):
         )
         if after == "very_low":
             # 사용자 화면의 저혈당 창 (보낸 지 5분 안 · 확인 전이면 뜬다)
-            Alert.objects.create(
+            low = Alert.objects.create(
                 member=member, reading=reading, alert_type=Alert.Type.GLUCOSE_LOW,
                 message=_glucose_message("", reading, after).removeprefix("님 "), sent_at=timezone.now(),
             )
+            push_later([low])
         sent += 1
     return sent

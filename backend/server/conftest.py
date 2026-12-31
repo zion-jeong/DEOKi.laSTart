@@ -15,6 +15,7 @@ def no_real_sms(settings):
     """.env에 솔라피 키가 있어도 테스트는 문자를 보내지 않는다. 보내는 테스트는 설정과 클라이언트를 직접 바꾼다."""
     settings.SOLAPI_API_KEY = settings.SOLAPI_API_SECRET = ""
     settings.SMS_FROM = settings.SMS_EMERGENCY_TO = ""
+    settings.VAPID_PUBLIC_KEY = settings.VAPID_PRIVATE_KEY = settings.VAPID_SUBJECT = ""
 
 
 @pytest.fixture(autouse=True)

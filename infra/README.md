@@ -86,6 +86,14 @@ crontab -l
 ```
 `~/deoki/infra`에서 실행. 잘 도는지는 5분 뒤 `tail ~/deoki-sync.log`로 확인. 멈추려면 `crontab -e`에서 그 줄을 지움.
 
+### 7. 웹 푸시 키 (보호자 휴대폰 알림)
+앱을 닫아도 위급 알림이 휴대폰에 울리게 하는 키. 한 번만 만들고 바꾸지 않음(바꾸면 모든 기기가 다시 구독해야 함).
+```bash
+docker compose run --rm --no-deps server python -c "from py_vapid import Vapid02; from cryptography.hazmat.primitives import serialization as s; import base64; v=Vapid02(); v.generate_keys(); b=lambda x: base64.urlsafe_b64encode(x).rstrip(b'=').decode(); print('VAPID_PRIVATE_KEY='+b(v.private_key.private_bytes(s.Encoding.DER, s.PrivateFormat.PKCS8, s.NoEncryption()))); print('VAPID_PUBLIC_KEY='+b(v.public_key.public_bytes(s.Encoding.X962, s.PublicFormat.UncompressedPoint)))"
+```
+나온 두 줄과 `VAPID_SUBJECT=mailto:팀 연락용 이메일`을 `nano .env`로 넣고 `docker compose up --detach --wait`. 화면에 나온 키는 채팅 · 문서에 붙이지 않음.
+위급 푸시 다시 보내기와 센서 교체 알림은 `worker` 컨테이너가 1분마다 돌림 (`docker compose logs worker`로 확인).
+
 ## 업데이트
 `main`에 새 코드가 병합된 뒤 서버에서 실행. 업데이트 중에는 앱이 잠깐 멈춤.
 ```bash
