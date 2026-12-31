@@ -22,7 +22,7 @@ const SIZES = [
 
 /* 설정 (Figma 01 · 02 A′: 화면 · 알림 · 관리 · 앱 정보 카드). 사용자와 보호자는 관리 메뉴만 달라요 */
 export default function SettingsPage({ guardian = false }) {
-  const { large, dark, change } = useDisplay();
+  const { large, dark, hideBot, change } = useDisplay();
   const [asking, setAsking] = useState(false);
 
   return (
@@ -30,6 +30,15 @@ export default function SettingsPage({ guardian = false }) {
       <Title>화면</Title>
       <Card className="gap-md">
         <Toggle plain label="야간 모드" desc="어두운 화면으로 보기" checked={dark} onChange={(on) => change({ dark: on })} />
+        {guardian && (
+          <Toggle
+            plain
+            label="덕이 버튼 숨기기"
+            desc="화면에 떠 있는 덕이 버튼 안 보이기"
+            checked={hideBot}
+            onChange={(on) => change({ hideBot: on })}
+          />
+        )}
         <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-x-lg gap-y-sm">
           <span className="text-body font-medium text-ink">글자 크기</span>
           <Segments small label="글자 크기" options={SIZES} value={large} onChange={(on) => change({ large: on })} />

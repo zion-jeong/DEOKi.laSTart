@@ -32,9 +32,7 @@ export function loadPostcode() {
   return loading;
 }
 
-/** 카카오가 준 값 → { postcode, road }. 도로명주소 뒤에 동과 건물 이름을 붙여요 (찾아가기 쉽게) */
-export function toAddress({ zonecode, roadAddress, autoRoadAddress, address, bname, buildingName }) {
-  const road = roadAddress || autoRoadAddress;
-  const extra = [bname, buildingName].filter(Boolean).join(", ");
-  return { postcode: zonecode, road: road ? `${road}${extra ? ` (${extra})` : ""}` : address };
+/** 카카오가 준 값 → { postcode, road }. 도로명주소가 없으면 고른 주소 그대로 */
+export function toAddress({ zonecode, roadAddress, autoRoadAddress, address }) {
+  return { postcode: zonecode, road: roadAddress || autoRoadAddress || address };
 }

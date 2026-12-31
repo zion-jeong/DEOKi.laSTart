@@ -73,19 +73,13 @@ export default function SosPage() {
       </Message>
     );
   }
-  if (status === "canceled") {
-    return (
-      <Message title="신고를 취소했어요" desc="보호자에게 취소했다고 알렸어요">
-        <BackButton onClick={goHome} />
-      </Message>
-    );
-  }
   if (eventId) {
     return (
       <Progress
         eventId={eventId}
         guardianCount={location.state?.guardians}
         busy={status === "canceling"}
+        mine={status === "canceled"}
         error={error}
         auto={params.get("auto") === "1"}
         onCancel={cancel}
@@ -135,11 +129,10 @@ function BackButton({ onClick }) {
   );
 }
 
-function Message({ title, desc, children }) {
+function Message({ title, children }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-xl bg-page px-2xl py-3xl text-center">
       <h1 className="text-[2rem] leading-[2.5rem] font-bold text-ink">{title}</h1>
-      {desc && <p className="text-title1 text-muted">{desc}</p>}
       {children && <div className="mt-lg flex w-full flex-col gap-md">{children}</div>}
     </main>
   );
@@ -151,7 +144,7 @@ const AUTO_TEXT = {
   failed: "119 신고를 보내지 못했어요\n전화로 119에 알려 주세요",
 };
 
-function Progress({ eventId, guardianCount, busy, error, auto, onCancel, onBack }) {
+function Progress({ eventId, guardianCount, busy, mine, error, auto, onCancel, onBack }) {
   const progress = useEventProgress(eventId);
 
   const count = progress?.guardians.length ?? guardianCount;
@@ -165,9 +158,14 @@ function Progress({ eventId, guardianCount, busy, error, auto, onCancel, onBack 
   let text = progress?.reported_119 ? "119에 신고 문자가 접수됐어요" : told;
   if (auto) text = AUTO_TEXT[progress?.report?.status ?? "pending"];
 
-  // 보호자가 통화한 뒤 대신 취소했으면 누가 했는지 알려 줘요 (Figma 01 A′: 신고 취소됨 939:30972)
-  const canceled = progress?.canceled;
-  if (canceled) text = canceled.by === "guardian" ? `${canceled.name}님이 통화 후\n신고를 취소했어요` : "신고를 취소했어요";
+  // 내가 취소했거나(950:31273) 보호자가 통화한 뒤 대신 취소했으면(939:30972) 회색 화면으로 바뀌어요
+  const canceled = progress?.canceled ?? (mine ? { by: "user" } : null);
+  if (canceled) {
+    text =
+      canceled.by === "guardian"
+        ? `${canceled.name}님이 통화 후\n신고를 취소했어요`
+        : `신고를 취소했어요${count === 0 ? "" : "\n보호자에게도 알렸어요"}`;
+  }
   const title = canceled ? "신고 취소됨" : auto ? "자동 신고" : "응급 신고";
 
   return (

@@ -16,6 +16,7 @@ import { SensorButton } from "../components/ui/SensorConnect.jsx";
 import { InfoLine, LoadState } from "../components/ui/States.jsx";
 import { StatusChip, StatusMark } from "../components/ui/Status.jsx";
 import { useSubject } from "../hooks/useCare.js";
+import { useDisplay } from "../hooks/useDisplay.js";
 import { useLoad } from "../hooks/useLoad.js";
 import { SensorUsage } from "./SensorUsagePage.jsx";
 import { clockText, dailyPoints, dateKeyOf, dayRange, safeDateKey, shiftDay, todayKey } from "./senior/dailyReport.js";
@@ -189,10 +190,11 @@ function BigValue({ value, unit }) {
   );
 }
 
-/** 덕이 한마디. 사용자는 맨 아래 노란 카드, 보호자는 덕이 위 말풍선 */
+/** 덕이 한마디. 사용자는 맨 아래 노란 카드, 보호자는 덕이 위 말풍선 (덕이 버튼을 숨겼으면 카드) */
 function Talk({ children }) {
   const { guardian } = useSubject();
-  if (guardian) return <ChatBubble>{children}</ChatBubble>;
+  const { hideBot } = useDisplay();
+  if (guardian && !hideBot) return <ChatBubble>{children}</ChatBubble>;
   return (
     <p className="flex items-center gap-md rounded-2xl bg-cream px-lg py-md text-message text-ink">
       <DeokiFace size={30} />

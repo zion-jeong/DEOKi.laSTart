@@ -6,19 +6,26 @@ import { DeokiFace } from "./Art.jsx";
 
 const PLACE = "fixed inset-x-0 z-10 mx-auto flex max-w-[448px] justify-start px-lg pointer-events-none print:hidden";
 
-/** 보호자 탭 화면 왼쪽 아래 덕이 (Figma: Chatbot/덕이). 누르면 덕이와 대화해요 */
-export default function Chatbot() {
+/** 덕이 동그라미 (Figma: Chatbot/덕이). 누르면 덕이와 대화해요 */
+export function ChatButton() {
   const navigate = useNavigate();
   return (
+    <button
+      type="button"
+      aria-label="덕이와 대화하기"
+      onClick={() => navigate("/g/talk")}
+      className="pointer-events-auto flex size-[56px] shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-brand bg-page shadow-[0_2px_8px_#00000033] active:bg-brand-subtle"
+    >
+      <DeokiFace size={28} />
+    </button>
+  );
+}
+
+/** 보호자 탭 화면 왼쪽 아래에 떠 있는 덕이 */
+export default function Chatbot() {
+  return (
     <div className={`${PLACE} bottom-[96px]`}>
-      <button
-        type="button"
-        aria-label="덕이와 대화하기"
-        onClick={() => navigate("/g/talk")}
-        className="pointer-events-auto flex size-[56px] cursor-pointer items-center justify-center rounded-full border-2 border-brand bg-page shadow-[0_2px_8px_#00000033] active:bg-brand-subtle"
-      >
-        <DeokiFace size={28} />
-      </button>
+      <ChatButton />
     </div>
   );
 }

@@ -48,6 +48,7 @@ const SCENES = [
       ["응급 119 알림 받음", { role: "guardian", sensor: true, links: true, alert: "sos" }, "/g/emergency/102"],
       ["119에 접수되지 않음", { role: "guardian", sensor: true, links: true, alert: "sosFailed" }, "/g/emergency/102/report"],
       ["사용자가 신고를 취소함", { role: "guardian", sensor: true, links: true, alert: "sosCanceled" }, "/g/emergency/102"],
+      ["다른 보호자가 신고를 취소함", { role: "guardian", sensor: true, links: true, alert: "sosCanceledOther" }, "/g/emergency/102"],
       ["다른 보호자가 119 신고함", { role: "guardian", sensor: true, links: true, alert: "sos119" }, "/g/emergency/102"],
       ["연결 코드 입력", { role: "guardian", sensor: true, links: false, alert: null }, "/link"],
       ["연결 전", { role: "guardian", sensor: true, links: false, alert: null }, "/g/home"],

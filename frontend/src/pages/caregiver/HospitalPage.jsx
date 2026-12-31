@@ -6,12 +6,14 @@ import { fetchReadingsBetween } from "../../api/glucose.js";
 import { fetchHealth } from "../../api/profile.js";
 import { fetchSchedules } from "../../api/schedules.js";
 import Button from "../../components/ui/Button.jsx";
+import { ChatButton } from "../../components/ui/Chatbot.jsx";
 import { Segments } from "../../components/ui/controls.jsx";
 import { Card } from "../../components/ui/list.jsx";
 import { ButtonPair, Page } from "../../components/ui/Screen.jsx";
 import { LoadState } from "../../components/ui/States.jsx";
 import { StatusChip } from "../../components/ui/Status.jsx";
 import { useSubject } from "../../hooks/useCare.js";
+import { useDisplay } from "../../hooks/useDisplay.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { dateKeyOf } from "../senior/dailyReport.js";
 import { NoReadings } from "../senior/ReportLayout.jsx";
@@ -34,6 +36,7 @@ const orNull = (promise) => promise.catch((error) => (error.notReady ? null : Pr
 export default function HospitalPage() {
   const { senior, linkId } = useSubject();
   const [days, setDays] = useState(14);
+  const { hideBot } = useDisplay();
   const [preview, setPreview] = useState(false);
   const range = useMemo(() => periodRange(days, new Date()), [days]);
   const state = useLoad(
@@ -62,6 +65,7 @@ export default function HospitalPage() {
       back
       onBack={preview ? () => setPreview(false) : undefined}
       tab="guardian"
+      chatbot={!report}
       gap="gap-md"
       className="pt-md!"
     >
@@ -81,6 +85,8 @@ export default function HospitalPage() {
       {report && (
         <>
           <ButtonPair>
+            {/* 떠 있는 덕이가 버튼을 가리지 않게 같은 줄에 둬요 (Figma 766:323) */}
+            {!hideBot && <ChatButton />}
             <Button variant="secondary" size="md" onClick={() => setPreview(!preview)}>
               {preview ? "닫기" : "미리보기"}
             </Button>

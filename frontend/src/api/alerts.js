@@ -19,7 +19,7 @@ export const sendSos = () => request("/api/events/sos/", { method: "POST" });
 export const cancelSos = (eventId) => request(`/api/events/${eventId}/cancel/`, { method: "POST" });
 
 /**
- * [서버 준비 필요] 보낸 응급 신고의 진행 상황 → { guardians: [{ name, level, confirmed_at }], reported_119, report, canceled: { by, name, at } | null }
+ * [서버 준비 필요] 보낸 응급 신고의 진행 상황 → { guardians: [{ name, level, confirmed_at }], reported_119, report, canceled: { by, name, at, is_me } | null }
  * 신고한 본인과 승인된 보호자가 봐요. 보호자가 보면 report.address(119에 보낸 주소)가 주보호자에게만 있어요.
  * reported_119가 true일 때만 화면에 "119에 신고문자가 접수되었습니다"가 나와요.
  */

@@ -431,7 +431,7 @@ function AddressStep({ onBack, onDone }) {
     >
       <Steps current={3} total={3} label="주소 입력" />
       <h2 className="text-title1 font-bold text-ink">사는 곳을 알려 주세요</h2>
-      <p className="mb-lg text-body text-muted">119 신고 문자를 보낼 때 위치를 함께 알려요</p>
+      <p className="mb-lg text-body text-muted">119 신고문자 접수 시 위치 함께 전송</p>
       <AddressFields address={address} onChange={setAddress} />
       {error && <Notice>{error}</Notice>}
     </Page>

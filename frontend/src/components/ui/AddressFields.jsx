@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Search, X } from "lucide-react";
 
 import { loadPostcode, toAddress } from "../../api/postcode.js";
-import Button, { TextButton } from "./Button.jsx";
+import { useEscape } from "./BottomSheet.jsx";
 import Notice from "./Notice.jsx";
 import TextField from "./TextField.jsx";
 
 /*
  * 주소 두 칸 (Figma 01 A′: 주소 입력). address는 { postcode, road, detail } | null. 응급일 때 119에 위치로 알려 주려고 받아요
- * 주소를 누르면 그 자리에 카카오 주소 찾기가 열려요 (휴대폰은 창을 띄우지 않고 페이지에 끼워 넣는 방식을 카카오가 권해요).
+ * 주소를 누르면 주소 찾기 판이 열리고, 고르면 도로명주소와 우편번호가 채워져요. 동 · 호수만 직접 적어요.
  * 주소 찾기를 못 불러오면 직접 적어요.
  */
 export default function AddressFields({ address, onChange }) {
   const { postcode = "", road = "", detail = "" } = address ?? {};
   const [finding, setFinding] = useState(false);
   const [typing, setTyping] = useState(false);
+  const detailField = useRef(null);
   const set = (part) => onChange({ postcode, road, detail, ...part });
   return (
     <>
@@ -36,12 +38,11 @@ export default function AddressFields({ address, onChange }) {
           type="button"
           label="주소"
           icon={Search}
-          aria-expanded={finding}
-          onClick={() => setFinding(!finding)}
+          aria-haspopup="dialog"
+          onClick={() => setFinding(true)}
           inputClassName="min-h-[50px] cursor-pointer py-sm"
-          hint={postcode ? { tone: "info", text: `우편번호 ${postcode}` } : null}
         >
-          {road || <span className="text-ink-disabled">눌러서 주소 찾기</span>}
+          {road ? `${road}${postcode ? ` (${postcode})` : ""}` : <span className="text-ink-disabled">눌러서 주소 찾기</span>}
         </TextField>
       )}
       {finding && (
@@ -49,6 +50,7 @@ export default function AddressFields({ address, onChange }) {
           onPick={(found) => {
             set({ ...found, detail: "" });
             setFinding(false);
+            detailField.current?.focus();
           }}
           onFail={() => {
             setFinding(false);
@@ -58,6 +60,7 @@ export default function AddressFields({ address, onChange }) {
         />
       )}
       <TextField
+        ref={detailField}
         label="상세 주소"
         placeholder="동 · 호수"
         autoComplete="address-line2"
@@ -69,9 +72,41 @@ export default function AddressFields({ address, onChange }) {
   );
 }
 
-function KakaoFinder({ onPick, onFail, onClose }) {
+/*
+ * 주소 찾기 판 (Figma: 주소 찾기 949:15364). 아이폰은 고정된 창 안에서 카카오 화면이 잘 안 밀려서,
+ * 뒤만 어둡게 고정하고 판은 문서 맨 위에 길게 놓아 화면 전체가 밀리게 해요.
+ */
+function Finder({ onPick, onFail, onClose }) {
+  const close = useRef(null);
+  useEscape(true, onClose);
+  useEffect(() => {
+    const before = window.scrollY;
+    window.scrollTo(0, 0);
+    close.current.focus({ preventScroll: true });
+    return () => window.scrollTo(0, before);
+  }, []);
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="주소 찾기">
+      <div className="fixed inset-0 z-40 bg-dim" onClick={onClose} />
+      <div className="absolute inset-x-0 top-[48px] z-40 mx-auto flex min-h-[calc(100dvh-48px)] max-w-[448px] flex-col gap-md rounded-t-[20px] bg-page px-lg pt-md pb-safe">
+        <div className="flex items-center justify-between">
+          <h2 className="text-title1 font-bold text-brand-dark">주소 찾기</h2>
+          <button ref={close} type="button" aria-label="닫기" onClick={onClose} className="-mr-md flex size-[48px] cursor-pointer items-center justify-center text-ink">
+            <X size={24} aria-hidden />
+          </button>
+        </div>
+        <Results onPick={onPick} onFail={onFail} />
+        <p className="text-sub text-muted">고른 주소 자동 입력 · 동 · 호수는 직접 입력</p>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** 카카오 화면 그대로 (검색 칸도 카카오 것이에요) */
+function KakaoResults({ onPick, onFail }) {
   const box = useRef(null);
-  const [height, setHeight] = useState(460);
+  const [height, setHeight] = useState(0);
   const handlers = useRef({ onPick, onFail });
   useEffect(() => {
     handlers.current = { onPick, onFail };
@@ -86,7 +121,7 @@ function KakaoFinder({ onPick, onFail, onClose }) {
           width: "100%",
           height: "100%",
           oncomplete: (data) => alive && handlers.current.onPick(toAddress(data)),
-          onresize: (size) => alive && setHeight(Math.max(460, size.height)),
+          onresize: (size) => alive && setHeight(size.height),
         }).embed(target);
       },
       () => alive && handlers.current.onFail(),
@@ -96,36 +131,32 @@ function KakaoFinder({ onPick, onFail, onClose }) {
       target.replaceChildren();
     };
   }, []);
-  return (
-    <section aria-label="주소 찾기" className="flex flex-col gap-xs">
-      <div ref={box} className="w-full overflow-hidden rounded-xl border border-line bg-white" style={{ height }} />
-      <TextButton className="self-center" onClick={onClose}>
-        닫기
-      </TextButton>
-    </section>
-  );
+  return <div ref={box} className="w-full overflow-hidden rounded-xl border border-line bg-white" style={{ height: `max(calc(100dvh - 180px), ${height}px)` }} />;
 }
 
 const SAMPLES = [
-  { zonecode: "03992", roadAddress: "서울 마포구 월드컵로 12", bname: "서교동" },
-  { zonecode: "04524", roadAddress: "서울 중구 세종대로 110", bname: "태평로1가", buildingName: "서울특별시청" },
+  { zonecode: "03932", roadAddress: "서울 마포구 월드컵로 12" },
+  { zonecode: "04524", roadAddress: "서울 중구 세종대로 110" },
 ];
 
 /** 확인용 앱은 바깥 스크립트가 막혀 있어서 예시 주소를 고르는 화면으로 대신해요 */
-function SampleFinder({ onPick, onClose }) {
+function SampleResults({ onPick }) {
   return (
-    <section aria-label="주소 찾기" className="flex flex-col gap-sm rounded-xl border border-line p-md">
-      <p className="text-sub text-muted">확인용 예시예요. 진짜 앱에서는 여기에 카카오 주소 찾기가 열려요.</p>
+    <div className="flex flex-1 flex-col rounded-xl border border-dashed border-line-strong bg-subtle">
+      <p className="p-lg text-center text-sub text-muted">확인용 예시예요. 진짜 앱에서는 이 자리에 카카오 주소 검색 화면이 나와요.</p>
       {SAMPLES.map((data) => (
-        <Button key={data.zonecode} variant="plain" size="md" onClick={() => onPick(toAddress(data))}>
-          {data.roadAddress}
-        </Button>
+        <button
+          key={data.zonecode}
+          type="button"
+          onClick={() => onPick(toAddress(data))}
+          className="flex cursor-pointer flex-col border-b border-line p-lg text-left active:bg-fill"
+        >
+          <span className="text-caption text-brand-dark">{data.zonecode}</span>
+          <span className="text-body font-bold text-ink">{data.roadAddress}</span>
+        </button>
       ))}
-      <TextButton className="self-center" onClick={onClose}>
-        닫기
-      </TextButton>
-    </section>
+    </div>
   );
 }
 
-const Finder = import.meta.env.MODE === "preview" ? SampleFinder : KakaoFinder;
+const Results = import.meta.env.MODE === "preview" ? SampleResults : KakaoResults;

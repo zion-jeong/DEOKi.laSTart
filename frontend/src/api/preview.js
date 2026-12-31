@@ -52,8 +52,8 @@ export function resetPreview(change) {
     codeUntil: Date.now() + CODE_MS,
     guardians: scene.links
       ? [
-          { link_id: 11, name: "김민수", relation: "아들", level: "primary", approved: true },
-          { link_id: 12, name: "이수진", relation: "며느리", level: "general", approved: true },
+          { link_id: 11, name: "김민지", relation: "딸", level: "primary", approved: true },
+          { link_id: 12, name: "김민수", relation: "아들", level: "general", approved: true },
         ]
       : [],
     seniors: scene.links
@@ -86,7 +86,7 @@ export function resetPreview(change) {
     profile:
       scene.role === "guardian"
         ? { phone: "010-9876-1234", email: "" }
-        : { phone: "010-1111-2222", email: "", birth_date: "1948-03-15", address: { postcode: "03992", road: "서울 마포구 월드컵로 12 (서교동)", detail: "101동 1001호" } },
+        : { phone: "010-1111-2222", email: "", birth_date: "1948-03-15", address: { postcode: "03932", road: "서울 마포구 월드컵로 12", detail: "101동 1001호" } },
     sos: null,
     chat: [],
   };
@@ -171,7 +171,16 @@ function baseAlerts() {
         event_id: 502,
         place: "거실",
         glucose: 128,
-        logs: [{ kind: "canceled", text: "김영희님이 신고를 취소했어요", at: at(0.03) }],
+        report: { status: "sent", at: at(0.05) },
+        logs: [{ kind: "canceled", by: "user", text: '김영희님이 "신고 취소"를 눌러 취소했어요', at: at(0.03) }],
+      }),
+      sosCanceledOther: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.05, false, {
+        ...who(1),
+        event_id: 502,
+        place: "거실",
+        glucose: 128,
+        report: { status: "sent", at: at(0.05) },
+        logs: [{ kind: "canceled", by: "guardian", name: "김민수", text: "김민수님이 통화 후 대신 신고를 취소했어요", at: at(0.03) }],
       }),
     }[scene.alert];
     if (!scene.links) return [];
@@ -191,7 +200,7 @@ function baseAlerts() {
   }[scene.alert];
   return [
     ...(popup ? [popup] : []),
-    ...(scene.links ? [row(113, "link_request", "이수진님이 보호자로 연결됐어요", 1, false)] : []),
+    ...(scene.links ? [row(113, "link_request", "김민수님이 보호자로 연결됐어요", 1, false)] : []),
     row(114, "schedule", "점심 약 드실 시간이에요", 2, false),
     row(115, "done", "아침 약 완료", 6, true),
     row(116, "glucose", "혈당 192 · 높음", 27, true),
@@ -291,7 +300,7 @@ const me = () => {
 };
 
 const profileOf = (id) => {
-  const { name, birth_date, phone, address = { postcode: "03992", road: "서울 마포구 월드컵로 12 (서교동)", detail: "101동 1001호" } } = PEOPLE[id];
+  const { name, birth_date, phone, address = { postcode: "03932", road: "서울 마포구 월드컵로 12", detail: "101동 1001호" } } = PEOPLE[id];
   return { name, birth_date, phone, address };
 };
 
@@ -551,6 +560,7 @@ const ROUTES = [
     "/api/events/sos/",
     () => {
       memory.sos = Date.now();
+      memory.canceled = null;
       return { event_id: 700, guardian_count: memory.guardians.filter((g) => g.approved).length };
     },
   ],
@@ -564,16 +574,18 @@ const ROUTES = [
         return {
           reported_119: false,
           report: memory.sos ? null : { status: "sent", at: iso(started) },
-          canceled: scene.alert === "guardianCanceled" ? { by: "guardian", name: "김민수", at: iso(Date.now()) } : null,
+          canceled: scene.alert === "guardianCanceled" ? { by: "guardian", name: "김민지", at: iso(Date.now()) } : memory.canceled ? { by: "user", name: memory.name, at: memory.canceled } : null,
           guardians: memory.guardians.filter((g) => g.approved).map((g, i) => ({ name: g.name, level: g.level, confirmed_at: i === 0 ? seen : null })),
         };
       }
       const mine = memory.alerts.find((a) => a.event_id === id);
       const primary = mine?.senior?.level === "primary";
+      const canceled = mine?.logs?.find((l) => l.kind === "canceled");
       return {
         reported_119: scene.alert === "sos119",
         // 119에 보낸 주소는 주보호자에게만
-        report: mine?.report ? { ...mine.report, address: primary ? "서울 마포구 월드컵로 12 (서교동), 101동 1001호" : null } : null,
+        report: mine?.report ? { ...mine.report, address: primary ? "서울 마포구 월드컵로 12, 101동 1001호" : null } : null,
+        canceled: canceled ? { by: canceled.by, name: canceled.name ?? mine.senior?.name, at: canceled.at, is_me: canceled.name === memory.name } : null,
         guardians: [
           { name: "김철수", level: primary ? "primary" : "general", confirmed_at: mine?.confirmed_at ?? null },
           { name: "김민수", level: primary ? "general" : "primary", confirmed_at: seen },
@@ -586,7 +598,8 @@ const ROUTES = [
     "POST",
     "/api/events/(\\d+)/cancel/",
     ({ args: [id] }) => {
-      const log = { kind: "canceled", by: "guardian", text: "김철수님(나)이 통화 후 대신 신고를 취소했어요", at: iso(Date.now()) };
+      memory.canceled = iso(Date.now());
+      const log = { kind: "canceled", by: "guardian", name: "김철수", text: "김철수님(나)이 통화 후 대신 신고를 취소했어요", at: iso(Date.now()) };
       memory.alerts = memory.alerts.map((a) => (a.event_id === id ? { ...a, logs: [log] } : a));
       return { guardian_count: 2 };
     },

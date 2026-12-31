@@ -144,10 +144,7 @@ function EmergencyBanner({ alert, seniors, onCall, onConfirmed }) {
   const place = [formatTime(alert.sent_at), alert.place, autoReported(alert) ? "119 자동 신고됨" : alert.state].filter(Boolean).join(" · ");
   const confirm = () =>
     confirmAlert(alert.alert_id).then(
-      () => {
-        onConfirmed();
-        navigate(`/g/emergency/${alert.alert_id}`); // 처리 완료 화면
-      },
+      onConfirmed, // 홈에 그대로 있고 띠만 사라져요
       (failure) => setError(failure.message),
     );
 

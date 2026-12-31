@@ -65,10 +65,10 @@ VITE_EMERGENCY_TEL=팀원번호
 ## 화면 흐름 (Figma 01_1 사용자 · 02_1 보호자)
 - 처음 실행 → 소개 4장(한 번만) → 홈 화면에 추가 · 알림 허용 안내 → 시작 화면 → 로그인 · 회원가입
 - 사용자 가입: 역할 고르기 → 내 정보(이름 · 생년월일 · 아이디 · 비밀번호 · 휴대폰 · 이메일)와 동의 → 환영 → 보호자 연결 코드 → 1/3 건강 정보 → 2/3 건강 설문 → 3/3 주소 입력("나중에 하기"도 돼요). 앞의 가입 화면에는 진행 막대가 없어요
-- 주소 찾기: 카카오 우편번호 서비스(`src/api/postcode.js`, 키 필요 없음). 못 불러오면 직접 적어요. 확인용 앱은 바깥 스크립트가 막혀서 예시 주소로 보여줘요
+- 주소 찾기: 카카오 우편번호 서비스(`src/api/postcode.js`, 키 필요 없음). 못 불러오면 직접 적어요. 주소 칸을 누르면 위에서 48px 띄운 판이 열리고, 고르면 판이 닫히면서 상세 주소 칸으로 가요. 확인용 앱은 바깥 스크립트가 막혀서 예시 주소로 보여줘요
 - 보호자 가입: 역할 고르기 → 내 정보 → 환영 → 돌보는 분 연결(코드 6자리) → 3분 안에 입력하면 승인 없이 바로 연결 → 관계 고르기("나중에 하기"도 돼요)
 - 사용자(`/home`, `/report/…`, `/my/…`, `/settings/…`, `/talk`, `/sos`): Figma `01` 페이지 A′ 디자인이에요. 하단 탭 가운데 `응급 119`를 3초 누르면 보호자에게 알림. 홈의 말하는 사람 아이콘 → `AI와 대화하기` → 덕이와 대화
-- 보호자(`/g/home`, `/g/report/…`, `/g/care/…`, `/g/settings/…`, `/g/emergency/…`): Figma `02` 페이지 A′ 디자인이에요. 돌봄 탭은 목록(`/g/care`) → 한 분(`/g/care/번호`) 순서이고, 보고서는 왼쪽 위 동그라미로 볼 사람을 바꿔요. 일반 보호자는 읽기만, 주보호자는 일정 · 설정까지. 왼쪽 아래 덕이 동그라미를 누르면 덕이와 대화(`/g/talk`), 돌봄 → 덕이 일지(`/g/care/번호/journal`). 역할 바꾸기는 설정 → 보호자 권한 설정(`/g/settings/roles`)
+- 보호자(`/g/home`, `/g/report/…`, `/g/care/…`, `/g/settings/…`, `/g/emergency/…`): Figma `02` 페이지 A′ 디자인이에요. 돌봄 탭은 목록(`/g/care`) → 한 분(`/g/care/번호`) 순서이고, 보고서는 왼쪽 위 동그라미로 볼 사람을 바꿔요. 일반 보호자는 읽기만, 주보호자는 일정 · 설정까지. 왼쪽 아래 덕이 동그라미를 누르면 덕이와 대화(`/g/talk`, 설정의 "덕이 버튼 숨기기"로 없앨 수 있고 이 휴대폰에만 저장해요), 돌봄 → 덕이 일지(`/g/care/번호/journal`). 역할 바꾸기는 설정 → 보호자 권한 설정(`/g/settings/roles`)
 - 보고서 6개(`src/pages/ReportPages.jsx`)와 설정(`src/pages/SettingsPage.jsx`)은 사용자와 보호자가 같은 파일을 써요
 - 덕이와 대화에서 말을 글자로 바꾸는 일은 브라우저가 해요. 브라우저에 따라 소리가 그 회사(크롬은 구글, 사파리는 애플) 서버로 갈 수 있어요. 우리 서버에는 글자만 보내요. 이 기능이 없는 브라우저에서는 글자로 적어요
 - 하단 탭은 탭 첫 화면과 보고서에만 보여요. 메뉴 목록은 `src/components/ui/menus.js`
@@ -138,7 +138,7 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 | 직접 입력한 혈당 고치기 · 지우기, 측정 시점 | `PATCH · DELETE /api/glucose/readings/{id}/`, 기록에 `reading_id` · `moment` |
 | 측정기 붙인 날 바꾸기 | `PATCH /api/cgm/sensor/` `{ connected_on }` |
 | 덕이 로봇 등록 · 상태 · 소리 | `GET · POST · PATCH /api/robot/`, `POST /api/robot/reconnect/` |
-| 보호자가 대신 신고 취소 | `POST /api/events/{id}/cancel/`을 승인된 보호자에게도 열어요(덕이가 자동으로 한 신고 포함). `GET /api/events/{id}/`에 `canceled: { by, name, at }`, 알림 `logs`에 `{ kind: "canceled", by }` |
+| 보호자가 대신 신고 취소 | `POST /api/events/{id}/cancel/`을 승인된 보호자에게도 열어요(덕이가 자동으로 한 신고 포함). `GET /api/events/{id}/`에 `canceled: { by, name, at, is_me }`(is_me: 지금 보는 사람이 취소했는지), 알림 `logs`에 `{ kind: "canceled", by }` |
 | 응급 신고 진행 · 119 신고 기록 | `GET /api/events/{id}/` `{ guardians: [{ name, level, confirmed_at }], reported_119, report }`(본인과 승인된 보호자). `report`는 덕이가 응급으로 판단해 서버가 119에 접수한 결과 `{ status: pending · sent · failed, at, address }`(주소는 주보호자에게만)이고, 위급 알림에도 같이 줘요, `POST /api/events/{id}/call-119/` |
 | 사용자에게 뜨는 자동 신고 · 저혈당 창 | 알림 종류 `auto_report`(`event_id`, `report` 포함), `glucose_low` |
 | 보호자가 보는 돌보는 분 | `GET /api/care/` `{ seniors }`, `/api/care/{link_id}/` 아래 `profile/`(주보호자만) · `glucose/readings/` · `schedules/` · `health/` · `cgm/sensor/` · `robot/` · `alert-settings/` · `guardians/` · `hand-over/`. 승인된 연결인지, 주보호자인지 서버가 확인해야 해요 |

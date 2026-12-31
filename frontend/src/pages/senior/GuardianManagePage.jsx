@@ -63,7 +63,7 @@ export default function GuardianManagePage() {
       back
       actions={
         <>
-          {full && <p className="text-sub text-muted">보호자는 최대 {MAX_GUARDIANS}명</p>}
+          {full && <p className="text-sub text-muted">일반 보호자는 최대 {MAX_GUARDIANS - 1}명</p>}
           <Button disabled={full} onClick={() => setShowCode(true)}>
             <Plus size={22} aria-hidden /> 보호자 추가 (연결 코드)
           </Button>

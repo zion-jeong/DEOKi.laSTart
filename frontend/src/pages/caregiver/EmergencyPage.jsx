@@ -27,7 +27,7 @@ const LOG = {
 
 /* 위급 알림 상세 (Figma A′ 응급 769:409). 상황이 달라도 모양은 하나예요: 머리말 → 요약 카드(처리상태) → 버튼.
    119 신고 버튼은 여기 없고, "신고 상황 확인"에서 접수됐는지 봐요.
-   "상황 확인했어요"를 누르면 이 화면에 처리 완료가 보여요 */
+   "상황 확인했어요"를 누르면 홈으로 가요. 취소된 뒤에도 신고 상황은 볼 수 있어요 */
 export default function EmergencyPage() {
   return <WithAlert view={Detail} />;
 }
@@ -62,11 +62,12 @@ function agoText(from, now) {
 }
 
 const cancelAlertOf = (alert, alerts) => alerts.find((a) => a.alert_type === "sos_canceled" && a.event_id && a.event_id === alert.event_id);
-/** 신고를 취소한 사람 → "guardian" | "user" | null(취소 안 함) */
-function canceledBy(alert, alerts) {
+/** 신고를 취소한 사람과 시각 → { by: "guardian" | "user", at } | null(취소 안 함) */
+function cancelOf(alert, alerts) {
   const log = (alert.logs ?? []).find((l) => l.kind === "canceled");
-  if (log) return log.by ?? "user";
-  return cancelAlertOf(alert, alerts) ? "user" : null;
+  if (log) return { by: log.by ?? "user", at: log.at };
+  const notice = cancelAlertOf(alert, alerts);
+  return notice ? { by: "user", at: notice.sent_at } : null;
 }
 const hasLog = (alert, kind) => (alert.logs ?? []).some((l) => l.kind === kind);
 
@@ -124,7 +125,7 @@ function CallButton({ person }) {
 
 /** 처리상태 한 줄. 신고됐는지는 서버가 알려 준 대로만 써요 */
 function statusText(alert, canceled, over) {
-  if (canceled) return canceled === "guardian" ? "대신 취소 처리" : "사용자 취소 처리";
+  if (canceled) return canceled.by === "guardian" ? "대신 취소 처리" : "사용자 취소 처리";
   if (over) return "처리 완료";
   const report = alert.report?.status;
   if (report === "sent") return alert.alert_type === "sos" ? "119 신고됨" : "119 자동 신고됨";
@@ -145,7 +146,7 @@ function Detail({ alert, alerts, reload }) {
   }, []);
 
   const person = usePerson(alert);
-  const canceled = canceledBy(alert, alerts);
+  const canceled = cancelOf(alert, alerts);
   const logs = alert.logs ?? [];
   const over = Boolean(canceled || alert.confirmed_at) || hasLog(alert, "done");
   const value = alert.glucose;
@@ -197,23 +198,21 @@ function Detail({ alert, alerts, reload }) {
               })}
             </ul>
           )}
-          {!canceled && (
-            <div className="flex gap-sm">
-              <Button variant="danger" onClick={() => navigate(`/g/emergency/${alert.alert_id}/report`)}>
-                신고 상황 확인
+          <div className="flex gap-sm">
+            <Button variant="danger" onClick={() => navigate(`/g/emergency/${alert.alert_id}/report`)}>
+              신고 상황 확인
+            </Button>
+            {cancelable && (
+              <Button variant="dangerLine" className="text-ink!" onClick={() => setAsking(true)}>
+                신고 취소하기
               </Button>
-              {cancelable && (
-                <Button variant="dangerLine" className="text-ink!" onClick={() => setAsking(true)}>
-                  신고 취소하기
-                </Button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
           <CallButton person={person} />
           {alert.confirmed_at ? (
             <Button onClick={() => navigate("/g/home", { replace: true })}>홈으로</Button>
           ) : (
-            <Button disabled={busy} onClick={confirm}>
+            <Button disabled={busy} onClick={async () => (await confirm()) && navigate("/g/home", { replace: true })}>
               상황 확인했어요
             </Button>
           )}
@@ -243,7 +242,7 @@ function Detail({ alert, alerts, reload }) {
 
 /** 119 신고 한 줄 → [글, 글자 색] */
 function reportText({ report, byGuardian, canceled }) {
-  if (canceled) return [canceled === "guardian" ? "보호자가 취소했어요" : "사용자가 취소했어요", "text-muted"];
+  if (canceled) return [canceled.at ? `${formatTime(canceled.at)} 취소됨` : "취소됨", "text-muted"];
   if (report?.status === "sent") return [`${formatTime(report.at)} 접수됨`, ""];
   if (byGuardian) return ["보호자가 신고했어요", ""];
   if (report?.status === "pending") return ["접수하는 중", ""];
@@ -256,19 +255,24 @@ function ReportStatus({ alert, alerts, reload }) {
   const { busy, error, setError, confirm } = useConfirm(alert, reload);
   const progress = useEventProgress(alert.event_id);
   const person = usePerson(alert);
-  const canceled = progress?.canceled?.by ?? canceledBy(alert, alerts);
+  const canceled = progress?.canceled ?? cancelOf(alert, alerts);
   const byGuardian = progress?.reported_119 || hasLog(alert, "reported_119");
   const report = progress?.report ?? alert.report;
   const [text, color] = reportText({ report, byGuardian, canceled });
   const over = Boolean(canceled || alert.confirmed_at) || hasLog(alert, "done");
   const needsCall = !over && !byGuardian && !["sent", "pending"].includes(report?.status);
-  const detail = `/g/emergency/${alert.alert_id}`;
+  // 취소한 분 이름: 본인이면 돌보는 분, 보호자면 서버가 알려 준 이름
+  const canceler = canceled && (canceled.by === "guardian" ? canceled.name : (canceled.name ?? person?.name));
 
   return (
     <div className="flex min-h-dvh flex-col bg-page">
       <Hero
         title="신고 상황"
-        sub={`${formatTime(alert.sent_at)} · ${report?.status === "sent" && !canceled && alert.alert_type !== "sos" ? "119 자동 접수됨" : emergencyName(alert)}`}
+        sub={
+          canceled?.at
+            ? `${formatTime(alert.sent_at)} ${report?.status === "sent" ? "접수" : "신고"} · ${formatTime(canceled.at)} 취소됨`
+            : `${formatTime(alert.sent_at)} · ${report?.status === "sent" && alert.alert_type !== "sos" ? "119 자동 접수됨" : emergencyName(alert)}`
+        }
         onBack={() => navigate(-1)}
       />
       <main className="flex flex-1 flex-col gap-lg p-lg">
@@ -277,11 +281,21 @@ function ReportStatus({ alert, alerts, reload }) {
             <b className={`text-title2 ${color}`}>{text}</b>
           </Fact>
           {report?.status === "sent" && report.address && <Fact label="보낸 위치">{report.address}</Fact>}
-          {progress?.guardians.map((g) => (
-            <Fact key={g.name} label={g.level === "primary" ? `${g.name} (주보호자)` : g.name}>
-              {g.confirmed_at ? <b className="text-ok-text">{formatTime(g.confirmed_at)} 확인했어요</b> : "확인 기다리는 중"}
+          {canceler && (
+            <Fact label="취소한 분">
+              <b>
+                {canceler}
+                {canceled.by === "user" ? " (본인)" : canceled.is_me ? " (나)" : ""}
+              </b>
             </Fact>
-          ))}
+          )}
+          {canceled && progress?.guardians.length > 1 && <Fact label="다른 보호자">취소 알림 보냈어요</Fact>}
+          {!canceled &&
+            progress?.guardians.map((g) => (
+              <Fact key={g.name} label={g.level === "primary" ? `${g.name} (주보호자)` : g.name}>
+                {g.confirmed_at ? <b className="text-ok-text">{formatTime(g.confirmed_at)} 확인했어요</b> : "확인 기다리는 중"}
+              </Fact>
+            ))}
         </dl>
         {error && <Notice>{error}</Notice>}
         <div className="mt-auto flex flex-col gap-md pb-safe">
@@ -294,7 +308,7 @@ function ReportStatus({ alert, alerts, reload }) {
           {alert.confirmed_at ? (
             <Button onClick={() => navigate("/g/home", { replace: true })}>홈으로</Button>
           ) : (
-            <Button disabled={busy} onClick={async () => (await confirm()) && navigate(detail, { replace: true })}>
+            <Button disabled={busy} onClick={async () => (await confirm()) && navigate("/g/home", { replace: true })}>
               상황 확인했어요
             </Button>
           )}
