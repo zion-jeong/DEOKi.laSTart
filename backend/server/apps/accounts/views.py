@@ -41,7 +41,8 @@ def _message(detail, status=200):
 
 
 def _json(data):
-    return JsonResponse(data, json_dumps_params={"ensure_ascii": False})
+    # 없는 데이터는 200 + null로 준다 (측정기 · 로봇 · 건강 정보 없음)
+    return JsonResponse(data, safe=False, json_dumps_params={"ensure_ascii": False})
 
 
 def user_data(user):

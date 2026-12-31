@@ -45,15 +45,17 @@ def test_other_methods_not_allowed(client, user):
 
 
 def test_response_format(client, user):
-    add_reading(user, 0)
+    reading = add_reading(user, 0)
     response = client.get(URL)
     assert response.json() == {
         "readings": [
             {
+                "reading_id": reading.reading_id,
                 "measured_at": "2026-01-10T00:00:00Z",
                 "value_mg_dl": 120,
                 "glucose_level": "target",
                 "reading_source": "cgm",
+                "moment": "",
             }
         ],
         "has_more": False,

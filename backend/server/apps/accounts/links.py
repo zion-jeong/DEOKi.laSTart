@@ -10,7 +10,6 @@
 - 예전 방식(승인 기다리는 요청 · 승인)도 남아 있는 요청을 위해 그대로 둔다.
 """
 
-from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -19,7 +18,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.alerts.services import notify_linked, settle_link_requests
 
-from .login_limit import _client_address
+from .login_limit import add_failure, request_keys, too_many
 from .models import Guardianship, User
 from .services import issue_link_code
 from .views import BadInput, _body, _json, _message, _text
@@ -104,23 +103,6 @@ def links(request):
     return _message("사용자나 보호자만 쓸 수 있어요.", 403)
 
 
-def _failure_keys(request):
-    return [f"link-code-failures:user:{request.user.pk}", f"link-code-failures:ip:{_client_address(request)}"]
-
-
-def _too_many_failures(request):
-    return any(cache.get(key, 0) >= CODE_MAX_FAILURES for key in _failure_keys(request))
-
-
-def _count_failure(request):
-    for key in _failure_keys(request):
-        if not cache.add(key, 1, CODE_FAILURE_WINDOW):
-            try:
-                cache.incr(key)
-            except ValueError:  # 두 호출 사이에 기록이 만료된 경우
-                cache.set(key, 1, CODE_FAILURE_WINDOW)
-
-
 def _relation(payload):
     relation = _text(payload, "relation", required=False)
     if len(relation) > RELATION_MAX:
@@ -133,7 +115,7 @@ def _request_link(request):
     user = request.user
     if not user.is_guardian:
         return _message("보호자만 연결할 수 있어요.", 403)
-    if _too_many_failures(request):
+    if too_many(request_keys(request, "link-code"), CODE_MAX_FAILURES):
         return _message(TOO_MANY, 429)
     payload = _body(request)
     if payload is None:
@@ -151,7 +133,8 @@ def _request_link(request):
             .first()
         )
         if senior is None:
-            _count_failure(request)
+            for key in request_keys(request, "link-code"):
+                add_failure(key, CODE_FAILURE_WINDOW)
             return _message(WRONG_CODE, 400)
         if Guardianship.objects.filter(senior=senior, guardian=user).exists():
             return _message("이미 연결한 사용자예요.", 400)

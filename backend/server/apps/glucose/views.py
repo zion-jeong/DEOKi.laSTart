@@ -1,7 +1,7 @@
 import json
 import logging
 import secrets
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
@@ -103,7 +103,8 @@ def _limit_param(request):
     return limit
 
 
-READING_FIELDS = ("measured_at", "value_mg_dl", "glucose_level", "reading_source")
+READING_FIELDS = ("reading_id", "measured_at", "value_mg_dl", "glucose_level", "reading_source", "moment")
+MOMENT_MAX = 20
 
 
 @never_cache
@@ -115,6 +116,11 @@ def readings(request):
         return _message("로그인이 필요합니다.", 401)
     if request.method == "POST":
         return _add_manual_reading(request)
+    return list_readings(request, request.user)
+
+
+def list_readings(request, member):
+    """보호자용(/api/care/<link_id>/glucose/readings/)도 같은 모양으로 쓴다."""
     try:
         start = _datetime_param(request, "start")
         end = _datetime_param(request, "end")
@@ -124,7 +130,7 @@ def readings(request):
     if start and end and start >= end:
         return _message("start는 end보다 앞서야 합니다.", 400)
 
-    queryset = GlucoseReading.objects.filter(member=request.user)
+    queryset = GlucoseReading.objects.filter(member=member)
     if start:
         queryset = queryset.filter(measured_at__gte=start)
     if end:
@@ -139,49 +145,93 @@ def readings(request):
 def _add_manual_reading(request):
     """사용자가 손끝 혈당측정기 등으로 잰 값을 직접 넣는다. 구간은 서버가 계산한다.
 
-    본문: {"value_mg_dl": 120, "measured_at": "2026-12-23T08:30:00+09:00"(없으면 지금)}
+    본문: {"value_mg_dl": 120, "measured_at": "2026-12-23T08:30:00+09:00"(없으면 지금), "moment": "공복"(선택)}
     """
     user = request.user
     if user.role != User.Role.SENIOR:
         return _message("사용자만 혈당을 입력할 수 있어요.", 403)
-    try:
-        payload = json.loads(request.body)
-    except (ValueError, RecursionError):
-        payload = None
-    if not isinstance(payload, dict):
+    payload = _payload(request)
+    if payload is None:
         return _message("혈당 수치를 넣어 주세요.", 400)
-
-    value = payload.get("value_mg_dl")
-    low, high = MANUAL_RANGE
-    # bool은 int의 하위 형식이라 따로 막는다.
-    if type(value) is not int or not low <= value <= high:
-        return _message(f"혈당은 {low}~{high} 사이 숫자로 넣어 주세요.", 400)
-
-    now = timezone.now()
-    measured_at = now
-    if payload.get("measured_at") is not None:
-        raw = payload["measured_at"]
-        measured_at = parse_datetime(raw) if isinstance(raw, str) else None
-        if measured_at is None or timezone.is_naive(measured_at):
-            return _message("측정 시각을 다시 골라 주세요.", 400)
-        if not now - MANUAL_LOOKBACK <= measured_at <= now + CLOCK_SKEW:
-            return _message("측정 시각은 지난 24시간 안에서 골라 주세요.", 400)
-
-    reading = GlucoseReading(
-        member=user,
-        reading_source=GlucoseReading.Source.MANUAL,
-        measured_at=measured_at,
-        value_mg_dl=value,
-        glucose_level=level_for(value),
-    )
+    reading = GlucoseReading(member=user, reading_source=GlucoseReading.Source.MANUAL, measured_at=timezone.now())
+    if failure := _apply_manual(reading, payload, new=True):
+        return failure
     try:
         with transaction.atomic():
             reading.save()
             glucose_alerts(user, [reading])
     except IntegrityError:
         return _message("같은 시각에 입력한 혈당이 있어요.", 400)
+    return _reading_json(reading, 201)
+
+
+def _payload(request):
+    try:
+        payload = json.loads(request.body)
+    except (ValueError, RecursionError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _reading_json(reading, status=200):
     data = {field: getattr(reading, field) for field in READING_FIELDS}
-    return JsonResponse(data, status=201)
+    return JsonResponse(data, status=status, json_dumps_params={"ensure_ascii": False})
+
+
+def _apply_manual(reading, payload, new):
+    """보낸 칸만 검사해 바꾼다(새 기록은 수치가 꼭 있어야 한다). 틀리면 400 응답."""
+    if new or "value_mg_dl" in payload:
+        value = payload.get("value_mg_dl")
+        low, high = MANUAL_RANGE
+        # bool은 int의 하위 형식이라 따로 막는다.
+        if type(value) is not int or not low <= value <= high:
+            return _message(f"혈당은 {low}~{high} 사이 숫자로 넣어 주세요.", 400)
+        reading.value_mg_dl = value
+        reading.glucose_level = level_for(value)
+    if payload.get("measured_at") is not None:
+        raw = payload["measured_at"]
+        measured_at = parse_datetime(raw) if isinstance(raw, str) else None
+        if measured_at is None or timezone.is_naive(measured_at):
+            return _message("측정 시각을 다시 골라 주세요.", 400)
+        now = timezone.now()
+        if not now - MANUAL_LOOKBACK <= measured_at <= now + CLOCK_SKEW:
+            return _message("측정 시각은 지난 24시간 안에서 골라 주세요.", 400)
+        reading.measured_at = measured_at
+    if "moment" in payload:
+        moment = payload["moment"]
+        if moment is None:
+            moment = ""
+        if not isinstance(moment, str) or len(moment.strip()) > MOMENT_MAX:
+            return _message(f"측정 시점은 {MOMENT_MAX}자 이하로 넣어 주세요.", 400)
+        reading.moment = moment.strip()
+    return None
+
+
+@never_cache
+@require_http_methods(["PATCH", "DELETE"])
+def reading_detail(request, reading_id):
+    """직접 입력한 기록만 고치거나 지운다. 측정기 기록은 403. 이미 보낸 위급 알림은 지우지 않는다."""
+    if not request.user.is_authenticated:
+        return _message("로그인이 필요합니다.", 401)
+    reading = GlucoseReading.objects.filter(pk=reading_id, member=request.user).first()
+    if reading is None:
+        return _message("혈당 기록을 찾을 수 없어요.", 404)
+    if reading.reading_source != GlucoseReading.Source.MANUAL:
+        return _message("측정기가 잰 기록은 고칠 수 없어요.", 403)
+    if request.method == "DELETE":
+        reading.delete()
+        return _message("혈당 기록을 지웠어요.")
+    payload = _payload(request)
+    if payload is None:
+        return _message("입력한 값을 다시 확인해 주세요.", 400)
+    if failure := _apply_manual(reading, payload, new=False):
+        return failure
+    try:
+        with transaction.atomic():
+            reading.save()
+    except IntegrityError:
+        return _message("같은 시각에 입력한 혈당이 있어요.", 400)
+    return _reading_json(reading)
 
 
 def _sensor_data(item):
@@ -204,7 +254,7 @@ def _sensor_json(item, status=200):
 @never_cache
 @require_http_methods(["GET", "POST", "PATCH"])
 def sensor(request):
-    """지금 쓰는 혈당측정기. GET: 없으면 null / POST: 연동된 측정기 등록·교체 / PATCH: 사용 기간 바꾸기."""
+    """지금 쓰는 혈당측정기. GET: 없으면 null / POST: 연동된 측정기 등록·교체 / PATCH: 사용 기간 · 붙인 날 바꾸기."""
     if not request.user.is_authenticated:
         return _message("로그인이 필요합니다.", 401)
     if request.method == "GET":
@@ -213,19 +263,32 @@ def sensor(request):
         return _message("사용자만 혈당측정기를 등록할 수 있어요.", 403)
     if request.method == "POST":
         return _register_sensor(request.user)
+    return change_sensor(request, request.user)
 
-    item = CgmSensor.objects.filter(member=request.user).first()
+
+def change_sensor(request, member):
+    """PATCH {wear_days?, connected_on?}. 보호자용(주보호자)도 같이 쓴다."""
+    item = CgmSensor.objects.filter(member=member).first()
     if item is None:
         return _message("연결된 혈당측정기가 없어요.", 404)
-    try:
-        wear_days = json.loads(request.body)["wear_days"]
-    except (ValueError, RecursionError, TypeError, KeyError):
-        wear_days = None
-    # bool은 int의 하위 형식이라 따로 막는다.
-    if type(wear_days) is not int or not 1 <= wear_days <= CgmSensor.MAX_WEAR_DAYS:
-        return _message(f"사용 기간은 1~{CgmSensor.MAX_WEAR_DAYS}일로 정해 주세요.", 400)
-    item.wear_days = wear_days
-    item.save(update_fields=["wear_days"])
+    payload = _payload(request)
+    if not payload or not {"wear_days", "connected_on"} & payload.keys():
+        return _message("바꿀 값을 넣어 주세요.", 400)
+    if "wear_days" in payload:
+        wear_days = payload["wear_days"]
+        # bool은 int의 하위 형식이라 따로 막는다.
+        if type(wear_days) is not int or not 1 <= wear_days <= CgmSensor.MAX_WEAR_DAYS:
+            return _message(f"사용 기간은 1~{CgmSensor.MAX_WEAR_DAYS}일로 정해 주세요.", 400)
+        item.wear_days = wear_days
+    if "connected_on" in payload:
+        try:
+            connected_on = date.fromisoformat(payload["connected_on"])
+        except (TypeError, ValueError):
+            connected_on = None
+        if connected_on is None or connected_on > timezone.localdate():
+            return _message("붙인 날은 오늘이나 지난 날로 골라 주세요.", 400)
+        item.connected_on = connected_on
+    item.save(update_fields=["wear_days", "connected_on"])
     return _sensor_json(item)
 
 

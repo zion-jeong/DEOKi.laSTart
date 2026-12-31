@@ -39,16 +39,29 @@ class RateLimitedModelBackend(ModelBackend):
         return super().authenticate(request, username=username, password=password, **kwargs)
 
 
+def add_failure(key, window=WINDOW_SECONDS):
+    if not cache.add(key, 1, window):
+        try:
+            cache.incr(key)
+        except ValueError:  # 두 호출 사이에 기록이 만료된 경우
+            cache.set(key, 1, window)
+
+
+def too_many(keys, limit):
+    """연결 코드 · 비밀번호 확인처럼 로그인 밖에서 틀린 횟수를 셀 때 쓴다."""
+    return any(cache.get(key, 0) >= limit for key in keys)
+
+
+def request_keys(request, name):
+    """회원과 접속 주소마다 따로 센다."""
+    return [f"{name}:user:{request.user.pk}", f"{name}:ip:{_client_address(request)}"]
+
+
 @receiver(user_login_failed)
 def _count_failure(credentials, request=None, **kwargs):
     if request is None or not credentials.get("username"):
         return
-    key = _key(request, credentials["username"])
-    if not cache.add(key, 1, WINDOW_SECONDS):
-        try:
-            cache.incr(key)
-        except ValueError:  # 두 호출 사이에 기록이 만료된 경우
-            cache.set(key, 1, WINDOW_SECONDS)
+    add_failure(_key(request, credentials["username"]))
 
 
 @receiver(user_logged_in)

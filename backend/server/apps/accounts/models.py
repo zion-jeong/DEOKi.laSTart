@@ -46,7 +46,8 @@ class User(AbstractBaseUser):
     # 가입 때는 안 받고 건강 정보에서 받는다
     gender = models.CharField("성별", max_length=10, choices=Gender.choices, null=True, blank=True)
     birth_date = models.DateField("생년월일", null=True, blank=True)
-    # 사용자만. 119 문자에 넣는 집 주소
+    # 사용자만. 119 문자에 넣는 집 주소 (앱이 카카오 우편번호 서비스로 찾는다)
+    postcode = models.CharField("우편번호", max_length=5, blank=True, default="")
     address = models.CharField("주소", max_length=200, blank=True, default="")
     address_detail = models.CharField("상세 주소", max_length=100, blank=True, default="")
     # 숫자 6자리, 3분만 유효. 한 번 쓰면 지운다

@@ -83,6 +83,8 @@ class GlucoseReading(models.Model):
     # 측정 범위(40~500) 밖이면 숫자 없이 out_low·out_high로만 온다.
     value_mg_dl = models.PositiveSmallIntegerField("혈당 값(mg/dL)", null=True, blank=True)
     glucose_level = models.CharField("혈당 구간", max_length=10, choices=Level.choices)
+    # 직접 입력 때 고르는 측정 시점 글자 ("공복", "식후 2시간", 직접 쓴 글)
+    moment = models.CharField("측정 시점", max_length=20, blank=True, default="")
     reading_saved_at = models.DateTimeField("저장 시각", auto_now_add=True)
 
     class Meta:

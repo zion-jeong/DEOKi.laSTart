@@ -15,6 +15,7 @@ class Schedule(models.Model):
         HOSPITAL = "hospital", "내원"
         EXERCISE = "exercise", "운동"
         WALK = "walk", "산책"
+        OTHER = "other", "기타"
 
     class Repeat(models.TextChoices):
         NONE = "none", "한 번"
@@ -32,13 +33,15 @@ class Schedule(models.Model):
     time = models.TimeField("시각")
     repeat = models.CharField("반복", max_length=10, choices=Repeat.choices, default=Repeat.NONE)
     weekdays = models.JSONField("반복 요일(0 일~6 토)", default=list, blank=True)
+    # 반복 일정을 지우면 지난 완료 기록을 남기려고 줄은 두고 어제로 끝낸다
+    end_date = models.DateField("반복 끝 날", null=True, blank=True)
     created_at = models.DateTimeField("만든 시각", auto_now_add=True)
 
     class Meta:
         verbose_name = verbose_name_plural = "일정"
         constraints = [
             models.CheckConstraint(
-                condition=Q(kind__in=["glucose", "meal", "medicine", "hospital", "exercise", "walk"]),
+                condition=Q(kind__in=["glucose", "meal", "medicine", "hospital", "exercise", "walk", "other"]),
                 name="schedule_kind_check",
             ),
             models.CheckConstraint(condition=Q(repeat__in=["none", "daily", "weekly"]), name="schedule_repeat_check"),
