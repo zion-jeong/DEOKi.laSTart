@@ -71,21 +71,7 @@ VITE_EMERGENCY_TEL=팀원번호
 - 서버에 아직 없는 기능은 값을 지어내지 않고 "준비 중이에요"로 보여요 (JSON이 아닌 404면 자동으로)
 
 ## 디자인 토큰 (`src/index.css`)
-언제 어떤 색·글자·문구를 쓰는지는 [DESIGN.md](DESIGN.md)를 따름.
-
-Figma 새 색("따뜻한 노랑") 변수 값을 따름.
-
-| 쓰는 곳 | Tailwind |
-|---|---|
-| 막대 · 점 · 켠 스위치 | `bg-brand` (글씨에는 흐려서 쓰지 않아요) |
-| 버튼 글씨 · 고른 글씨 | `text-brand-dark` |
-| 확인 버튼 · 고른 칩 / 옅은 바탕 / 테두리 | `bg-brand-soft`, `bg-brand-subtle`, `border-brand-border` |
-| 그래프 선과 막대 | `data` |
-| 글씨 · 회색 글씨 / 바탕 | `text-ink`, `text-muted` / `bg-page`, `bg-fill`, `bg-subtle` |
-| 응급 · 정상 · 주의 | `sos…`, `ok…`, `warn…` |
-| 간격 4~32px | `p-lg`, `gap-md`, `px-2xl` … |
-| 글자 | `text-display`, `text-large`, `text-title1`, `text-title2`, `text-body`, `text-sub`, `text-caption`, `text-tab` |
-| 역할이 정해진 글자 (굵기 포함) | `text-value-lg`, `text-value`, `text-status-lg`, `text-status`, `text-message` |
+토큰 이름과 언제 어떤 색·글자·간격을 쓰는지는 [DESIGN.md](DESIGN.md) 한 곳에만 적어요. 값은 Figma 새 색("따뜻한 노랑") 변수를 따름.
 
 - 간격 이름(`md`, `lg` …)을 토큰으로 정의해서 `max-w-md` 같은 크기 이름은 12px 등으로 바뀌어요. 폭은 `max-w-[448px]`처럼 숫자로 써요.
 - 글자 크기는 rem이라 설정의 글씨 크기를 따라 커져요. 그래프 축 글자만 px로 고정해요.

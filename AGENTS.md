@@ -1,6 +1,6 @@
 # AGENTS.md
 
-덕이(DEOKi) (LASTART) 재가 돌봄 반려로봇. 상세 트리는 docs/ARCHITECTURE.md.
+덕이(DEOKi) (LASTART) 재가 돌봄 반려로봇. 폴더별 설명은 docs/FOLDER_STRUCTURE.md, 데이터 흐름·역할 분담은 docs/ARCHITECTURE.md.
 
 ## 확정 스택
 - 프론트: React(JavaScript) + Vite + Tailwind CSS 반응형 PWA
