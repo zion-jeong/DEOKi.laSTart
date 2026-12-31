@@ -212,3 +212,15 @@ def test_cannot_see_or_confirm_others_alerts(senior, guardians):
     assert logged_in(guardians[2]).get(LIST).json()["alerts"] == []
     assert logged_in(guardians[2]).post(reverse("alerts:confirm", args=[alert_id])).status_code == 404
     assert Client().get(LIST).status_code == 401
+
+
+def test_push_subscription_endpoint_unique(senior):
+    from django.db import IntegrityError, transaction
+
+    from apps.alerts.models import PushSubscription
+
+    PushSubscription.objects.create(member=senior, endpoint="https://push.example/1", p256dh="k", auth="a")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        PushSubscription.objects.create(member=senior, endpoint="https://push.example/1", p256dh="k", auth="a")
+    senior.delete()
+    assert not PushSubscription.objects.exists()

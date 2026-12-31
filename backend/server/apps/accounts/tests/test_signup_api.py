@@ -42,7 +42,6 @@ def guardian_form(**overrides):
         "name": "김철수",
         "gender": "male",
         "phone": "010-2222-3333",
-        "birth_year": 1975,
         "agreed": True,
     }
     return {**data, **overrides}
@@ -61,7 +60,7 @@ def test_senior_signup_logs_in_and_gets_link_code(client, fresh_member_numbers):
     assert client.get(ME).json() == expected
     assert (user.phone, user.gender, user.birth_date) == ("01012345678", "female", date(1950, 3, 1))
     assert user.agreed_at and user.health_agreed_at
-    assert user.birth_year is None
+    assert not hasattr(user, "birth_year")
     assert user.check_password("deoki2026pw")
     assert len(user.link_code) == 10 and user.link_code.isdigit()
 
@@ -72,7 +71,7 @@ def test_guardian_signup(client, fresh_member_numbers):
     assert response.json()["member_id"] == "G0001"
     assert response.json()["linked_senior"] is None
     user = User.objects.get(username="cheolsu12")
-    assert (user.birth_year, user.birth_date, user.link_code, user.health_agreed_at) == (1975, None, None, None)
+    assert (user.birth_date, user.link_code, user.health_agreed_at) == (None, None, None)
 
 
 def test_member_ids_count_up_per_role(client, fresh_member_numbers):
@@ -82,9 +81,17 @@ def test_member_ids_count_up_per_role(client, fresh_member_numbers):
     assert sorted(User.objects.values_list("member_id", flat=True)) == ["G0001", "U0001", "U0002"]
 
 
-def test_email_is_not_stored(client):
-    assert post(client, SIGNUP, form(email="a@example.com")).status_code == 200
-    assert not hasattr(User.objects.get(), "email")
+def test_email_is_optional(client):
+    """이메일은 선택. 넣으면 저장(비밀번호 찾기용), 비우면 빈 값."""
+    assert post(client, SIGNUP, form(email=" a@example.com ")).status_code == 200
+    assert User.objects.get().email == "a@example.com"
+    assert post(client, SIGNUP, guardian_form()).status_code == 200
+    assert User.objects.get(role="guardian").email == ""
+
+
+def test_wrong_email_is_rejected(client):
+    assert post(client, SIGNUP, form(email="not-an-email")).status_code == 400
+    assert not User.objects.exists()
 
 
 @pytest.mark.parametrize(
@@ -123,7 +130,7 @@ def test_rejects_bad_senior_signup(client, overrides):
 
 @pytest.mark.parametrize(
     "overrides",
-    [{"birth_year": None}, {"birth_year": "1975"}, {"birth_year": 1899}, {"birth_year": 2999}, {"birth_year": True}, {"agreed": None}],
+    [{"agreed": None}],
 )
 def test_rejects_bad_guardian_signup(client, overrides):
     assert post(client, SIGNUP, guardian_form(**overrides)).status_code == 400
@@ -131,8 +138,9 @@ def test_rejects_bad_guardian_signup(client, overrides):
 
 
 def test_guardian_does_not_need_senior_only_fields(client):
-    # 보호자는 생년월일·건강정보 동의 없이 가입한다.
-    assert post(client, SIGNUP, guardian_form(birth_date="", health_agreed=False)).status_code == 200
+    # 보호자는 생년월일·출생연도·건강정보 동의 없이 가입한다. 보내도 저장하지 않는다.
+    assert post(client, SIGNUP, guardian_form(birth_date="", birth_year=1975, health_agreed=False)).status_code == 200
+    assert User.objects.get().birth_date is None
 
 
 @pytest.mark.parametrize("body", ["", "[]", "not json"])

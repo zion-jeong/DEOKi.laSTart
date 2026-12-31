@@ -41,9 +41,10 @@ class User(AbstractBaseUser):
     role = models.CharField("역할", max_length=20, choices=Role.choices, null=True, blank=True)
     name = models.CharField("이름", max_length=20)
     phone = models.CharField("휴대폰", max_length=11)
+    # 선택. 비밀번호 찾기에 쓸 예정
+    email = models.EmailField("이메일", blank=True, default="")
     gender = models.CharField("성별", max_length=10, choices=Gender.choices)
     birth_date = models.DateField("생년월일", null=True, blank=True)
-    birth_year = models.SmallIntegerField("출생연도", null=True, blank=True)
     link_code = models.CharField("보호자연결코드", max_length=10, unique=True, null=True, blank=True)
     agreed_at = models.DateTimeField("개인정보 동의", null=True, blank=True)
     health_agreed_at = models.DateTimeField("건강정보 동의", null=True, blank=True)
@@ -138,3 +139,84 @@ class Guardianship(models.Model):
 
     def __str__(self):
         return f"{self.guardian_id} → {self.senior_id}"
+
+
+class HealthInfo(models.Model):
+    """건강 정보. 사용자마다 하나. 성별·나이는 회원 표(gender, birth_date)를 쓴다."""
+
+    class DiabetesType(models.TextChoices):
+        TYPE1 = "type1", "1형 당뇨"
+        TYPE2 = "type2", "2형 당뇨"
+        PRE = "pre", "당뇨병 전단계"
+        OTHER = "other", "기타"
+        NONE = "none", "해당 없음"
+
+    member = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="health",
+        verbose_name="회원번호",
+    )
+    height_cm = models.PositiveSmallIntegerField("키(cm)")
+    weight_kg = models.PositiveSmallIntegerField("몸무게(kg)")
+    diabetes_type = models.CharField("진단 유형", max_length=10, choices=DiabetesType.choices)
+    # 혈당 구간 기준(mg/dL). 기본값은 국제 합의 기준
+    very_low = models.PositiveSmallIntegerField("매우 낮음 기준", default=54)
+    target_low = models.PositiveSmallIntegerField("목표 아래 기준", default=70)
+    target_high = models.PositiveSmallIntegerField("목표 위 기준", default=180)
+    very_high = models.PositiveSmallIntegerField("매우 높음 기준", default=250)
+    updated_at = models.DateTimeField("바꾼 시각", auto_now=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "건강 정보"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(diabetes_type__in=["type1", "type2", "pre", "other", "none"]), name="health_type_check"
+            ),
+            models.CheckConstraint(
+                condition=Q(very_low__lt=models.F("target_low"))
+                & Q(target_low__lt=models.F("target_high"))
+                & Q(target_high__lt=models.F("very_high")),
+                name="health_range_order_check",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.member_id} 건강 정보"
+
+
+class AlertSetting(models.Model):
+    """내 알림 설정. 회원마다 하나. 일정·측정 알림은 사용자(덕이가 알려 주는 알림)만 쓴다."""
+
+    member = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True, related_name="alert_setting",
+        verbose_name="회원번호",
+    )
+    mute = models.BooleanField("무음", default=False)
+    volume = models.PositiveSmallIntegerField("소리 크기(0 작게~2 크게)", default=1)
+    night_off = models.BooleanField("밤에 끄기", default=False)
+    schedule_alarm = models.BooleanField("식사·복약 알림", default=True)
+    measure_alarm = models.BooleanField("혈당 측정 알림", default=False)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "알림 설정"
+        constraints = [models.CheckConstraint(condition=Q(volume__lte=2), name="alert_setting_volume_check")]
+
+    def __str__(self):
+        return f"{self.member_id} 알림 설정"
+
+
+class CareAlertSetting(models.Model):
+    """보호자가 돌보는 분에 대해 받을 알림. 보호자 연결마다 하나."""
+
+    link = models.OneToOneField(
+        Guardianship, on_delete=models.CASCADE, primary_key=True, related_name="alert_setting",
+        verbose_name="보호자연결번호",
+    )
+    glucose_alert = models.BooleanField("혈당 경고", default=True)
+    hospital_alert = models.BooleanField("내원 알림", default=True)
+    missed_alert = models.BooleanField("식사·복약 놓침 알림", default=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "보호자 알림 설정"
+
+    def __str__(self):
+        return f"{self.link_id} 보호자 알림 설정"

@@ -49,3 +49,23 @@ class Alert(models.Model):
 
     def __str__(self):
         return f"{self.member_id} {self.alert_type} {self.sent_at:%Y-%m-%d %H:%M}"
+
+
+class PushSubscription(models.Model):
+    """웹 푸시 구독. 회원의 기기(브라우저)마다 한 줄. 발송은 6-2."""
+
+    subscription_id = models.BigAutoField("구독번호", primary_key=True)
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_subscriptions",
+        verbose_name="회원번호",
+    )
+    endpoint = models.URLField("푸시 주소", max_length=500, unique=True)
+    p256dh = models.CharField("암호화 공개키", max_length=200)
+    auth = models.CharField("인증값", max_length=100)
+    created_at = models.DateTimeField("구독 시각", auto_now_add=True)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "웹 푸시 구독"
+
+    def __str__(self):
+        return f"{self.member_id} 푸시 구독"

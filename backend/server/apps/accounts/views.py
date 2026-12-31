@@ -10,6 +10,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.utils import timezone
@@ -174,7 +175,7 @@ def _new_user(payload):
     """역할별 필수값을 검사해 저장 전 회원을 만든다.
 
     공통: 아이디·비밀번호·이름·성별·휴대폰·개인정보 동의
-    사용자: 생년월일·건강정보 동의 / 보호자: 출생연도
+    사용자만: 생년월일·건강정보 동의 (보호자는 출생 정보를 받지 않는다)
     """
     role = payload.get("role")
     if role not in SIGNUP_ROLES:
@@ -191,18 +192,17 @@ def _new_user(payload):
     if gender not in User.Gender.values:
         raise BadInput("성별을 골라 주세요.")
     phone = _phone(_text(payload, "phone"))
+    email = _email(payload)
     if payload.get("agreed") is not True:
         raise BadInput("개인정보 수집·이용에 동의해 주세요.")
 
     now = timezone.now()
-    user = User(username=username, role=role, name=name, gender=gender, phone=phone, agreed_at=now)
+    user = User(username=username, role=role, name=name, gender=gender, phone=phone, email=email, agreed_at=now)
     if role == User.Role.SENIOR:
         user.birth_date = _birth_date(payload)
         if payload.get("health_agreed") is not True:
             raise BadInput("건강정보 수집·이용에 동의해 주세요.")
         user.health_agreed_at = now
-    else:
-        user.birth_year = _birth_year(payload)
 
     password = payload.get("password")
     if not isinstance(password, str):
@@ -210,6 +210,17 @@ def _new_user(payload):
     _check_password(password, user)
     user.set_password(password)
     return user
+
+
+def _email(payload):
+    """선택 입력. 비우면 빈 값."""
+    email = _text(payload, "email", required=False)
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError as exc:
+            raise BadInput("이메일을 다시 확인해 주세요.") from exc
+    return email
 
 
 def _birth_date(payload):
@@ -220,14 +231,6 @@ def _birth_date(payload):
     if not date(1900, 1, 1) <= birth_date <= timezone.localdate():
         raise BadInput("생년월일을 다시 확인해 주세요.")
     return birth_date
-
-
-def _birth_year(payload):
-    year = payload.get("birth_year")
-    # bool은 int의 하위 형식이라 따로 막는다.
-    if type(year) is not int or not 1900 <= year <= timezone.localdate().year:
-        raise BadInput("출생연도를 다시 확인해 주세요.")
-    return year
 
 
 def _find_user(payload, with_username=False):

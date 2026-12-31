@@ -37,6 +37,8 @@ INSTALLED_APPS = [
     "apps.glucose",
     "apps.events",
     "apps.alerts",
+    "apps.devices",
+    "apps.schedules",
 ]
 
 MIDDLEWARE = [
