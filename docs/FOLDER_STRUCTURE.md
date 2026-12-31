@@ -72,17 +72,18 @@ DEOKi.laSTart/
 │   ├── server/          # Django 메인 서버. 앱과 대화하는 쪽, DB(PostgreSQL) 관리
 │   │   ├── config/      # Django 전체 설정 (settings, urls)
 │   │   ├── apps/
-│   │   │   ├── accounts/   # 회원, 로그인, 역할(당사자/보호자/요양보호사) 권한, 보호 관계, 건강 정보, 알림 설정
-│   │   │   │   └── tests/  # 로그인 기능 자동 검사
-│   │   │   ├── alerts/     # 알림 규칙(혈당 단계·SOS·연결 요청), 알림 저장·목록·확인 API, 웹 푸시 구독 저장. 웹 푸시 발송은 6-2
-│   │   │   │   └── tests/  # 알림 규칙·API 자동 검사
-│   │   │   ├── commands/   # 앱에서 요청한 로봇 명령을 만들고 기록 (검증·전송은 안 함)
-│   │   │   ├── devices/    # 로봇·AI BOX 등록 정보, 소유자 연결, 상태 조회
-│   │   │   │   └── tests/  # 로봇 표 자동 검사
-│   │   │   ├── events/     # 이상징후 저장(낙상·오래 안 움직임은 로봇 연결 단계에서), SOS 보내기·취소 API
-│   │   │   │   └── tests/  # SOS 자동 검사
+│   │   │   ├── accounts/   # 회원, 로그인, 보호자 연결(6자리 코드), 내 정보(profile.py), 보호자가 돌보는 분 보기(care.py), 건강 정보, 알림 설정
+│   │   │   │   └── tests/  # 가입·연결·내 정보·보호자 권한 자동 검사
+│   │   │   ├── alerts/     # 알림 규칙(혈당 단계·응급·연결), 알림 저장·목록·확인 API, 웹 푸시 구독·발송(push.py)
+│   │   │   │   ├── management/commands/  # run_jobs: worker 컨테이너가 1분마다 돌리는 일 (위급 푸시 다시 보내기, 센서 교체 알림)
+│   │   │   │   └── tests/  # 알림 규칙·API·푸시 자동 검사
+│   │   │   ├── commands/   # 앱에서 요청한 로봇 명령(소리·다시 연결)을 만들고 기록 (검증·전송은 안 함). migrations/에 표 기록
+│   │   │   ├── devices/    # 로봇 등록·상태 조회 API, 덕이 일지(덕이가 한 일 문장 기록)
+│   │   │   │   └── tests/  # 로봇·일지 자동 검사
+│   │   │   ├── events/     # 이상징후 저장, 응급 119·덕이 자동 신고, 취소(보호자 대신 포함)·처리 완료, 119 문자(emergency.py)
+│   │   │   │   └── tests/  # 응급 흐름·119 문자 자동 검사
 │   │   │   ├── schedules/  # 일정(식사·복약·내원 등 할 일, 반복)과 날짜별 완료 표시
-│   │   │   │   └── tests/  # 일정 표 자동 검사
+│   │   │   │   └── tests/  # 일정 표·API 자동 검사
 │   │   │   └── glucose/    # 혈당 데이터 저장, 위험 구간 판단 후 알림 요청
 │   │   │       ├── management/commands/  # 터미널에서 실행하는 명령 (sync_cgm: 연동된 측정기 혈당 받아오기, 서버에서 5분마다 자동 실행)
 │   │   │       ├── migrations/  # DB 표를 만들고 바꾼 기록. Django가 자동 생성 (accounts에도 있음)
@@ -92,6 +93,7 @@ DEOKi.laSTart/
 │   │   │   └── caresens_air/    # 실제용: 아이센스 케어센스 에어 연결. 형식 확인 전이라 README(만들 것 안내)만 있음
 │   │   ├── integrations/sms/  # 문자 발송 서비스 연결. solapi.py = 솔라피로 문자 한 통 보내기(119 문자에 사용). tests/에 자동 검사
 │   │   └── schemas/     # 서버용 데이터 형식. contracts에서 자동 생성
+│   ├── gateway/tests/   # 게이트웨이 자동 검사 (command_guard가 contracts 스키마와 같은지, 잘못된 명령을 막는지)
 │   └── gateway/app/     # FastAPI. AI BOX(로봇 쪽)와 대화하는 창구
 │       ├── ws/          # AI BOX와 WebSocket 연결 유지·인증
 │       ├── ingest/      # AI BOX가 보낸 사건·상태 받아서 검사 후 server로 전달

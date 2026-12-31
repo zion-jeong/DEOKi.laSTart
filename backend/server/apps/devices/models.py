@@ -30,3 +30,34 @@ class Robot(models.Model):
 
     def __str__(self):
         return f"{self.device_code} {self.member_id or '미등록'}"
+
+
+class JournalEntry(models.Model):
+    """덕이 일지. 덕이가 한 일을 문장과 시각으로만 남긴다 (영상 · 음성은 저장하지 않는다). 쓰는 곳은 로봇 연결 단계."""
+
+    class Kind(models.TextChoices):
+        PATROL = "patrol", "순찰"
+        MEDICINE = "medicine", "복약 확인"
+        GLUCOSE = "glucose", "혈당"
+        WALK = "walk", "산책"
+        SUMMARY = "summary", "하루 요약"
+
+    log_id = models.BigAutoField("일지번호", primary_key=True)
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="journal", verbose_name="회원번호"
+    )
+    kind = models.CharField("종류", max_length=20, choices=Kind.choices)
+    text = models.CharField("내용", max_length=200)
+    at = models.DateTimeField("시각")
+
+    class Meta:
+        verbose_name = verbose_name_plural = "덕이 일지"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=["patrol", "medicine", "glucose", "walk", "summary"]), name="journal_kind_check"
+            )
+        ]
+        indexes = [models.Index(fields=["member", "-at", "-log_id"], name="journal_member_at_idx")]
+
+    def __str__(self):
+        return f"{self.member_id} {self.at:%Y-%m-%d %H:%M} {self.text}"
