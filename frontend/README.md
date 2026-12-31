@@ -30,7 +30,7 @@ cd frontend
 npm run build:preview
 npx vite preview --outDir dist/preview
 ```
-예시 데이터로 모든 화면을 볼 수 있어요. 오른쪽 `확인` 단추로 사용자 · 보호자와 상황(넘어짐, 저혈당, SOS, 측정기 없음)을 바꿔요.
+예시 데이터로 모든 화면을 볼 수 있어요. 오른쪽 `확인` 단추로 사용자 · 보호자와 상황(넘어짐, 저혈당, 응급 119, 측정기 없음)을 바꿔요.
 - 덕이와 대화의 답은 예시라고 적힌 글만 나와요
 - 예시 데이터는 `src/api/preview.js`, 단추와 목록은 `src/PreviewApp.jsx`에만 있어요. `npm run build`에는 들어가지 않아요
 - 값은 모두 지어낸 것이라 실제 서버가 되는지는 `npm run dev`로 따로 확인해요
@@ -64,7 +64,7 @@ VITE_EMERGENCY_TEL=팀원번호
 
 ## 화면 흐름 (Figma 01_1 사용자 · 02_1 보호자)
 - 처음 실행 → 소개 4장(한 번만) → 홈 화면에 추가 · 알림 허용 안내 → 시작 화면 → 로그인 · 회원가입
-- 사용자 가입: 역할 고르기 → 내 정보(이름 · 생년월일 · 아이디 · 비밀번호 · 휴대폰 · 이메일)와 동의 → 환영 → 보호자 연결 코드 → 건강 정보(서버가 준비됐을 때만)
+- 사용자 가입: 역할 고르기 → 내 정보(이름 · 생년월일 · 아이디 · 비밀번호 · 휴대폰 · 이메일)와 동의 → 환영 → 보호자 연결 코드 → 1/3 건강 정보 → 2/3 건강 설문 → 3/3 주소 입력("나중에 하기"도 돼요). 앞의 가입 화면에는 진행 막대가 없어요
 - 보호자 가입: 역할 고르기 → 내 정보 → 환영 → 돌보는 분 연결(코드 6자리) → 3분 안에 입력하면 승인 없이 바로 연결 → 관계 고르기("나중에 하기"도 돼요)
 - 사용자(`/home`, `/report/…`, `/my/…`, `/settings/…`, `/talk`, `/sos`): Figma `01` 페이지 A′ 디자인이에요. 하단 탭 가운데 `응급 119`를 3초 누르면 보호자에게 알림. 홈의 말하는 사람 아이콘 → `AI와 대화하기` → 덕이와 대화
 - 보호자(`/g/home`, `/g/report/…`, `/g/care/…`, `/g/settings/…`, `/g/emergency/…`): Figma `02` 페이지 A′ 디자인이에요. 돌봄 탭은 목록(`/g/care`) → 한 분(`/g/care/번호`) 순서이고, 보고서는 왼쪽 위 동그라미로 볼 사람을 바꿔요. 일반 보호자는 읽기만, 주보호자는 일정 · 설정까지. 왼쪽 아래 덕이 동그라미를 누르면 덕이와 대화(`/g/talk`), 돌봄 → 덕이 일지(`/g/care/번호/journal`). 역할 바꾸기는 설정 → 보호자 권한 설정(`/g/settings/roles`)
@@ -116,7 +116,7 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 | 혈당측정기 사용 기간 바꾸기 | `PATCH /api/cgm/sensor/` `{ wear_days }` (1~15) | 바뀐 측정기 정보 |
 | 혈당 기록 | `GET /api/glucose/readings/` | `{ readings: [{ measured_at, value_mg_dl, glucose_level, reading_source }], has_more }` |
 | 혈당 직접 입력 | `POST /api/glucose/readings/` `{ value_mg_dl, measured_at }` (40~500, 지난 24시간) | 저장된 기록 (201) |
-| SOS 보내기 · 취소 | `POST /api/events/sos/` · `POST /api/events/{event_id}/cancel/` | `{ event_id, guardian_count }` · `{ guardian_count }` |
+| 응급 119 신고 · 취소 | `POST /api/events/sos/` · `POST /api/events/{event_id}/cancel/` | `{ event_id, guardian_count }` · `{ guardian_count }` |
 | 🔔 알림 목록 · 확인 | `GET /api/alerts/` · `POST /api/alerts/{alert_id}/confirm/` | `{ alerts, unread_count }` · `{ alert }`. 안 읽은 개수는 내 정보 `unread_alerts` |
 
 남은 일: 자동 로그인 끄기(브라우저 닫으면 로그아웃), 휴대폰 알림창 푸시(6-2)
@@ -128,8 +128,8 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 |---|---|
 | **회원가입 (지금은 실패해요)** | 화면은 `birth_date`(사용자) · `email`(선택)을 보내고 출생연도 · 성별은 안 보내요. `POST /api/auth/signup/`에서 `birth_year` · `gender` 필수를 풀고, 아이디 형식과 비밀번호 규칙을 화면(형식 없음, 4글자 이상)과 맞추고, `email`을 저장해야 해요 |
 | **보호자 연결 (지금은 실패해요)** | 화면을 6자리 · 3분 제한 · 승인 없이 바로 연결로 바꿨어요. ① `GET · POST /api/links/code/`가 `{ code, expires_in }`(남은 초, 처음 180)을 주고, 시간이 지난 코드로 `GET`하면 새 코드를 줘요 ② `POST /api/links/`는 `senior_name` 없이 `{ code }`만 받고(관계는 연결한 뒤 `PATCH /api/links/{link_id}/` `{ relation }`로 저장), 시간 안의 코드면 바로 연결하고 `approved: true`를 줘요. 첫 보호자가 주보호자예요 ③ 지난 코드 · 틀린 코드는 400과 `detail` 문구 ④ 6자리는 맞혀 볼 수 있으니 틀린 횟수를 꼭 제한하고, 연결되면 사용자에게 알림을 보내요 ⑤ 서버 `apps/accounts/services.py`의 `LINK_CODE_LENGTH`를 10에서 6으로 바꾸고, 이미 가입한 사용자는 코드를 재발급받아야 해요 |
-| 개인정보 수정 · 비밀번호 변경 · 탈퇴 | `GET · PATCH /api/auth/profile/`, `POST /api/auth/password-change/`, `POST /api/auth/withdraw/` |
-| 건강 정보 | `GET · PUT /api/health-info/` (`/api/health/`는 서버 상태 확인이 이미 써요). `age`는 서버가 계산해서 줘요 |
+| 개인정보 수정 · 비밀번호 변경 · 탈퇴 | `GET · PATCH /api/auth/profile/` `{ username, name, phone, email, birth_date, address: { road, detail } }`(생년월일과 주소는 사용자만), `POST /api/auth/password-change/`, `POST /api/auth/withdraw/` |
+| 건강 정보 | `GET · PUT /api/health-info/` (`/api/health/`는 서버 상태 확인이 이미 써요). 생년월일은 개인정보에 있고, `age`는 서버가 계산해서 줘요 |
 | 오늘 할 일 · 일정 | `GET · POST /api/schedules/?from=&to=`, `PATCH · DELETE /api/schedules/{id}/`, `POST /api/schedules/{id}/done/` |
 | 알림 끄기 · 야간 알림 끄기 | `GET · PATCH /api/settings/alerts/` `{ all_off, night_off }`. 위급 알림은 끄지 않아요 |
 | 덕이 일지 | `GET /api/care/{link_id}/journal/?before=&limit=30` → `{ items: [{ log_id, kind, text, at }], next_cursor }` |
@@ -137,8 +137,8 @@ Figma 새 색("따뜻한 노랑") 변수 값을 따름.
 | 직접 입력한 혈당 고치기 · 지우기, 측정 시점 | `PATCH · DELETE /api/glucose/readings/{id}/`, 기록에 `reading_id` · `moment` |
 | 측정기 붙인 날 바꾸기 | `PATCH /api/cgm/sensor/` `{ connected_on }` |
 | 덕이 로봇 등록 · 상태 · 소리 | `GET · POST · PATCH /api/robot/`, `POST /api/robot/reconnect/` |
-| 응급 신고 진행 · 119 신고 기록 | `GET /api/events/{id}/` `{ guardians, reported_119 }`, `POST /api/events/{id}/call-119/` |
-| 사용자에게 뜨는 넘어짐 · 저혈당 창 | 알림 종류 `fall_check`, `glucose_low` |
-| 보호자가 보는 돌보는 분 | `GET /api/care/` `{ seniors }`, `/api/care/{link_id}/` 아래 `glucose/readings/` · `schedules/` · `health/` · `cgm/sensor/` · `robot/` · `alert-settings/` · `guardians/` · `hand-over/`. 승인된 연결인지, 주보호자인지 서버가 확인해야 해요 |
+| 응급 신고 진행 · 119 신고 기록 | `GET /api/events/{id}/` `{ guardians, reported_119, report }`. `report`는 덕이가 응급으로 판단해 서버가 119에 접수한 결과 `{ status: pending · sent · failed, at }`이고, 위급 알림에도 같이 줘요, `POST /api/events/{id}/call-119/` |
+| 사용자에게 뜨는 자동 신고 · 저혈당 창 | 알림 종류 `auto_report`(`event_id`, `report` 포함), `glucose_low` |
+| 보호자가 보는 돌보는 분 | `GET /api/care/` `{ seniors }`, `/api/care/{link_id}/` 아래 `profile/`(주보호자만) · `glucose/readings/` · `schedules/` · `health/` · `cgm/sensor/` · `robot/` · `alert-settings/` · `guardians/` · `hand-over/`. 승인된 연결인지, 주보호자인지 서버가 확인해야 해요 |
 | 위급 알림 상세 | 알림에 `senior { link_id, name, relation, phone }`, `place`, `state`, `glucose`, `logs [{ kind, text, at }]`. 위급 알림에 `POST /api/alerts/{id}/confirm/`이 오면 그 일은 "처리 완료"예요. 다른 보호자에게도 `logs`에 `{ kind: "done", text }`로 보여줘야 해요 |
 | 알림이 온 곳 (선택) | 알림에 `source`(예: "덕이 카메라", "연속혈당측정기"). 없으면 화면에 "혈당 · 복약 · 위급"처럼 종류만 보여줘요. 혈당 알림은 `glucose` 값이 있어야 위험 · 주의를 정확히 나눠요 |

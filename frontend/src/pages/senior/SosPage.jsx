@@ -10,8 +10,9 @@ import { useHold } from "../../hooks/useHold.js";
 const PROGRESS_MS = 5000;
 
 /*
- * 응급 신고 (Figma: USR_쉬운 응급 신고 647:1242 · 1246 / 쉬운 SOS 진행 647:1250)
+ * 응급 신고 (Figma: USR_쉬운 응급 신고 647:1242 · 1246 / 쉬운 응급 신고 진행 647:1250)
  * 3초 누르면 서버로 보내고, 연결된 보호자 모두에게 알림이 저장돼요.
+ * 덕이가 넘어짐을 보고 스스로 신고했으면(?auto=1) 신고 취소 없이 진행 상황만 보여요 (Figma 01 A′: 자동 신고).
  * "119에 신고 문자가 접수됐어요"는 서버가 접수했다고 알려 줄 때만 보여요.
  */
 export default function SosPage() {
@@ -87,7 +88,9 @@ export default function SosPage() {
         guardianCount={location.state?.guardians}
         busy={status === "canceling"}
         error={error}
+        auto={params.get("auto") === "1"}
         onCancel={cancel}
+        onBack={goHome}
       />
     );
   }
@@ -143,7 +146,13 @@ function Message({ title, desc, children }) {
   );
 }
 
-function Progress({ eventId, guardianCount, busy, error, onCancel }) {
+const AUTO_TEXT = {
+  sent: "덕이가 넘어짐을 감지해\n119에 신고했어요",
+  pending: "덕이가 넘어짐을 감지해\n119에 신고하고 있어요",
+  failed: "119 신고를 보내지 못했어요\n전화로 119에 알려 주세요",
+};
+
+function Progress({ eventId, guardianCount, busy, error, auto, onCancel, onBack }) {
   const [progress, setProgress] = useState(null);
 
   const load = useCallback(() => fetchSosProgress(eventId), [eventId]);
@@ -177,12 +186,15 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
         ? `보호자 ${count}명에게 알렸어요`
         : "연결된 보호자가 없어요";
 
+  let text = progress?.reported_119 ? "119에 신고 문자가 접수됐어요" : told;
+  if (auto) text = AUTO_TEXT[progress?.report?.status ?? "pending"];
+
   return (
     <main className="flex min-h-dvh flex-col bg-subtle">
       <header className="flex min-h-[222px] flex-col items-center justify-center gap-sm bg-sos px-lg py-2xl text-center text-white">
-        <h1 className="text-display font-bold">응급 신고</h1>
-        <p className="text-title1 font-bold" aria-live="polite">
-          {progress?.reported_119 ? "119에 신고 문자가 접수됐어요" : told}
+        <h1 className="text-display font-bold">{auto ? "자동 신고" : "응급 신고"}</h1>
+        <p className="text-title1 font-bold whitespace-pre-line" aria-live="polite">
+          {text}
         </p>
       </header>
       <div className="flex flex-1 flex-col gap-xl px-2xl py-xl">
@@ -202,14 +214,20 @@ function Progress({ eventId, guardianCount, busy, error, onCancel }) {
             ))}
           </section>
         )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onCancel}
-          className="mx-auto mt-auto flex min-h-[140px] w-[220px] cursor-pointer items-center justify-center rounded-3xl bg-sos-soft text-display font-bold text-sos disabled:opacity-40"
-        >
-          신고 취소
-        </button>
+        {auto ? (
+          <div className="mt-auto">
+            <BackButton onClick={onBack} />
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            className="mx-auto mt-auto flex min-h-[140px] w-[220px] cursor-pointer items-center justify-center rounded-3xl bg-sos-soft text-display font-bold text-sos disabled:opacity-40"
+          >
+            신고 취소
+          </button>
+        )}
       </div>
     </main>
   );

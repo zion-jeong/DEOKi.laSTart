@@ -26,10 +26,10 @@ const markIntroSeen = () => {
 
 /* Figma: COM_DEOKi 소개 1/4 ~ 4/4 (647:1676 …), 앱을 처음 열 때 한 번만 */
 const SLIDES = [
-  { title: "집 안을 함께 지켜요", desc: "응급 상황이면 SOS 화면이 뜨고\n보호자에게 바로 알림" },
+  { title: "집 안을 함께 지켜요", desc: "응급 상황이면 119에 신고하고\n보호자에게 바로 알림" },
   { title: "혈당을 함께 챙겨요", desc: "매일 혈당을 모아\n보고서로 보여 줘요" },
   { title: "일정을 기록하고 알려 줘요", desc: "약 · 측정 시간에\n덕이 목소리와 앱으로 알림" },
-  { title: "119로 신고해 줘요", desc: "SOS 버튼을 3초 누르면\n119 연결" },
+  { title: "119로 신고해 줘요", desc: "응급 119 버튼을 3초 누르면\n119 연결" },
 ];
 
 export default function IntroPage() {

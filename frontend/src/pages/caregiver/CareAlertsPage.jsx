@@ -12,6 +12,7 @@ import { isEmergency } from "../../hooks/useAlertWatch.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { call119 } from "./call119.js";
 import { AlertRows } from "../AlertsPage.jsx";
+import { autoReported } from "./care.js";
 import { careLevelOf } from "./level.js";
 
 const FILTERS = [
@@ -142,7 +143,12 @@ function UrgentCard({ alert, onOpen, onConfirm, onError }) {
         <span className="flex flex-col gap-xs">{text}</span>
       )}
       <span className="flex gap-sm">
-        {urgent && (
+        {urgent && autoReported(alert) && (
+          <button type="button" className={solid} onClick={onOpen}>
+            신고 상황 보기
+          </button>
+        )}
+        {urgent && !autoReported(alert) && (
           <button type="button" className={solid} onClick={() => onError(call119(alert.event_id))}>
             <Phone size={17} aria-hidden /> 119 신고
           </button>

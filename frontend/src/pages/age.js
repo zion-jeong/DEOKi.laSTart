@@ -13,12 +13,5 @@ export function ageOf(birth, today = todayKey()) {
   return today.slice(5) < birth.slice(5) ? years - 1 : years;
 }
 
-/** 건강 정보 카드 한 줄 → "1948.03.15 · 만 78세 · 여성". 서버가 안 준 것은 빼요 */
-export const personLine = ({ birth_date: birth, age, gender }) =>
-  [
-    birth && birth.replaceAll("-", "."),
-    birth ? `만 ${ageOf(birth)}세` : age && `만 ${age}세`,
-    { male: "남성", female: "여성" }[gender],
-  ]
-    .filter(Boolean)
-    .join(" · ");
+/** 건강 정보 카드 한 줄 → "만 78세 · 여성". 나이는 서버가 계산해서 줘요. 안 준 것은 빼요 */
+export const personLine = ({ age, gender }) => [age && `만 ${age}세`, { male: "남성", female: "여성" }[gender]].filter(Boolean).join(" · ");

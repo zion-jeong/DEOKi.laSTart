@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { changePassword, fetchProfile, saveProfile, withdraw } from "../api/profile.js";
+import AddressFields from "../components/ui/AddressFields.jsx";
 import Button from "../components/ui/Button.jsx";
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import { Checkbox } from "../components/ui/controls.jsx";
@@ -10,9 +11,11 @@ import Notice from "../components/ui/Notice.jsx";
 import { ButtonPair, Page } from "../components/ui/Screen.jsx";
 import { LoadState } from "../components/ui/States.jsx";
 import TextField from "../components/ui/TextField.jsx";
-import { isGuardian, useAuth } from "../hooks/useAuth.js";
-import { useCare } from "../hooks/useCare.js";
+import { BirthSheet } from "../components/ui/WheelSheet.jsx";
+import { isGuardian, isSenior, useAuth } from "../hooks/useAuth.js";
+import { useCare, useSubject } from "../hooks/useCare.js";
 import { useLoad } from "../hooks/useLoad.js";
+import { birthText } from "./age.js";
 import { emailHint, formatPhone, PHONE_RULE, pw2Hint, pwOk } from "./auth/validate.js";
 
 /*
@@ -33,12 +36,13 @@ export function AccountPage() {
   );
 }
 
+const fetchMine = () => fetchProfile();
 const maskPhone = (phone) => phone.replace(/^(\d+)-\d+-/, (_, head) => `${head}-****-`);
 
 function GuardianAccount() {
   const { user } = useAuth();
   const { seniors } = useCare();
-  const { data } = useLoad(fetchProfile);
+  const { data } = useLoad(fetchMine);
   const base = "/g/settings/account";
   return (
     <Page title="개인정보 관리" back className="pt-md!" gap="gap-[14px]">
@@ -59,33 +63,54 @@ function GuardianAccount() {
   );
 }
 
-/** 개인정보 보기 → [수정하기] → 고치기. 아이디는 못 바꿔요 */
+/**
+ * 개인정보 보기 → [수정하기] → 고치기. 아이디는 못 바꿔요.
+ * 본인 것과, 주보호자가 돌봄에서 여는 돌보는 분의 것(주소에 linkId)이 같은 화면이에요.
+ */
 export function ProfileEditPage() {
-  const state = useLoad(fetchProfile);
+  const { linkId } = useParams();
+  const { senior } = useSubject();
+  const state = useLoad(useCallback(() => fetchProfile(linkId), [linkId]));
+  const title = linkId ? `${senior.name}님 개인정보` : "개인정보 수정";
   if (!state.data) {
     return (
-      <Page title="개인정보 수정" back>
+      <Page title={title} back>
         <LoadState state={state}>{() => null}</LoadState>
       </Page>
     );
   }
-  return <ProfileForm profile={state.data} onSaved={state.setData} />;
+  return <ProfileForm title={title} linkId={linkId} profile={state.data} onSaved={state.setData} />;
 }
 
-function ProfileForm({ profile, onSaved }) {
-  const { refresh } = useAuth();
+const addressText = (address) => [address?.road, address?.detail].filter(Boolean).join(", ");
+
+function ProfileForm({ title, linkId, profile, onSaved }) {
+  const { user, refresh } = useAuth();
+  const care = useCare();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(profile);
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const valid = form.name.trim() && PHONE_RULE.test(form.phone) && !emailHint(form.email);
+  const senior = Boolean(linkId) || isSenior(user); // 생년월일과 주소는 사용자에게만 있어요
+  const valid = form.name.trim() && PHONE_RULE.test(form.phone) && (linkId || !emailHint(form.email));
 
   const save = async () => {
     setBusy(true);
     setError("");
+    const change = { name: form.name.trim(), phone: form.phone };
+    if (!linkId) change.email = (form.email ?? "").trim();
+    if (senior) {
+      const road = form.address?.road?.trim() ?? "";
+      change.birth_date = form.birth_date;
+      change.address = road ? { road, detail: form.address.detail?.trim() ?? "" } : null;
+    }
     try {
-      onSaved(await saveProfile({ name: form.name.trim(), phone: form.phone, email: form.email.trim() }));
-      refresh();
+      const saved = await saveProfile(change, linkId);
+      onSaved(saved);
+      setForm(saved);
+      if (linkId) care.reload();
+      else refresh();
       setEditing(false);
     } catch (failure) {
       setError(failure.message);
@@ -104,12 +129,13 @@ function ProfileForm({ profile, onSaved }) {
 
   return (
     <Page
-      title="개인정보 수정"
+      title={title}
       back
+      className="px-2xl!"
       actions={
         editing ? (
           <ButtonPair>
-            <Button variant="secondary" onClick={() => (setForm(profile), setEditing(false))}>
+            <Button variant="secondary" onClick={() => (setForm(profile), setEditing(false), setError(""))}>
               취소
             </Button>
             <Button disabled={!valid || busy} onClick={save}>
@@ -122,19 +148,48 @@ function ProfileForm({ profile, onSaved }) {
       }
     >
       {error && <Notice>{error}</Notice>}
-      <p className="text-caption font-medium text-muted">로그인 정보</p>
-      <TextField label="아이디" value={profile.username} disabled />
-      <p className="mt-2xl text-caption font-medium text-muted">프로필</p>
+      {!linkId && (
+        <>
+          <p className="text-body font-medium text-muted">로그인 정보</p>
+          <TextField label="아이디" value={profile.username} disabled />
+        </>
+      )}
+      <p className={`text-body font-medium text-muted ${linkId ? "" : "mt-lg"}`}>{linkId ? `${profile.name}님 정보` : "프로필"}</p>
       <TextField label="이름" maxLength={20} {...field("name")} />
+      {senior && (
+        <TextField as="button" type="button" label="생년월일" disabled={!editing} readable onClick={() => setPicking(true)}>
+          {form.birth_date ? birthText(form.birth_date) : <span className="text-ink-disabled">{editing ? "눌러서 고르기" : "아직 없음"}</span>}
+        </TextField>
+      )}
       <TextField label="휴대폰 번호" inputMode="numeric" {...field("phone", formatPhone)} />
-      <TextField
-        label="이메일"
-        optional
-        type="email"
-        placeholder="example@email.com"
-        {...field("email")}
-        hint={editing ? emailHint(form.email) : null}
-      />
+      {senior &&
+        (editing ? (
+          <AddressFields address={form.address} onChange={(address) => setForm({ ...form, address })} />
+        ) : (
+          <TextField as="p" label="주소">
+            {addressText(form.address) || <span className="text-ink-disabled">아직 없음</span>}
+          </TextField>
+        ))}
+      {!linkId && (
+        <TextField
+          label="이메일"
+          optional
+          type="email"
+          placeholder="example@email.com"
+          {...field("email")}
+          hint={editing ? emailHint(form.email) : null}
+        />
+      )}
+      {picking && (
+        <BirthSheet
+          initial={form.birth_date || undefined}
+          onClose={() => setPicking(false)}
+          onDone={(birth) => {
+            setForm({ ...form, birth_date: birth });
+            setPicking(false);
+          }}
+        />
+      )}
     </Page>
   );
 }

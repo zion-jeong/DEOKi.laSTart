@@ -19,7 +19,7 @@ import { useCare } from "../../hooks/useCare.js";
 import { dailyPoints, dayRange, minuteOfDay, readingsOfDay, todayKey } from "../senior/dailyReport.js";
 import { trendOf } from "../senior/glucoseText.js";
 import { call119 } from "./call119.js";
-import { alertOf, byUrgency, careLine, careStatus, emergencyName } from "./care.js";
+import { alertOf, autoReported, byUrgency, careLine, careStatus, emergencyName } from "./care.js";
 import { careLevelOf, STATUS_TEXT } from "./level.js";
 
 const RELOAD_MS = 60 * 1000;
@@ -142,7 +142,8 @@ function EmergencyBanner({ alert, seniors, onCall, onConfirmed }) {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const person = alert.senior ?? (seniors.length === 1 ? seniors[0] : null);
-  const place = [formatTime(alert.sent_at), alert.place, alert.state].filter(Boolean).join(" · ");
+  const auto = autoReported(alert);
+  const place = [formatTime(alert.sent_at), alert.place, auto ? "119 자동 신고됨" : alert.state].filter(Boolean).join(" · ");
   const confirm = () =>
     confirmAlert(alert.alert_id).then(
       () => {
@@ -174,10 +175,10 @@ function EmergencyBanner({ alert, seniors, onCall, onConfirmed }) {
         )}
         <button
           type="button"
-          onClick={() => setError(call119(alert.event_id))}
+          onClick={() => (auto ? navigate(`/g/emergency/${alert.alert_id}`) : setError(call119(alert.event_id)))}
           className="min-h-[48px] flex-1 cursor-pointer rounded-xl border-2 border-white bg-sos text-title2 font-bold active:bg-sos-pressed"
         >
-          119 신고
+          {auto ? "신고 상황 보기" : "119 신고"}
         </button>
       </div>
       <button type="button" onClick={confirm} className="min-h-[40px] cursor-pointer self-start text-body font-medium underline underline-offset-4">

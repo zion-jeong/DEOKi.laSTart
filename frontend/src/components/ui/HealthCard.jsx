@@ -19,7 +19,7 @@ export default function HealthCard({ state, onEdit }) {
         {(data) =>
           data ? (
             <dl className="flex flex-col gap-sm">
-              <Fact label="생년월일">{personLine(data)}</Fact>
+              <Fact label="나이 · 성별">{personLine(data)}</Fact>
               <Fact label="키 · 몸무게">
                 {data.height_cm} cm · {data.weight_kg} kg
               </Fact>

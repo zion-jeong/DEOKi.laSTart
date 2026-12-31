@@ -231,6 +231,7 @@ export default function App() {
               <Route path="journal" element={<JournalPage />} />
               <Route path="hospital" element={<HospitalPage />} />
               <Route element={<PrimaryOnly />}>
+                <Route path="profile" element={<ProfileEditPage />} />
                 <Route path="health" element={<HealthPage />} />
                 <Route path="calendar/new" element={<ScheduleFormPage />} />
                 <Route path="calendar/:scheduleId" element={<ScheduleFormPage />} />

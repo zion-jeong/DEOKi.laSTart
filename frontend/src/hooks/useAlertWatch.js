@@ -33,5 +33,5 @@ export function useAlertWatch() {
   return { alerts, reload };
 }
 
-/** 아직 확인하지 않은 위급 알림 (넘어짐 · SOS) */
+/** 아직 확인하지 않은 위급 알림 (넘어짐 · 응급 119) */
 export const isEmergency = (alert) => ["emergency", "sos"].includes(alert.alert_type) && !alert.confirmed_at;

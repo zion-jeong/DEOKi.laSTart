@@ -19,7 +19,7 @@ const YELLOW = { row: "bg-brand-subtle", icon: "bg-brand-soft text-brand-dark", 
 const TYPE = {
   emergency: { icon: Siren, tone: RED },
   sos: { icon: Siren, tone: RED },
-  fall_check: { icon: Siren, tone: RED },
+  auto_report: { icon: Siren, tone: RED },
   glucose_low: { icon: Droplet, tone: RED },
   sos_canceled: { icon: Check, tone: GRAY },
   glucose: { icon: Droplet, tone: YELLOW },

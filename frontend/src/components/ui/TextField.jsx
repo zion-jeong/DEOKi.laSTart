@@ -44,7 +44,7 @@ export default function TextField({
       <div className={`flex min-h-[52px] items-center rounded-xl px-lg ${inputProps.disabled && !readable ? "bg-fill" : "bg-page"} ${border}`}>
         <Field
           id={id}
-          className={`min-w-0 flex-1 bg-transparent text-left text-body text-ink outline-none placeholder:text-ink-disabled ${readable ? "" : "disabled:text-ink-disabled"} ${inputClassName}`}
+          className={`min-w-0 flex-1 bg-transparent text-left text-body text-ink outline-none placeholder:text-ink-disabled ${as === "p" ? "py-md" : ""} ${readable ? "" : "disabled:text-ink-disabled"} ${inputClassName}`}
           aria-invalid={tone === "error" || undefined}
           {...inputProps}
         />

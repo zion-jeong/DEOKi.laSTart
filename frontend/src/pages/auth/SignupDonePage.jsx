@@ -12,8 +12,7 @@ import { isSenior, useAuth } from "../../hooks/useAuth.js";
 import { useLoad } from "../../hooks/useLoad.js";
 
 /*
- * Figma: COM_회원가입 완료 → 보호자 연결 코드(사용자) → 건강 정보
- * 건강 정보 첫 단계에는 나이가 없어요 (가입할 때 생년월일을 받아요).
+ * Figma: COM_회원가입 완료 → 보호자 연결 코드(사용자) → 1/3 건강 정보 → 2/3 건강 설문 → 3/3 주소 입력
  * 보호자는 환영 화면에서 바로 "돌보는 분 연결하기"로 가요.
  */
 export default function SignupDonePage() {

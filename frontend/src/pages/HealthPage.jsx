@@ -2,20 +2,20 @@ import { Check, ChevronDown, ChevronRight, Lightbulb } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { fetchHealth, saveHealth } from "../api/profile.js";
+import { fetchHealth, saveHealth, saveProfile } from "../api/profile.js";
 import { DeokiFace } from "../components/ui/Art.jsx";
 import BottomSheet, { SheetClose } from "../components/ui/BottomSheet.jsx";
-import Button from "../components/ui/Button.jsx";
-import { OptionGrid, RadioMark } from "../components/ui/controls.jsx";
+import AddressFields from "../components/ui/AddressFields.jsx";
+import Button, { TextButton } from "../components/ui/Button.jsx";
+import { OptionGrid, RadioMark, Steps } from "../components/ui/controls.jsx";
 import Notice from "../components/ui/Notice.jsx";
 import { ButtonPair, Page } from "../components/ui/Screen.jsx";
 import { LoadState } from "../components/ui/States.jsx";
 import TextField from "../components/ui/TextField.jsx";
 import Toast from "../components/ui/Toast.jsx";
-import { BirthSheet, range, ValueSheet } from "../components/ui/WheelSheet.jsx";
+import { range, ValueSheet } from "../components/ui/WheelSheet.jsx";
 import { useSubject } from "../hooks/useCare.js";
 import { useLoad } from "../hooks/useLoad.js";
-import { ageOf, birthText } from "./age.js";
 
 // desc · care: 저장한 뒤 결과 카드에 나오는 안내. 진단 · 처방처럼 읽히는 말은 쓰지 않아요
 export const DIABETES_TYPES = [
@@ -78,21 +78,23 @@ const LIMITS = [
 
 /*
  * 건강 정보
- * 사용자 가입 직후(?first=1)와 주보호자가 돌봄 탭에서 고칠 때: 1/2 · 2/2로 나눠 물어봐요 (Figma: 건강 정보)
- * 사용자가 내 정보에서 열 때: 한 화면에서 보기 → [수정하기] → 고치기 (Figma: 건강 정보 수정)
+ * 사용자 가입 직후(?first=1): 1/3 건강 정보 → 2/3 건강 설문 → 결과 → 3/3 주소 입력 (Figma 01 A′: 가입)
+ * 내 정보에서, 또는 주보호자가 돌봄에서 열 때: 한 화면에서 보기 → [수정하기] → 고치기
+ * 생년월일과 주소는 개인정보(AccountPages)에 있어요.
  */
 export default function HealthPage() {
-  const { linkId } = useSubject();
+  const { linkId, senior } = useSubject();
   const [params] = useSearchParams();
   const first = params.get("first") === "1";
   const load = useCallback(() => fetchHealth(linkId), [linkId]);
   const state = useLoad(load);
-  if (state.data && !first && !linkId) return <HealthEdit saved={state.data} onSaved={state.setData} />;
-  if (state.data || (!state.loading && !state.error)) {
-    return <HealthForm saved={state.data ?? EMPTY} linkId={linkId} first={first} />;
+  const title = senior ? `${senior.name}님 건강 정보` : "건강 정보 수정";
+  if (!state.loading && !state.error) {
+    if (first) return <HealthForm saved={state.data ?? EMPTY} />;
+    return <HealthEdit title={title} saved={state.data} linkId={linkId} onSaved={state.setData} />;
   }
   return (
-    <Page title="건강 정보" back>
+    <Page title={title} back>
       <LoadState state={state}>{() => null}</LoadState>
     </Page>
   );
@@ -103,7 +105,8 @@ const GENDERS = [
   { value: "male", label: "남성" },
 ];
 
-function HealthForm({ saved, linkId, first }) {
+/** 가입 직후 세 단계 */
+function HealthForm({ saved }) {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({ ...EMPTY, ...saved });
@@ -116,9 +119,8 @@ function HealthForm({ saved, linkId, first }) {
     setBusy(true);
     setError("");
     try {
-      await saveHealth(form, linkId);
-      if (linkId) navigate(-1);
-      else setStep(3);
+      await saveHealth(form);
+      setStep(3);
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -126,14 +128,13 @@ function HealthForm({ saved, linkId, first }) {
     }
   };
 
-  if (step === 3) {
-    return <Result type={form.diabetes_type} onDone={() => (first ? navigate("/home", { replace: true }) : navigate(-1))} />;
-  }
+  if (step === 3) return <Result type={form.diabetes_type} onBack={() => setStep(2)} onDone={() => setStep(4)} />;
+  if (step === 4) return <AddressStep onBack={() => setStep(3)} onDone={() => navigate("/home", { replace: true })} />;
 
   if (step === 1) {
     return (
       <Page title="건강 정보" back onBack={goBack} actions={<Button onClick={() => setStep(2)}>다음</Button>}>
-        <p className="text-caption font-medium text-brand-dark">1 / 2</p>
+        <Steps current={1} total={3} label="건강 정보" />
         <h2 className="text-title1 font-bold text-ink">몇 가지만 알려 주세요</h2>
         <p className="text-body text-muted">1분이면 끝나요</p>
         <div className="mt-lg flex flex-col gap-sm">
@@ -171,7 +172,7 @@ function HealthForm({ saved, linkId, first }) {
         </Button>
       }
     >
-      <p className="text-caption font-medium text-brand-dark">2 / 2</p>
+      <Steps current={2} total={3} label="건강 설문" />
       <h2 className="text-title1 font-bold text-ink">진단 유형</h2>
       <TypeList value={form.diabetes_type} onPick={(type) => setForm({ ...form, diabetes_type: type })} />
       <h2 className="mt-xl text-title1 font-bold text-ink">정상 혈당 목표</h2>
@@ -223,10 +224,11 @@ function TypeList({ value, onPick }) {
   );
 }
 
-/** 내 정보 > 건강 정보 수정: 처음에는 보기만, [수정하기]를 누르면 칸마다 고를 수 있어요 */
-function HealthEdit({ saved, onSaved }) {
-  const [form, setForm] = useState(saved);
-  const [editing, setEditing] = useState(false);
+/** 처음에는 보기만, [수정하기]를 누르면 칸마다 고를 수 있어요. 아직 적은 것이 없으면(saved가 null) 바로 고치기 */
+function HealthEdit({ title, saved, linkId, onSaved }) {
+  const navigate = useNavigate();
+  const [form, setForm] = useState(saved ?? EMPTY);
+  const [editing, setEditing] = useState(!saved);
   const [sheet, setSheet] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -241,7 +243,7 @@ function HealthEdit({ saved, onSaved }) {
     setBusy(true);
     setError("");
     try {
-      await saveHealth(form);
+      await saveHealth(form, linkId);
       onSaved(form);
       setEditing(false);
       setDone(true);
@@ -256,17 +258,16 @@ function HealthEdit({ saved, onSaved }) {
       {text ?? <span className="text-ink-disabled">아직 없음</span>}
     </TextField>
   );
-  const birth = form.birth_date;
 
   return (
     <Page
-      title="건강 정보 수정"
+      title={title}
       back
       className="px-2xl!"
       actions={
         editing ? (
           <ButtonPair>
-            <Button variant="secondary" onClick={() => (setForm(saved), setEditing(false), setError(""))}>
+            <Button variant="secondary" onClick={() => (saved ? (setForm(saved), setEditing(false), setError("")) : navigate(-1))}>
               취소
             </Button>
             <Button disabled={busy} onClick={save}>
@@ -281,7 +282,6 @@ function HealthEdit({ saved, onSaved }) {
       {error && <Notice>{error}</Notice>}
       <h2 className="-mb-sm text-body font-medium text-muted">기본 정보</h2>
       {field("gender", "성별", GENDERS.find((g) => g.value === form.gender)?.label)}
-      {field("birth", "생년월일", birth && `${birthText(birth)} (만 ${ageOf(birth)}세)`)}
       {field("height_cm", "키", form.height_cm && `${form.height_cm} cm`)}
       {field("weight_kg", "몸무게", form.weight_kg && `${form.weight_kg} kg`)}
       <h2 className="mt-lg -mb-sm text-body font-medium text-muted">당뇨 정보</h2>
@@ -295,7 +295,6 @@ function HealthEdit({ saved, onSaved }) {
           <SheetClose onClick={close} />
         </BottomSheet>
       )}
-      {sheet === "birth" && <BirthSheet initial={birth || undefined} onClose={close} onDone={(value) => set({ birth_date: value })} />}
       {BODY[sheet] && (
         <ValueSheet {...BODY[sheet]} initial={form[sheet] ?? EMPTY[sheet]} onClose={close} onDone={(value) => set({ [sheet]: value })} />
       )}
@@ -361,10 +360,11 @@ function LimitSheet({ form, onClose, onDone }) {
 const HELPS = ["약 · 식사 · 운동 알림", "혈당이 위험하면 바로 알림", "보호자와 혈당 함께 보기"];
 
 /** 저장한 뒤: 당뇨 종류 · 설명 · 관리 방법 → 덕이가 돕는 일 */
-function Result({ type, onDone }) {
+function Result({ type, onBack, onDone }) {
   const picked = DIABETES_TYPES.find((t) => t.value === type);
   return (
-    <Page title="건강 정보" actions={<Button onClick={onDone}>확인</Button>}>
+    <Page title="건강 정보" back onBack={onBack} actions={<Button onClick={onDone}>확인</Button>}>
+      <Steps current={2} total={3} label="건강 설문" />
       <section className="flex flex-col gap-sm rounded-2xl bg-brand-soft p-lg">
         <p className="text-caption font-medium text-brand-dark">진단 유형</p>
         <h2 className="text-title1 font-bold text-ink">{picked.label}</h2>
@@ -395,6 +395,45 @@ function Result({ type, onDone }) {
         <br />
         정확한 내용은 담당 의사와 상의하세요.
       </p>
+    </Page>
+  );
+}
+
+/** 3/3 주소. 비워 두고 "나중에 하기"로 넘어갈 수 있고, 개인정보 관리에서 적을 수 있어요 */
+function AddressStep({ onBack, onDone }) {
+  const [address, setAddress] = useState({ road: "", detail: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await saveProfile({ address: { road: address.road.trim(), detail: address.detail.trim() } });
+      onDone();
+    } catch (failure) {
+      setError(failure.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Page
+      title="주소 입력"
+      back
+      onBack={onBack}
+      actions={
+        <>
+          <Button disabled={!address.road.trim() || busy} onClick={save}>
+            {busy ? "저장하는 중" : "완료"}
+          </Button>
+          <TextButton onClick={onDone}>나중에 하기</TextButton>
+        </>
+      }
+    >
+      <Steps current={3} total={3} label="주소 입력" />
+      <h2 className="text-title1 font-bold text-ink">사는 곳을 알려 주세요</h2>
+      <p className="mb-lg text-body text-muted">119 신고 문자를 보낼 때 위치를 함께 알려요</p>
+      <AddressFields address={address} onChange={setAddress} />
+      {error && <Notice>{error}</Notice>}
     </Page>
   );
 }

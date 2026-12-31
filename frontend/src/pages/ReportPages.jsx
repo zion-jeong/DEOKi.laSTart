@@ -19,7 +19,7 @@ import { useSubject } from "../hooks/useCare.js";
 import { useLoad } from "../hooks/useLoad.js";
 import { SensorUsage } from "./SensorUsagePage.jsx";
 import { clockText, dailyPoints, dateKeyOf, dayRange, safeDateKey, shiftDay, todayKey } from "./senior/dailyReport.js";
-import { averageLine, countLine, dayLine, targetLine } from "./senior/glucoseText.js";
+import { averageLine, countLine, dayLine, SOLID, targetLine } from "./senior/glucoseText.js";
 import DateBar from "./senior/DateBar.jsx";
 import { NoReadings, ReportPicker } from "./senior/ReportLayout.jsx";
 import { daysBetween, formatDateKey } from "./senior/sensorUsage.js";
@@ -145,18 +145,37 @@ const TONE = {
   danger: "border-tone-danger bg-sos-soft",
 };
 
-/** 상태 색으로 채운 큰 숫자 카드 */
-function Summary({ title, value, unit, sub, status }) {
+/**
+ * 큰 숫자 카드. 보호자는 옅은 바탕에 제목과 견준 글, 사용자는 상태 색으로 채우고 숫자를 크게 (Figma 01).
+ * detail이면 사용자에게도 제목과 아래 글을 보여줘요 (하루 혈당)
+ */
+function Summary({ title, value, unit, sub, status, detail = false }) {
+  const { guardian } = useSubject();
+  if (guardian) {
+    return (
+      <section className={`flex flex-col gap-xs rounded-2xl border-[3px] p-lg ${TONE[status]}`}>
+        <div className="flex items-center justify-between gap-md">
+          <h2 className="text-sub font-medium text-muted">{title}</h2>
+          <span className="rounded-full bg-page/50">
+            <StatusChip status={status} />
+          </span>
+        </div>
+        <BigValue value={value} unit={unit} />
+        {sub && <p className="text-caption text-muted">{sub}</p>}
+      </section>
+    );
+  }
   return (
-    <section className={`flex flex-col gap-xs rounded-2xl border-[3px] p-lg ${TONE[status]}`}>
-      <div className="flex items-center justify-between gap-md">
-        <h2 className="text-sub font-medium text-muted">{title}</h2>
-        <span className="rounded-full bg-page/50">
-          <StatusChip status={status} />
-        </span>
+    <section className={`flex items-center justify-between gap-md rounded-2xl p-lg text-white ${SOLID[status]}`}>
+      <div className="min-w-0">
+        <h2 className={detail ? "text-body" : "sr-only"}>{title}</h2>
+        <p className="flex items-baseline gap-sm font-bold">
+          <span className="text-[2.5rem] leading-[3rem]">{value}</span>
+          <span className="text-title1 font-medium">{unit}</span>
+        </p>
+        {sub && <p className={detail ? "text-body" : "sr-only"}>{sub}</p>}
       </div>
-      <BigValue value={value} unit={unit} />
-      {sub && <p className="text-caption text-muted">{sub}</p>}
+      <StatusChip status={status} onSolid />
     </section>
   );
 }
@@ -273,7 +292,7 @@ export function ReportTargetPage() {
                 ))}
               </ul>
             </Card>
-            <Card title="요일별 목표 범위 안" right={<Unit>%</Unit>}>
+            <Card title="요일별 목표 범위 안">
               <WeekdayBars
                 values={stats.week}
                 max={100}
@@ -451,6 +470,7 @@ function Day({ readings, schedules, date, isToday }) {
   return (
     <>
       <Summary
+        detail
         title={fresh ? "지금 혈당" : `마지막 기록 · ${clock(last.at)}`}
         value={last.value}
         unit="mg/dL"

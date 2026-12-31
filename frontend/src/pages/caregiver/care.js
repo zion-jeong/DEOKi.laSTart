@@ -11,7 +11,10 @@ import { careLevelOf } from "./level.js";
 export const alertOf = (alerts, senior, count) =>
   alerts.find((a) => isEmergency(a) && (a.senior ? a.senior.link_id === senior.link_id : count === 1));
 
-export const emergencyName = (alert) => (alert.alert_type === "sos" ? "SOS 요청" : "위급 알림");
+/** 덕이가 스스로 119에 신고한 알림인지 (서버가 접수됐다고 알려 준 것만) */
+export const autoReported = (alert) => alert.report?.status === "sent";
+
+export const emergencyName = (alert) => (alert.alert_type === "sos" ? "119 신고" : "위급 알림");
 
 /** → { status: 점 색, text, last: 마지막 기록 | null } */
 export function careStatus(senior, alert) {

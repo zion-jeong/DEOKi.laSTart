@@ -7,7 +7,7 @@ import { AXIS, TARGET } from "./bands.js";
 import { spokenClock } from "./format.js";
 
 const HEIGHT = 330;
-const PAD = { top: 10, bottom: 28, left: 28 };
+const PAD = { top: 10, bottom: 28 };
 const Y_MIN = 40;
 const Y_MAX = 300;
 const LINE = "var(--color-brand-dark)";
@@ -15,7 +15,7 @@ const LEVEL_FILL = { ok: "var(--color-ok-text)", warn: "var(--color-warn)", dang
 const DAY = 24 * 60;
 const GAP_MINUTES = 15; // 기록이 15분 넘게 비면 선을 끊어요
 const EDGE = 14; // 24시 글자와 마지막 점이 잘리지 않게 오른쪽에 두는 여백
-const TICK_STEP = { 1: 15, 6: 120, 24: 360 };
+const TICK_STEP = { 1: 30, 6: 120, 24: 360 };
 
 const bottom = HEIGHT - PAD.bottom;
 const y = (value) => {
@@ -57,6 +57,8 @@ const tickText = (minute, hours) => {
  * onAway(boolean) 마지막 시각에서 멀리 넘겨 봤는지. backKey를 바꾸면 마지막 시각으로 돌아와요
  */
 export default function DayChart({ points, mode = "line", hours = 24, isToday = false, guardian = false, marks = [], onAway, backKey, label }) {
+  const size = guardian ? AXIS : 14; // 그래프 글자. 설정에서 "크게"를 골라도 그대로예요
+  const padLeft = guardian ? 28 : 34;
   const box = useRef(null);
   const scroller = useRef(null);
   const [view, setView] = useState(0);
@@ -64,10 +66,10 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
   const [left, setLeft] = useState(0);
 
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setView(entry.contentRect.width - PAD.left));
+    const observer = new ResizeObserver(([entry]) => setView(entry.contentRect.width - padLeft));
     observer.observe(box.current);
     return () => observer.disconnect();
-  }, []);
+  }, [padLeft]);
 
   const width = (view - EDGE) * (24 / hours) + EDGE;
   const x = (minute) => (minute / DAY) * (width - EDGE);
@@ -84,7 +86,7 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
 
   const wide = mode === "dots" || hours === 24;
   const peak = wide ? peakOf(points) : null;
-  const lines = wide ? spread(marks, x) : [];
+  const lines = wide ? spread(marks, x, guardian ? 44 : 58) : [];
 
   const nearest = (event) => {
     const left = event.clientX - event.currentTarget.getBoundingClientRect().left;
@@ -112,9 +114,9 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
   return (
     <div>
     <div ref={box} className="relative flex" style={{ height: HEIGHT }}>
-      <svg width={PAD.left} height={HEIGHT} className="shrink-0" aria-hidden>
+      <svg width={padLeft} height={HEIGHT} className="shrink-0" aria-hidden>
         {TARGET.map((v) => (
-          <text key={v} x={PAD.left - 5} y={y(v) + 4} textAnchor="end" fontSize={AXIS} fill="var(--color-muted)">
+          <text key={v} x={padLeft - 5} y={y(v) + 4} textAnchor="end" fontSize={size} fill="var(--color-muted)">
             {v}
           </text>
         ))}
@@ -142,20 +144,20 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
             {lines.map((m) => (
               <g key={`${m.minute}${m.label}`}>
                 <line x1={x(m.minute)} x2={x(m.minute)} y1={PAD.top} y2={bottom} stroke="var(--color-card-line)" strokeWidth="1.5" />
-                <text x={x(m.minute) + 3} y={PAD.top + 14} fontSize="11" fontWeight="700" fill="var(--color-brand-dark)">
+                <text x={x(m.minute) + 3} y={PAD.top + 14} fontSize={guardian ? 11 : 14} fontWeight="700" fill="var(--color-brand-dark)">
                   {m.label}
                 </text>
               </g>
             ))}
             {ticks.map((m) => {
-              const hidden = nowLabel && Math.abs(x(m) - lastX) < 72;
+              const hidden = nowLabel && Math.abs(x(m) - lastX) < (guardian ? 72 : 90);
               return hidden ? null : (
                 <text
                   key={m}
                   x={Math.min(Math.max(x(m), m === 0 ? 0 : 12), width - 1)}
                   y={HEIGHT - 8}
                   textAnchor={m === 0 ? "start" : m === DAY ? "end" : "middle"}
-                  fontSize={AXIS}
+                  fontSize={size}
                   fill="var(--color-muted)"
                 >
                   {tickText(m, mode === "dots" ? 24 : hours)}
@@ -164,10 +166,10 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
             })}
             {nowLabel && (
               <text
-                x={Math.max(lastX + 8, 52)}
+                x={Math.max(lastX + 8, guardian ? 52 : 62)}
                 y={HEIGHT - 8}
                 textAnchor="end"
-                fontSize={AXIS}
+                fontSize={size}
                 fontWeight="700"
                 fill="var(--color-ink)"
               >
@@ -212,14 +214,14 @@ export default function DayChart({ points, mode = "line", hours = 24, isToday = 
       </p>
     </div>
     {!wide && view > 0 && (
-      <div className="pl-[28px]" aria-hidden>
+      <div className="pl-[34px]" aria-hidden>
         <div className="relative h-[6px] rounded-full bg-card-line">
           <span
             className="absolute inset-y-0 rounded-full bg-brand"
             style={{ left: `${(left / width) * 100}%`, width: `${(view / width) * 100}%`, minWidth: 16 }}
           />
         </div>
-        <p className="mt-xs text-[11px] text-muted">그래프를 옆으로 밀어 보세요</p>
+        <p className="mt-xs text-[14px] leading-[18px] text-muted">그래프를 옆으로 밀어 보세요</p>
       </div>
     )}
     </div>
@@ -240,9 +242,9 @@ function peakOf(points) {
 }
 
 /** 글자가 겹치지 않게 너무 가까운 일정은 앞의 것만 */
-function spread(marks, x) {
+function spread(marks, x, gap) {
   const kept = [];
-  for (const m of marks) if (kept.length === 0 || x(m.minute) - x(kept.at(-1).minute) > 44) kept.push(m);
+  for (const m of marks) if (kept.length === 0 || x(m.minute) - x(kept.at(-1).minute) > gap) kept.push(m);
   return kept;
 }
 
@@ -252,7 +254,7 @@ function Peak({ cx, cy, point }) {
   return (
     <g pointerEvents="none" fill={LEVEL_FILL[status]}>
       <path d={status === "warn" ? "M5 .8 10 9.4H0Z" : "M5 0 10 5 5 10 0 5Z"} transform={`translate(${cx - 5} ${top})`} />
-      <text x={cx + 9} y={top + 10} fontSize="12" fontWeight="700">
+      <text x={cx + 9} y={top + 10} fontSize="14" fontWeight="700">
         {point.value}
       </text>
     </g>
@@ -261,7 +263,7 @@ function Peak({ cx, cy, point }) {
 
 /** 누른 점: 세로줄 · 동그라미 · 갈색 말풍선 */
 function Mark({ cx, cy, mark, width, guardian }) {
-  const w = guardian ? 128 : 190;
+  const w = guardian ? 128 : 206;
   const h = 52;
   const right = cx + 12 + w < width;
   const left = right ? cx + 12 : Math.max(0, cx - w - 12);
@@ -271,7 +273,7 @@ function Mark({ cx, cy, mark, width, guardian }) {
       <line x1={cx} x2={cx} y1={PAD.top} y2={bottom} stroke="var(--color-data)" strokeWidth="1.5" />
       <circle cx={cx} cy={cy} r="7" fill="var(--color-page)" stroke="var(--color-data)" strokeWidth="3" />
       <rect x={left} y={top} width={w} height={h} rx="10" fill="var(--color-data)" />
-      <text x={left + 12} y={top + 20} fontSize="13" fill="#fff">
+      <text x={left + 12} y={top + 20} fontSize={guardian ? 13 : 14} fill="#fff">
         {guardian ? clockText(mark.at) : spokenClock(clockText(mark.at))} · {levelText(mark.value, guardian)}
       </text>
       <text x={left + 12} y={top + 41} fontSize="17" fontWeight="700" fill="#fff">

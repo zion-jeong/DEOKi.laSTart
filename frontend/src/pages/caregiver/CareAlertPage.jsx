@@ -29,7 +29,7 @@ export default function CareAlertPage() {
   return (
     <Page title="알림 설정" back gap="gap-2xl">
       <Section title="항상 받는 알림">
-        <Row label="넘어짐 · SOS" />
+        <Row label="넘어짐 · 응급 119" />
         <Row label="혈당 위험" />
       </Section>
       {error && <Notice>{error}</Notice>}

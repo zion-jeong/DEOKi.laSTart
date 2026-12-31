@@ -4,6 +4,7 @@
  */
 const NAME = { ok: "정상", warn: "주의", danger: "위험" };
 const FILL = { ok: "fill-ok-text", warn: "fill-warn", danger: "fill-sos" };
+const ON_SOLID = { ok: "bg-page text-ok-text", warn: "bg-page text-warn-text", danger: "bg-page text-sos" };
 const CHIP = { ok: "bg-ok-soft text-ok-deep", warn: "bg-warn-soft text-warn-text", danger: "bg-sos-soft text-sos-pressed" };
 
 export function StatusMark({ status, size = 10 }) {
@@ -17,11 +18,11 @@ export function StatusMark({ status, size = 10 }) {
   );
 }
 
-/** 모양 + 글 알약. children을 주면 "정상 · 주의 · 위험" 대신 그 글이 나와요 */
-export function StatusChip({ status, children }) {
+/** 모양 + 글 알약. children을 주면 "정상 · 주의 · 위험" 대신 그 글이 나와요. onSolid면 진하게 채운 카드 위에 흰 알약으로 */
+export function StatusChip({ status, onSolid = false, children }) {
   if (!NAME[status]) return null;
   return (
-    <span className={`flex shrink-0 items-center gap-xs rounded-full py-[3px] pr-[10px] pl-sm text-mini font-bold ${CHIP[status]}`}>
+    <span className={`flex shrink-0 items-center gap-xs rounded-full py-[3px] pr-[10px] pl-sm text-mini font-bold ${(onSolid ? ON_SOLID : CHIP)[status]}`}>
       <StatusMark status={status} size={9} />
       {children ?? NAME[status]}
     </span>

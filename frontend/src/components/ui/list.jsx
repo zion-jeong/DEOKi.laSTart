@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { DeokiFace } from "./Art.jsx";
@@ -141,8 +141,17 @@ export function Card({ title, right, children, className = "" }) {
   );
 }
 
-/** 카드 안 메뉴 한 줄. note는 화살표 옆 회색 글 (예: 읽기만, 1.0.0). to나 onClick이 없으면 보기만 하는 줄 */
-export function MenuRow({ label, to, onClick, note, muted = false, arrow = true }) {
+/** 카드 안 메뉴 한 줄. note는 화살표 옆 회색 글 (예: 읽기만, 1.0.0). to나 onClick이 없으면 보기만 하는 줄, locked면 권한이 없어 못 누르는 줄 */
+export function MenuRow({ label, to, onClick, note, muted = false, arrow = true, locked = false }) {
+  if (locked) {
+    return (
+      <div aria-disabled="true" className="flex min-h-[52px] items-center gap-xs py-sm text-ink-disabled">
+        <span className="min-w-0 flex-1 text-body font-medium">{label}</span>
+        <span className="shrink-0 text-caption">{note}</span>
+        <Lock size={18} className="shrink-0" aria-hidden />
+      </div>
+    );
+  }
   const className = "flex min-h-[52px] w-full cursor-pointer items-center gap-xs py-sm text-left active:bg-subtle";
   const body = (
     <>

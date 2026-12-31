@@ -13,7 +13,7 @@ import { useCare } from "../../hooks/useCare.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { levelOf, levelText } from "../senior/glucoseText.js";
 import { call119 } from "./call119.js";
-import { emergencyName } from "./care.js";
+import { autoReported, emergencyName } from "./care.js";
 
 // 진행 기록 한 줄의 색과 아이콘. 서버 logs[].kind 값
 const LOG = {
@@ -24,6 +24,7 @@ const LOG = {
 };
 
 /* 위급 알림 상세 (Figma A′: 119 신고 · 위급 알림 · 119 신고됨 · 사용자 취소 · 처리 완료).
+   덕이가 이미 119에 신고했으면 119 신고 버튼이 없어요.
    "상황 확인했어요"를 누르면 이 화면에 처리 완료가 보여요 */
 export default function EmergencyPage() {
   const { alertId } = useParams();
@@ -62,6 +63,7 @@ function Detail({ alert, alerts, reload }) {
   const person = alert.senior ?? (seniors.length === 1 ? seniors[0] : null);
   const canceled = alerts.find((a) => a.alert_type === "sos_canceled" && a.event_id && a.event_id === alert.event_id);
   const logs = alert.logs ?? [];
+  const auto = autoReported(alert);
   const reported = logs.some((l) => l.kind === "reported_119");
   const over = Boolean(canceled || alert.confirmed_at) || logs.some((l) => l.kind === "done");
   const value = alert.glucose;
@@ -97,7 +99,7 @@ function Detail({ alert, alerts, reload }) {
         <h1 className="text-[2.75rem] leading-[3.5rem] font-bold">{sos ? "119 신고" : "위급 알림"}</h1>
         {sos && person && <p className="text-title2 font-medium">{person.name}님이 119 버튼을 눌렀어요</p>}
         <p className="text-body text-white/80">
-          {formatTime(alert.sent_at)} · {agoText(alert.sent_at, now)}
+          {formatTime(alert.sent_at)} · {auto ? "119 자동 신고됨" : agoText(alert.sent_at, now)}
         </p>
       </header>
       <main className="flex flex-1 flex-col gap-lg p-lg">
@@ -131,14 +133,16 @@ function Detail({ alert, alerts, reload }) {
         </ul>
         {error && <Notice>{error}</Notice>}
         <div className="mt-auto flex flex-col gap-md pb-safe">
-          <Button
-            variant="danger"
-            disabled={over || reported}
-            className="disabled:bg-fill! disabled:text-ink-disabled! disabled:opacity-100!"
-            onClick={() => setError(call119(alert.event_id, reload))}
-          >
-            <Cross size={22} aria-hidden /> {reported ? "119 신고됨" : "119 신고"}
-          </Button>
+          {!auto && (
+            <Button
+              variant="danger"
+              disabled={over || reported}
+              className="disabled:bg-fill! disabled:text-ink-disabled! disabled:opacity-100!"
+              onClick={() => setError(call119(alert.event_id, reload))}
+            >
+              <Cross size={22} aria-hidden /> {reported ? "119 신고됨" : "119 신고"}
+            </Button>
+          )}
           {person?.phone && (
             <Button variant="plain" onClick={() => window.location.assign(`tel:${person.phone.replace(/\D/g, "")}`)}>
               <Phone size={22} aria-hidden /> {person.name}님께 전화

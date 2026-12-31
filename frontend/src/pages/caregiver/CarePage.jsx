@@ -50,9 +50,10 @@ export default function CarePage() {
         <Share2 size={18} aria-hidden /> 병원 제출용 리포트 만들기
       </Button>
       <Card className="divide-y divide-line py-0!">
+        {canEdit ? <MenuRow to={`${base}/profile`} label="개인정보 관리" /> : <MenuRow locked label="개인정보 관리" note="주보호자만" />}
         <MenuRow to={`${base}/devices`} label="기기 관리" note={note} />
         <MenuRow to={`${base}/calendar`} label="일정 관리" note={note} />
-        <MenuRow to={`${base}/journal`} label="덕이 일지" />
+        <MenuRow to={`${base}/journal`} label="덕이 일지" note={note} />
         <MenuRow to={`${base}/alerts`} label="알림 설정" note={note} />
         {canEdit && <MenuRow label="권한 변경" onClick={() => setSheet("role")} />}
       </Card>

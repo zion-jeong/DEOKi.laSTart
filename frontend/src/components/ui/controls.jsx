@@ -110,6 +110,7 @@ export function RadioMark({ on }) {
 }
 
 /* Figma: Steps/회원가입. "1 / 2 역할 고르기" + 막대 */
+/** 몇 단계 중 어디인지. 마지막 단계면 알려 줘요 */
 export function Steps({ current, total, label }) {
   return (
     <div className="flex w-full flex-col gap-sm">
@@ -118,6 +119,7 @@ export function Steps({ current, total, label }) {
           {current} / {total}
         </span>
         <span className="font-medium text-muted">{label}</span>
+        {current === total && <span className="font-medium text-brand-dark">· 마지막 단계예요</span>}
       </p>
       <div className="flex w-full gap-sm" aria-hidden>
         {Array.from({ length: total }, (_, i) => (

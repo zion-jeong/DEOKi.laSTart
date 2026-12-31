@@ -77,14 +77,16 @@ export function resetPreview(change) {
       gender: "female",
       height_cm: 158,
       weight_kg: 56,
-      birth_date: "1948-03-15",
       diabetes_type: "type2",
       very_high: 250,
       target_high: 180,
       target_low: 70,
       very_low: 54,
     },
-    profile: { phone: scene.role === "guardian" ? "010-9876-1234" : "010-1111-2222", email: "" },
+    profile:
+      scene.role === "guardian"
+        ? { phone: "010-9876-1234", email: "" }
+        : { phone: "010-1111-2222", email: "", birth_date: "1948-03-15", address: { road: "서울시 마포구 월드컵로 12", detail: "101동 1001호" } },
     sos: null,
     chat: [],
   };
@@ -132,9 +134,10 @@ function baseAlerts() {
         source: "덕이 카메라",
         state: "넘어짐 · 움직임 없음",
         glucose: 52,
+        report: { status: "sent", at: at(0.02) },
       }),
-      sos: row(102, "sos", "김영희님이 SOS를 눌렀어요", 0.03, false, { ...who(1), event_id: 502, place: "거실", glucose: 128 }),
-      sos119: row(102, "sos", "김영희님이 SOS를 눌렀어요", 0.05, false, {
+      sos: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.03, false, { ...who(1), event_id: 502, place: "거실", glucose: 128 }),
+      sos119: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.05, false, {
         ...who(1),
         event_id: 502,
         glucose: 128,
@@ -149,11 +152,11 @@ function baseAlerts() {
       row(105, "schedule", "아침 약을 놓쳤어요", 3, true, who(2)),
       row(108, "done", "점심 약 먹음", 4, true, who(1)),
       row(106, "device", "혈당측정기 교체 5일 전", 26, true, { ...who(1), source: "기기" }),
-      row(107, "sos_canceled", "SOS 취소", 28, true, who(3)),
+      row(107, "sos_canceled", "응급 신고 취소", 28, true, who(3)),
     ];
   }
   const popup = {
-    fall: row(111, "fall_check", "넘어짐 감지", 0.01, false),
+    fall: row(111, "auto_report", "넘어짐을 감지해 119에 신고했어요", 0.01, false, { event_id: 700, report: { status: "sent", at: at(0.01) } }),
     low: row(112, "glucose_low", "혈당이 너무 낮아요", 0.01, false),
   }[scene.alert];
   return [
@@ -257,6 +260,11 @@ const me = () => {
     : { ...base, linked_senior: linked[0] ?? null, waiting_count: memory.seniors.length - linked.length };
 };
 
+const profileOf = (id) => {
+  const { name, birth_date, phone, address = { road: "서울시 마포구 월드컵로 12", detail: "101동 1001호" } } = PEOPLE[id];
+  return { name, birth_date, phone, address };
+};
+
 const notFound = () => {
   throw new ApiError("확인용 앱에는 없는 기능이에요.", 404);
 };
@@ -282,8 +290,8 @@ const ROUTES = [
       resetPreview({ role: body.role, sensor: false, links: false, alert: null });
       memory.name = body.name;
       memory.profile = { phone: body.phone, email: body.email };
+      memory.profile = { phone: body.phone, email: body.email, birth_date: body.birth_date, address: null };
       memory.health = null;
-      memory.birth = body.birth_date;
       return me();
     },
   ],
@@ -300,9 +308,9 @@ const ROUTES = [
     "PATCH",
     "/api/auth/profile/",
     ({ body }) => {
-      memory.name = body.name;
-      memory.profile = { phone: body.phone, email: body.email };
-      return { username: me().username, ...body };
+      Object.assign(memory.profile, body);
+      memory.name = body.name ?? memory.name;
+      return { username: me().username, name: memory.name, ...memory.profile };
     },
   ],
 
@@ -434,9 +442,19 @@ const ROUTES = [
   ["GET", "/api(?:/care/(\\d+))?/robot/", () => memory.robot],
   ["PATCH", "/api(?:/care/(\\d+))?/robot/", ({ body }) => Object.assign(memory.robot, body)],
   ["POST", "/api/robot/(?:reconnect/)?", () => (memory.robot = { connected: true, battery: 82, volume: 60 })],
-  ["GET", "/api/health-info/", () => memory.health],
-  ["PUT", "/api/health-info/", ({ body }) => (memory.health = { birth_date: memory.birth, ...memory.health, ...body })],
-  ["GET", "/api/care/(\\d+)/health/", ({ args: [id] }) => ({ ...memory.health, birth_date: PEOPLE[id].birth_date })],
+  ["GET", "/api/health-info/", () => memory.health && { ...memory.health, age: ageOf(memory.profile.birth_date) }],
+  ["PUT", "/api/health-info/", ({ body }) => (memory.health = body)],
+  ["GET", "/api/care/(\\d+)/health/", ({ args: [id] }) => ({ ...memory.health, age: ageOf(PEOPLE[id].birth_date) })],
+  ["GET", "/api/care/(\\d+)/profile/", ({ args: [id] }) => profileOf(id)],
+  [
+    "PATCH",
+    "/api/care/(\\d+)/profile/",
+    ({ args: [id], body }) => {
+      Object.assign(PEOPLE[id], body);
+      memory.seniors.find((s) => s.link_id === id).name = body.name;
+      return profileOf(id);
+    },
+  ],
   ["PUT", "/api/care/(\\d+)/health/", ({ body }) => (memory.health = { ...memory.health, ...body })],
   ["GET", "/api/care/(\\d+)/journal/", ({ query }) => journal(query.get("before"))],
   ["GET", "/api/chat/", () => ({ messages: memory.chat, next_cursor: null })],
@@ -511,9 +529,10 @@ const ROUTES = [
     "/api/events/(\\d+)/",
     () => ({
       reported_119: false,
+      report: memory.sos ? null : { status: "sent", at: iso(OPENED) },
       guardians: memory.guardians
         .filter((g) => g.approved)
-        .map((g, i) => ({ name: g.name, confirmed_at: i === 0 && Date.now() - memory.sos > 6000 ? iso(memory.sos + 6000) : null })),
+        .map((g, i) => ({ name: g.name, confirmed_at: i === 0 && Date.now() - (memory.sos ?? 0) > 6000 ? iso((memory.sos ?? OPENED) + 6000) : null })),
     }),
   ],
   ["POST", "/api/events/(\\d+)/(?:cancel|call-119)/", () => ({ guardian_count: 2 })],

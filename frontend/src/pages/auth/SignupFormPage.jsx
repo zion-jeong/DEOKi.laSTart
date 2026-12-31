@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 
 import { checkUsername } from "../../api/auth.js";
 import Button from "../../components/ui/Button.jsx";
-import { Steps } from "../../components/ui/controls.jsx";
 import { BottomActions, Content, Screen } from "../../components/ui/Screen.jsx";
 import TextField from "../../components/ui/TextField.jsx";
 import TopBar from "../../components/ui/TopBar.jsx";
@@ -90,7 +89,6 @@ export default function SignupFormPage({ role }) {
       <TopBar title={senior ? "사용자 회원가입" : "보호자 회원가입"} back />
       <form ref={form} noValidate onSubmit={next} className="flex flex-1 flex-col">
         <Content gap="gap-lg">
-          <Steps current={2} total={2} label="내 정보 입력" />
           <TextField
             label="이름"
             required
@@ -103,7 +101,7 @@ export default function SignupFormPage({ role }) {
           />
           {senior && (
             <TextField as="button" type="button" label="생년월일" required onClick={() => setPickingBirth(true)} hint={hints.birth}>
-              {f.birth ? birthText(f.birth) : <span className="text-ink-disabled">눌러서 고르세요</span>}
+              {f.birth ? birthText(f.birth) : <span className="text-ink-disabled">눌러서 고르기</span>}
             </TextField>
           )}
           <TextField
