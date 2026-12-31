@@ -51,6 +51,7 @@ export default function AlertsPage() {
         reloadBadge();
       }
       if (alert.alert_type === "link_request") navigate("/settings/guardians");
+      if (alert.alert_type === "sos_canceled" && alert.event_id) navigate(`/sos?event=${alert.event_id}`); // 누가 취소했는지
     } catch (failure) {
       setError(failure.message);
     }

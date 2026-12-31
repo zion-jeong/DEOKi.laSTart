@@ -77,7 +77,7 @@ function ReportPopup({ alert, onSeen }) {
     <Frame title={"넘어짐을\n감지했어요"}>
       <p className="text-title2 font-medium whitespace-pre-line text-sos">{REPORT_TEXT[status]}</p>
       <Button variant="danger" onClick={open}>
-        {failed ? "응급 119 열기" : "신고 상황 보기"}
+        {failed ? "응급 119 열기" : "신고 상황 확인"}
       </Button>
     </Frame>
   );

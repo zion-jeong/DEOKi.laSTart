@@ -62,7 +62,6 @@ export default function CareAlertsPage() {
       const { alert: read } = await confirmAlert(alert.alert_id);
       state.setData({ ...state.data, alerts: state.data.alerts.map((a) => (a.alert_id === alert.alert_id ? { ...a, ...read } : a)) });
       await reloadBadge();
-      if (isUrgentType(alert)) navigate(`/g/emergency/${alert.alert_id}`); // 처리 완료 화면
     } catch (failure) {
       setError(failure.message);
     }
