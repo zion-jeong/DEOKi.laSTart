@@ -76,6 +76,7 @@ class EventLog(models.Model):
 
     class Meta:
         verbose_name = verbose_name_plural = "응급 처리 기록"
+        ordering = ["at", "log_id"]
         constraints = [
             models.CheckConstraint(
                 condition=Q(kind__in=["confirmed", "reported_119", "canceled", "done"]), name="event_log_kind_check"
