@@ -132,7 +132,7 @@ function baseAlerts() {
         event_id: 501,
         place: "거실",
         source: "덕이 카메라",
-        state: "넘어짐 · 움직임 없음",
+        state: "넘어짐 감지 · 움직임 없음",
         glucose: 52,
         report: { status: "sent", at: at(0.02) },
       }),
@@ -142,11 +142,24 @@ function baseAlerts() {
         event_id: 503,
         place: "거실",
         source: "덕이 카메라",
-        state: "넘어짐 · 움직임 없음",
+        state: "넘어짐 감지 · 움직임 없음",
         glucose: 128,
         report: { status: "sent", at: at(0.02) },
       }),
-      sos: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.03, false, { ...who(1), event_id: 502, place: "거실", glucose: 128 }),
+      sos: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.03, false, {
+        ...who(1),
+        event_id: 502,
+        place: "거실",
+        glucose: 128,
+        report: { status: "sent", at: at(0.03) },
+      }),
+      sosFailed: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.03, false, {
+        ...who(1),
+        event_id: 502,
+        place: "거실",
+        glucose: 128,
+        report: { status: "failed", at: at(0.03) },
+      }),
       sos119: row(102, "sos", "김영희님이 응급 119를 눌렀어요", 0.05, false, {
         ...who(1),
         event_id: 502,
@@ -573,7 +586,7 @@ const ROUTES = [
     "POST",
     "/api/events/(\\d+)/cancel/",
     ({ args: [id] }) => {
-      const log = { kind: "canceled", by: "guardian", text: "김철수님(나)이 통화 후 신고를 취소했어요", at: iso(Date.now()) };
+      const log = { kind: "canceled", by: "guardian", text: "김철수님(나)이 통화 후 대신 신고를 취소했어요", at: iso(Date.now()) };
       memory.alerts = memory.alerts.map((a) => (a.event_id === id ? { ...a, logs: [log] } : a));
       return { guardian_count: 2 };
     },

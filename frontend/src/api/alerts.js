@@ -15,7 +15,7 @@ export const confirmAlert = (alertId) => request(`/api/alerts/${alertId}/confirm
 /** 사용자가 응급 119 신고하기 → { event_id, guardian_count } (보호자가 없어도 기록은 남아요) */
 export const sendSos = () => request("/api/events/sos/", { method: "POST" });
 
-/** 보낸 신고 취소. 사용자가 직접 누른 신고는 보호자도 대신 취소할 수 있어요 [서버 준비 필요] → { guardian_count } */
+/** 보낸 신고 취소. 덕이가 자동으로 한 신고까지 보호자가 대신 취소할 수 있어요 [서버 준비 필요] → { guardian_count } */
 export const cancelSos = (eventId) => request(`/api/events/${eventId}/cancel/`, { method: "POST" });
 
 /**

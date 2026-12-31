@@ -15,7 +15,7 @@ import { useEventProgress } from "../../hooks/useEventProgress.js";
 import { useLoad } from "../../hooks/useLoad.js";
 import { levelOf, levelText } from "../senior/glucoseText.js";
 import { call119 } from "./call119.js";
-import { autoReported, emergencyName } from "./care.js";
+import { emergencyName } from "./care.js";
 
 // 진행 기록 한 줄의 색과 아이콘. 서버 logs[].kind 값
 const LOG = {
@@ -25,7 +25,7 @@ const LOG = {
   done: { icon: Check, look: "bg-ok-subtle text-ok-text" },
 };
 
-/* 위급 알림 상세 (Figma A′ 응급: 119 · 위급 알림 · 119 신고됨 · 사용자 취소 · 처리 완료).
+/* 위급 알림 상세 (Figma A′ 응급 769:409). 상황이 달라도 모양은 하나예요: 머리말 → 요약 카드(처리상태) → 버튼.
    119 신고 버튼은 여기 없고, "신고 상황 확인"에서 접수됐는지 봐요.
    "상황 확인했어요"를 누르면 이 화면에 처리 완료가 보여요 */
 export default function EmergencyPage() {
@@ -113,13 +113,25 @@ function Hero({ title, sub, children, onBack }) {
   );
 }
 
-function CallButton({ person, short = false }) {
+function CallButton({ person }) {
   if (!person?.phone) return null;
   return (
     <Button variant="plain" onClick={() => window.location.assign(`tel:${person.phone.replace(/\D/g, "")}`)}>
-      <Phone size={22} aria-hidden /> {short ? "전화하기" : `${person.name}님께 전화`}
+      <Phone size={22} aria-hidden /> {person.name}님께 전화
     </Button>
   );
+}
+
+/** 처리상태 한 줄. 신고됐는지는 서버가 알려 준 대로만 써요 */
+function statusText(alert, canceled, over) {
+  if (canceled) return canceled === "guardian" ? "대신 취소 처리" : "사용자 취소 처리";
+  if (over) return "처리 완료";
+  const report = alert.report?.status;
+  if (report === "sent") return alert.alert_type === "sos" ? "119 신고됨" : "119 자동 신고됨";
+  if (hasLog(alert, "reported_119")) return "119 신고됨";
+  if (report === "pending") return "119 접수하는 중";
+  if (report === "failed") return "119 접수 안 됨";
+  return emergencyName(alert);
 }
 
 function Detail({ alert, alerts, reload }) {
@@ -135,12 +147,11 @@ function Detail({ alert, alerts, reload }) {
   const person = usePerson(alert);
   const canceled = canceledBy(alert, alerts);
   const logs = alert.logs ?? [];
-  const auto = autoReported(alert);
   const over = Boolean(canceled || alert.confirmed_at) || hasLog(alert, "done");
   const value = alert.glucose;
   const sos = alert.alert_type === "sos";
-  // 사용자가 직접 누른 119만, 아무도 손대기 전에만 대신 취소할 수 있어요. 덕이가 한 신고는 안 돼요
-  const cancelable = sos && alert.event_id && !over && logs.length === 0;
+  // 사용자가 누른 119도, 덕이가 자동으로 한 신고도 아무도 상황을 확인하기 전에만 대신 취소할 수 있어요
+  const cancelable = alert.event_id && !over && !hasLog(alert, "confirmed");
   const strip = [...logs];
   if (canceled && !hasLog(alert, "canceled")) {
     const { message, sent_at: at } = cancelAlertOf(alert, alerts);
@@ -148,14 +159,9 @@ function Detail({ alert, alerts, reload }) {
   }
   if (alert.confirmed_at && !hasLog(alert, "done")) strip.push({ kind: "done", text: "내가 상황을 확인했어요", at: alert.confirmed_at });
 
-  let status = alert.state ?? emergencyName(alert);
-  if (hasLog(alert, "reported_119")) status = "119 신고됨";
-  if (canceled) status = canceled === "guardian" ? "보호자 대신 취소" : "사용자 취소 처리";
-  else if (over) status = "처리 완료";
-
   return (
     <div className="flex min-h-dvh flex-col bg-page">
-      <Hero title={sos ? "119 신고" : "위급 알림"} sub={`${formatTime(alert.sent_at)} · ${auto ? "119 자동 신고됨" : agoText(alert.sent_at, now)}`}>
+      <Hero title={sos ? "119 신고" : "위급 알림"} sub={`${formatTime(alert.sent_at)} · ${alert.state ?? agoText(alert.sent_at, now)}`}>
         {sos && person && <p className="text-title2 font-medium">{person.name}님이 119 버튼을 눌렀어요</p>}
       </Hero>
       <main className="flex flex-1 flex-col gap-lg p-lg">
@@ -164,8 +170,8 @@ function Detail({ alert, alerts, reload }) {
             <b className="text-title2">{person ? `${person.name}${person.relation ? ` (${person.relation})` : ""}` : alert.message}</b>
           </Fact>
           {alert.place && <Fact label="위치">{alert.place}</Fact>}
-          <Fact label="상태">
-            <b className={`text-title2 ${over ? "text-muted" : "text-sos"}`}>{status}</b>
+          <Fact label="처리상태">
+            <b className={`text-title2 ${over ? "text-muted" : "text-sos"}`}>{statusText(alert, canceled, over)}</b>
           </Fact>
           {value && (
             <Fact label="현재 혈당">
@@ -175,33 +181,35 @@ function Detail({ alert, alerts, reload }) {
             </Fact>
           )}
         </dl>
-        <ul className="flex flex-col gap-sm" aria-label="진행 상황">
-          {strip.map((log) => {
-            const { icon: Icon, look } = LOG[log.kind] ?? LOG.canceled;
-            return (
-              <li key={`${log.kind}${log.at}`} className={`flex items-center gap-md rounded-xl px-lg py-md ${look}`}>
-                <Icon size={20} className="shrink-0" aria-hidden />
-                <span className="min-w-0 flex-1 text-body font-medium">{log.text}</span>
-                <span className="shrink-0 text-caption">{formatTime(log.at)}</span>
-              </li>
-            );
-          })}
-        </ul>
         {error && <Notice>{error}</Notice>}
         <div className="mt-auto flex flex-col gap-md pb-safe">
-          <Button variant="danger" onClick={() => navigate(`/g/emergency/${alert.alert_id}/report`)}>
-            신고 상황 확인
-          </Button>
-          {cancelable ? (
-            <div className="flex gap-sm">
-              <CallButton person={person} short />
-              <Button variant="dangerLine" onClick={() => setAsking(true)}>
-                대신 신고 취소
-              </Button>
-            </div>
-          ) : (
-            <CallButton person={person} />
+          {strip.length > 0 && (
+            <ul className="flex flex-col gap-sm" aria-label="진행 상황">
+              {strip.map((log) => {
+                const { icon: Icon, look } = LOG[log.kind] ?? LOG.canceled;
+                return (
+                  <li key={`${log.kind}${log.at}`} className={`flex items-center gap-md rounded-xl px-lg py-md ${look}`}>
+                    <Icon size={20} className="shrink-0" aria-hidden />
+                    <span className="min-w-0 flex-1 text-body font-medium">{log.text}</span>
+                    <span className="shrink-0 text-caption">{formatTime(log.at)}</span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
+          {!canceled && (
+            <div className="flex gap-sm">
+              <Button variant="danger" onClick={() => navigate(`/g/emergency/${alert.alert_id}/report`)}>
+                신고 상황 확인
+              </Button>
+              {cancelable && (
+                <Button variant="dangerLine" className="text-ink!" onClick={() => setAsking(true)}>
+                  신고 취소하기
+                </Button>
+              )}
+            </div>
+          )}
+          <CallButton person={person} />
           {alert.confirmed_at ? (
             <Button onClick={() => navigate("/g/home", { replace: true })}>홈으로</Button>
           ) : (
@@ -219,7 +227,8 @@ function Detail({ alert, alerts, reload }) {
           }다른 보호자와 ${person ? `${person.name}님` : "사용자"}에게도 알려요.`}
           confirm="신고 취소"
           cancel="아니요"
-          variant="danger"
+          cancelVariant="primary"
+          variant="dangerLine"
           onConfirm={async () => {
             await cancelSos(alert.event_id);
             await reload();
@@ -267,7 +276,7 @@ function ReportStatus({ alert, alerts, reload }) {
           <Fact label="119 신고">
             <b className={`text-title2 ${color}`}>{text}</b>
           </Fact>
-          {report?.address && <Fact label="보낸 위치">{report.address}</Fact>}
+          {report?.status === "sent" && report.address && <Fact label="보낸 위치">{report.address}</Fact>}
           {progress?.guardians.map((g) => (
             <Fact key={g.name} label={g.level === "primary" ? `${g.name} (주보호자)` : g.name}>
               {g.confirmed_at ? <b className="text-ok-text">{formatTime(g.confirmed_at)} 확인했어요</b> : "확인 기다리는 중"}
