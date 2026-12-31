@@ -12,11 +12,16 @@ from django.db.models import Q
 class Alert(models.Model):
     class Type(models.TextChoices):
         EMERGENCY = "emergency", "위급"
-        SOS = "sos", "SOS"
-        SOS_CANCELED = "sos_canceled", "SOS 취소"
+        SOS = "sos", "응급 119"
+        SOS_CANCELED = "sos_canceled", "신고 취소"
+        AUTO_REPORT = "auto_report", "덕이가 신고함"
         GLUCOSE = "glucose", "혈당"
+        GLUCOSE_LOW = "glucose_low", "저혈당"
         NO_RECORD = "no_record", "미측정"
-        LINK_REQUEST = "link_request", "연결 요청"
+        LINK_REQUEST = "link_request", "연결"
+        SCHEDULE = "schedule", "일정"
+        DONE = "done", "기록 완료"
+        DEVICE = "device", "기기"
 
     alert_id = models.BigAutoField("알림번호", primary_key=True)
     member = models.ForeignKey(
@@ -41,7 +46,10 @@ class Alert(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=Q(
-                    alert_type__in=["emergency", "sos", "sos_canceled", "glucose", "no_record", "link_request"]
+                    alert_type__in=[
+                        "emergency", "sos", "sos_canceled", "auto_report", "glucose", "glucose_low", "no_record",
+                        "link_request", "schedule", "done", "device",
+                    ]
                 ),
                 name="alert_type_check",
             ),

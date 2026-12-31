@@ -110,5 +110,11 @@ def glucose_alerts(member, readings):
         notify_guardians(
             member, alert_type, _glucose_message(member.display_name, reading, after), reading=reading
         )
+        if after == "very_low":
+            # 사용자 화면의 저혈당 창 (보낸 지 5분 안 · 확인 전이면 뜬다)
+            Alert.objects.create(
+                member=member, reading=reading, alert_type=Alert.Type.GLUCOSE_LOW,
+                message=_glucose_message("", reading, after).removeprefix("님 "), sent_at=timezone.now(),
+            )
         sent += 1
     return sent

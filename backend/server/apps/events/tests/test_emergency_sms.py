@@ -80,7 +80,7 @@ def test_sos_sends_one_report_with_details(senior, primary, sms_settings, sent, 
     assert (sent[0]["from"], sent[0]["to"]) == ("01011112222", "01011112222")
     text = sent[0]["text"]
     assert text.startswith("[덕이 응급신고·시연] 김장목(만 ")
-    for part in ("남", "SOS", "전남 무안군 삼향읍 1 101동 101호", "최유민(딸) 010-5555-6666"):
+    for part in ("남", "응급 119", "전남 무안군 삼향읍 1 101동 101호", "최유민(딸) 010-5555-6666"):
         assert part in text
     record = EmergencySms.objects.get(event=event)
     assert (record.sms_kind, record.status, record.detail) == ("report", "sent", "G1")
@@ -144,10 +144,12 @@ def test_cancel_without_sent_report_sends_nothing(senior, sent, django_capture_o
         ("fall", "no_response", True),
         ("inactivity", "no_response", True),
         ("fall", "normal", False),
-        ("fall", None, False),
+        # 덕이가 응급으로 판단하면 묻지 않고 보낸다 (12-31 변경)
+        ("fall", None, True),
+        ("inactivity", None, True),
     ],
 )
-def test_robot_events_send_only_when_help_needed(
+def test_robot_events_send_unless_normal(
     event_type, result, sends, senior, sms_settings, sent, django_capture_on_commit_callbacks
 ):
     with django_capture_on_commit_callbacks(execute=True):
@@ -165,12 +167,22 @@ def test_progress_shows_guardians_and_119(senior, primary, sms_settings, sent, d
     event = send_sos(senior, django_capture_on_commit_callbacks)
     response = logged_in(senior).get(reverse("events:detail", args=[event.event_id]))
     assert response.status_code == 200
-    assert response.json() == {"guardians": [{"name": "최유민", "confirmed_at": None}], "reported_119": True}
+    data = response.json()
+    assert data["guardians"] == [{"name": "최유민", "level": "primary", "confirmed_at": None}]
+    assert data["reported_119"] is True and data["canceled"] is None
+    # 119에 보낸 주소는 주보호자에게만
+    assert (data["report"]["status"], data["report"]["address"]) == ("sent", None)
+    report = logged_in(primary).get(reverse("events:detail", args=[event.event_id])).json()["report"]
+    assert report["address"] == "전남 무안군 삼향읍 1 101동 101호"
 
 
-def test_progress_is_owner_only(senior, primary, django_capture_on_commit_callbacks):
+def test_progress_is_for_owner_and_guardians(senior, primary, django_user_model, django_capture_on_commit_callbacks):
     event = send_sos(senior, django_capture_on_commit_callbacks)
     url = reverse("events:detail", args=[event.event_id])
     assert Client().get(url).status_code == 401
-    assert logged_in(primary).get(url).status_code == 404
-    assert logged_in(senior).get(url).json()["reported_119"] is False
+    assert logged_in(primary).get(url).status_code == 200
+    stranger = django_user_model.objects.create_user("stranger", password="x", role="guardian")
+    assert logged_in(stranger).get(url).status_code == 404
+    data = logged_in(senior).get(url).json()
+    # 문자 설정이 없으면 보내지 않고 실패로 보인다
+    assert (data["reported_119"], data["report"]["status"]) == (False, "failed")

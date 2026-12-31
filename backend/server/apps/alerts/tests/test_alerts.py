@@ -81,7 +81,9 @@ def test_out_low_without_value_is_emergency(senior, guardians):
     add(senior, 120, minutes_ago=10)
     reading = add(senior, None, minutes_ago=5, out_of_range=OUT_LOW)
     assert sent(guardians[0]) == [("emergency", "김영희님 혈당이 측정 범위보다 낮아요")]
-    assert Alert.objects.filter(reading=reading).count() == 2
+    # 보호자 2명 + 사용자 저혈당 창(glucose_low)
+    assert Alert.objects.filter(reading=reading).count() == 3
+    assert Alert.objects.get(member=senior).alert_type == "glucose_low"
 
 
 def test_out_high_without_value_is_emergency(senior, guardians):
@@ -139,9 +141,9 @@ def test_old_records_do_not_alert(senior, guardians):
     assert sent(guardians[0]) == []
 
 
-def test_no_guardian_no_alert(senior):
+def test_no_guardian_only_senior_low_popup(senior):
     add(senior, 40)
-    assert not Alert.objects.exists()
+    assert list(Alert.objects.values_list("alert_type", "message")) == [("glucose_low", "혈당이 매우 낮아요 (40 mg/dL)")]
 
 
 def test_sync_alerts_once_for_new_records(senior, guardians):

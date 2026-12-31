@@ -41,16 +41,16 @@ def test_send_and_cancel_sos(senior, guardian):
     event = Event.objects.get(pk=data["event_id"])
     assert (event.member, event.event_type, event.canceled_at) == (senior, "sos", None)
     alert = Alert.objects.get(member=guardian)
-    assert (alert.alert_type, alert.message, alert.event) == ("sos", "김영희님이 SOS를 눌렀어요", event)
+    assert (alert.alert_type, alert.message, alert.event) == ("sos", "김영희님이 응급 119를 눌렀어요", event)
 
     response = client.post(cancel_url(event.event_id))
     assert response.status_code == 200
     event.refresh_from_db()
     assert event.canceled_at
     canceled = Alert.objects.filter(member=guardian, alert_type="sos_canceled").get()
-    assert canceled.message == "김영희님이 SOS를 취소했어요"
+    assert canceled.message == '김영희님이 "신고 취소"를 눌러 취소했어요'
     # 두 번 취소할 수 없다
-    assert client.post(cancel_url(event.event_id)).status_code == 400
+    assert client.post(cancel_url(event.event_id)).status_code == 409
 
 
 def test_sos_without_guardian_is_still_saved(senior):
@@ -70,7 +70,8 @@ def test_cannot_cancel_others_sos(senior, guardian, django_user_model):
     event_id = logged_in(senior).post(SOS).json()["event_id"]
     other = django_user_model.objects.create_user("senior2", password="x", role="senior")
     assert logged_in(other).post(cancel_url(event_id)).status_code == 404
-    assert logged_in(guardian).post(cancel_url(event_id)).status_code == 403
+    stranger = django_user_model.objects.create_user("g9", password="x", role="guardian")
+    assert logged_in(stranger).post(cancel_url(event_id)).status_code == 404
     assert Event.objects.get().canceled_at is None
 
 
